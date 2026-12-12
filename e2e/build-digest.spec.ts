@@ -27,6 +27,7 @@ test("the build fails when an edition digest does not match, and tracked files s
   const editions = mkdtempSync(join(tmpdir(), "oddsfox-broken-"));
   const distDir = `.next-digest-check-${process.pid}`;
   const tsconfigBefore = readFileSync(TSCONFIG, "utf8");
+  const nextEnvBefore = readFileSync("next-env.d.ts", "utf8");
   try {
     cpSync(FIXTURE, editions, { recursive: true });
     writeFileSync(join(editions, DIGEST), `${"0".repeat(64)}\n`);
@@ -39,4 +40,5 @@ test("the build fails when an edition digest does not match, and tracked files s
     rmSync(join(process.cwd(), distDir), { recursive: true, force: true });
   }
   expect(readFileSync(TSCONFIG, "utf8")).toBe(tsconfigBefore);
+  expect(readFileSync("next-env.d.ts", "utf8")).toBe(nextEnvBefore);
 });
