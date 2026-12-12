@@ -1,0 +1,20 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Privacy" };
+
+export default function Privacy() {
+  return (
+    <article className="space-y-4">
+      <h1 className="font-serif text-3xl">Privacy</h1>
+      <p>
+        OddsFox is a static website. It sets no cookies, runs no analytics, and loads no third-party scripts, fonts, or
+        trackers.
+      </p>
+      <p>
+        The site has no accounts, forms, or stored personal data. Its report files are plain static files. The hosting
+        provider, Vercel, may keep standard server logs, such as IP addresses and request times, as part of serving the
+        site. OddsFox adds no tracking on top of that.
+      </p>
+    </article>
+  );
+}

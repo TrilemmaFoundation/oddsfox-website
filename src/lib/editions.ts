@@ -1,0 +1,213 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join, resolve, sep } from "node:path";
+import { z } from "zod";
+
+// Competition ID from the pipeline manifest (data_reference/world_cup_2026.json). The public route stays /world-cup-2026.
+export const WORLD_CUP_2026 = "fifa_world_cup_2026";
+
+const COMPETITION_ID = /^[a-z0-9_]+$/;
+const EDITION_ID = /^[a-z0-9_]+-\d{4}-\d{2}-\d{2}$/;
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const httpUrl = z.url({ protocol: /^https?$/ });
+const count = z.number().int().nonnegative();
+const share = z.number().min(0).max(1);
+
+const Measures = z.strictObject({
+  trades: count,
+  contracts: z.number().nonnegative(),
+  taker_cost: z.number(),
+  taker_payout: z.number(),
+  taker_pnl: z.number(),
+  maker_pnl: z.number(),
+  losing_trades: count,
+  losing_trade_share: share,
+  losing_contract_share: share,
+  losing_cost_share: share,
+  taker_fees_low: z.number(),
+  taker_fees_high: z.number(),
+  maker_fees_low: z.number(),
+  maker_fees_high: z.number(),
+  taker_pnl_after_fees_low: z.number(),
+  taker_pnl_after_fees_high: z.number(),
+  maker_pnl_after_fees_low: z.number(),
+  maker_pnl_after_fees_high: z.number(),
+});
+
+const Segment = z.strictObject({
+  ...Measures.shape,
+  bucket: z.string(),
+  label: z.string(),
+  sort: z.number().int(),
+});
+const Dimension = z.array(Segment);
+
+const EditionSchema = z.strictObject({
+  schema_version: z.literal(1),
+  edition_id: z.string().regex(EDITION_ID),
+  generated_at: z.iso.datetime(),
+  competition: z.strictObject({ id: z.string().regex(COMPETITION_ID), name: z.string(), year: z.number().int() }),
+  data: z.strictObject({
+    source: z.string(),
+    first_trade_at: z.iso.datetime(),
+    last_trade_at: z.iso.datetime(),
+    markets: count,
+    trades: count,
+    contracts: z.number(),
+    reported_contracts: z.number(),
+    coverage_ratio: share,
+  }),
+  fees: z.strictObject({
+    taker_rate: z.number(),
+    maker_rate: z.number(),
+    maker_fee_series: count,
+    fee_series: count,
+    source_url: httpUrl,
+    source_title: z.string(),
+    fee_changes_source_url: httpUrl,
+  }),
+  summary: Measures,
+  segments: z.strictObject({
+    market_class: Dimension,
+    stage: Dimension,
+    phase: Dimension,
+    price_bucket: Dimension,
+    size_bucket: Dimension,
+    series: Dimension,
+    match: Dimension,
+    team: Dimension,
+  }),
+  daily: z.array(
+    z.strictObject({
+      period_start: isoDate,
+      date: isoDate,
+      trades: count,
+      taker_cost: z.number(),
+      taker_pnl: z.number(),
+      taker_fees_low: z.number(),
+      taker_fees_high: z.number(),
+      cum_taker_pnl: z.number(),
+      cum_taker_fees_low: z.number(),
+      cum_taker_fees_high: z.number(),
+    }),
+  ).min(1),
+  external_context: z.strictObject({
+    people: z
+      .strictObject({
+        traders: z.number().int().positive(),
+        scope: z.string(),
+        source_title: z.string(),
+        source_url: httpUrl,
+        published: isoDate,
+        avg_net_taker_loss_per_trader: z.number(),
+      })
+      .nullable(),
+    notes: z.array(
+      z.strictObject({
+        text: z.string(),
+        source_title: z.string(),
+        source_url: httpUrl,
+      }),
+    ),
+  }),
+  limitations: z.array(z.string()),
+});
+
+const CatalogSchema = z.strictObject({
+  schema_version: z.literal(1),
+  competitions: z.record(
+    z.string().regex(COMPETITION_ID),
+    z.strictObject({
+      current_edition_id: z.string().regex(EDITION_ID).nullable(),
+      editions: z.array(z.string().regex(EDITION_ID)),
+    }),
+  ),
+});
+
+export type Edition = z.infer<typeof EditionSchema>;
+export type Segment = z.infer<typeof Segment>;
+export type Catalog = z.infer<typeof CatalogSchema>;
+
+function defaultDir(): string {
+  return process.env.ODDSFOX_EDITIONS_DIR ?? join(process.cwd(), "public/data/editions");
+}
+
+// Resolves the two files for one edition and refuses any path that escapes the editions directory.
+function editionFiles(dir: string, competitionId: string, editionId: string) {
+  const base = join(dir, competitionId, editionId);
+  if (!resolve(`${base}.json`).startsWith(resolve(dir) + sep)) throw new Error(`Edition path escapes ${dir}: ${base}`);
+  return { json: `${base}.json`, sha256: `${base}.sha256` };
+}
+
+function parseJson(bytes: Buffer, file: string): unknown {
+  try {
+    return JSON.parse(bytes.toString("utf8"));
+  } catch (error) {
+    throw new Error(`Invalid JSON in ${file}: ${(error as Error).message}`);
+  }
+}
+
+const near = (a: number, b: number) => Math.abs(a - b) <= 0.02;
+
+// Cheap invariants from the accounting rule. They catch a hand-edited file whose digest was also regenerated.
+function checkInvariants(edition: Edition, file: string) {
+  const fail = (message: string): never => {
+    throw new Error(`Invariant failed in ${file}: ${message}`);
+  };
+  const check = (label: string, m: Edition["summary"]) => {
+    if (!near(m.taker_payout - m.taker_cost, m.taker_pnl)) fail(`${label} taker_payout - taker_cost != taker_pnl`);
+    if (!near(m.maker_pnl, -m.taker_pnl)) fail(`${label} maker_pnl != -taker_pnl`);
+  };
+  check("summary", edition.summary);
+  for (const [dimension, rows] of Object.entries(edition.segments)) {
+    for (const row of rows) check(`segments.${dimension}.${row.bucket}`, row);
+  }
+  // A row covers period_start through date. Periods must be ascending and must not overlap.
+  edition.daily.forEach((day, i) => {
+    if (day.period_start > day.date) fail(`daily period_start ${day.period_start} is after date ${day.date}`);
+    if (i > 0 && edition.daily[i - 1].date >= day.period_start) {
+      fail(`daily periods overlap or are out of order at ${day.period_start}`);
+    }
+  });
+  const last = edition.daily[edition.daily.length - 1];
+  if (last && !near(last.cum_taker_pnl, edition.summary.taker_pnl)) fail("last daily cum_taker_pnl != summary.taker_pnl");
+}
+
+// Fails loudly: any missing file, digest mismatch, or schema error throws and stops the build.
+function readVerified(dir: string, competitionId: string, editionId: string): Edition {
+  const { json, sha256 } = editionFiles(dir, competitionId, editionId);
+  const bytes = readFileSync(/*turbopackIgnore: true*/ json);
+  const digest = readFileSync(/*turbopackIgnore: true*/ sha256, "utf8");
+  const actual = createHash("sha256").update(bytes).digest("hex");
+  if (digest !== `${actual}\n`) {
+    throw new Error(`SHA-256 mismatch for ${json}: its .sha256 file must hold ${actual} and a newline`);
+  }
+  const parsed = EditionSchema.safeParse(parseJson(bytes, json));
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((issue) => `${issue.path.join(".")} ${issue.message}`);
+    throw new Error(`Invalid edition ${json}: ${issues.join("; ")}`);
+  }
+  if (parsed.data.edition_id !== editionId || parsed.data.competition.id !== competitionId) {
+    throw new Error(`Edition ${json} does not match its catalog path`);
+  }
+  checkInvariants(parsed.data, json);
+  return parsed.data;
+}
+
+// Verifies every listed edition, not only the current one, so a bad old file also stops the build.
+export function readCatalog(dir: string = defaultDir()): Catalog {
+  const file = join(dir, "catalog.json");
+  const catalog = CatalogSchema.parse(parseJson(readFileSync(/*turbopackIgnore: true*/ file), file));
+  for (const [competitionId, entry] of Object.entries(catalog.competitions)) {
+    if (entry.current_edition_id !== null && !entry.editions.includes(entry.current_edition_id)) {
+      throw new Error(`catalog current_edition_id for ${competitionId} is not listed in its editions`);
+    }
+    for (const editionId of entry.editions) readVerified(dir, competitionId, editionId);
+  }
+  return catalog;
+}
+
+export function currentEdition(competitionId: string, dir: string = defaultDir()): Edition | null {
+  const currentId = readCatalog(dir).competitions[competitionId]?.current_edition_id;
+  return currentId ? readVerified(dir, competitionId, currentId) : null;
+}
