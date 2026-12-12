@@ -8,7 +8,14 @@ export default function Home() {
     <>
       <section className="bg-navy text-ghost">
         <div className="mx-auto max-w-content space-y-4 px-4 py-12 sm:py-16">
-          <h1 className="text-4xl">OddsFox</h1>
+          <h1 className="flex items-center gap-4 text-4xl">
+            {/* Same drawing as src/app/icon.svg. Decorative: the heading text names the site. */}
+            <svg viewBox="0 0 32 32" aria-hidden="true" className="size-14 shrink-0">
+              <rect width="32" height="32" rx="6" fill="#171717" />
+              <path d="M8 22 L14 14 L19 18 L24 10" fill="none" stroke="#b42318" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            OddsFox
+          </h1>
           <p className="text-lg font-semibold text-peach">
             by{" "}
             <a href="https://www.trilemma.foundation/" className="text-peach focus-visible:outline-amber">
