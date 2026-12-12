@@ -6,27 +6,33 @@ export default function Home() {
   const edition = currentEdition(WORLD_CUP_2026);
   return (
     <>
-      <section className="space-y-4">
-        <h1 className="font-serif text-4xl">OddsFox</h1>
-        <p className="text-lg text-neutral-700">
-          OddsFox analyzes prediction markets. Each edition is a dated report of aggregate measures: who lost money trading on
-          Kalshi, with its data file and SHA-256 digest published alongside.
-        </p>
+      <section className="bg-navy text-ghost">
+        <div className="mx-auto max-w-content space-y-4 px-4 py-12 sm:py-16">
+          <h1 className="text-4xl">OddsFox</h1>
+          <p className="text-lg font-semibold text-peach">
+            by{" "}
+            <a href="https://www.trilemma.foundation/" className="text-peach focus-visible:outline-amber">
+              Trilemma Foundation
+            </a>
+          </p>
+          <p className="max-w-reading text-lg">
+            OddsFox analyzes prediction markets. Each edition is a dated report of aggregate measures: who lost money trading on
+            Kalshi, with its data file and SHA-256 digest published alongside.
+          </p>
+        </div>
       </section>
-      <section aria-labelledby="latest-report" className="space-y-4">
-        <h2 id="latest-report" className="font-serif text-2xl">
+      <section aria-labelledby="latest-report" className="mx-auto max-w-content space-y-4 px-4 py-12">
+        <h2 id="latest-report" className="text-2xl">
           Latest report
         </h2>
-        <div className="rounded-lg border border-neutral-300 p-6">
+        <div className="space-y-6 rounded-card border border-periwinkle bg-white p-6">
           <Link
             href="/world-cup-2026"
-            className="font-serif text-xl underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+            className="inline-flex min-h-11 items-center rounded-button bg-periwinkle px-5 text-lg font-semibold text-navy no-underline hover:bg-azure hover:text-ghost"
           >
             2026 FIFA World Cup
           </Link>
-          <div className="mt-4">
-            {edition ? <Headline summary={edition.summary} /> : <p className="text-neutral-700">First edition pending.</p>}
-          </div>
+          {edition ? <Headline summary={edition.summary} /> : <p className="text-navy">First edition pending.</p>}
         </div>
       </section>
     </>

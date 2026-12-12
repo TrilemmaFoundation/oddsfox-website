@@ -8,11 +8,11 @@ export const metadata: Metadata = { title: "Methods: 2026 FIFA World Cup" };
 export default function Methods() {
   const edition = currentEdition(WORLD_CUP_2026);
   return (
-    <article className="space-y-10">
-      <h1 className="font-serif text-4xl">Methods</h1>
+    <article className="mx-auto max-w-reading space-y-10 px-4 py-12">
+      <h1 className="text-4xl">Methods</h1>
 
       <section aria-labelledby="accounting" className="space-y-3">
-        <h2 id="accounting" className="font-serif text-2xl">
+        <h2 id="accounting" className="text-2xl">
           Accounting rule
         </h2>
         <p>
@@ -31,7 +31,7 @@ export default function Methods() {
       {edition ? (
         <>
           <section aria-labelledby="fees" className="space-y-3">
-            <h2 id="fees" className="font-serif text-2xl">
+            <h2 id="fees" className="text-2xl">
               Fees
             </h2>
             <p>
@@ -41,23 +41,23 @@ export default function Methods() {
             </p>
             <dl className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
               <div>
-                <dt className="text-sm text-neutral-700">Estimated taker fees</dt>
+                <dt className="text-sm text-navy">Estimated taker fees</dt>
                 <dd className="tabular-nums">{formatMoneyRange(edition.summary.taker_fees_low, edition.summary.taker_fees_high)}</dd>
               </div>
               <div>
-                <dt className="text-sm text-neutral-700">Estimated maker fees</dt>
+                <dt className="text-sm text-navy">Estimated maker fees</dt>
                 <dd className="tabular-nums">{formatMoneyRange(edition.summary.maker_fees_low, edition.summary.maker_fees_high)}</dd>
               </div>
               <div>
-                <dt className="text-sm text-neutral-700">Taker fee rate</dt>
+                <dt className="text-sm text-navy">Taker fee rate</dt>
                 <dd className="tabular-nums">{edition.fees.taker_rate}</dd>
               </div>
               <div>
-                <dt className="text-sm text-neutral-700">Maker fee rate</dt>
+                <dt className="text-sm text-navy">Maker fee rate</dt>
                 <dd className="tabular-nums">{edition.fees.maker_rate}</dd>
               </div>
               <div>
-                <dt className="text-sm text-neutral-700">Series with fees</dt>
+                <dt className="text-sm text-navy">Series with fees</dt>
                 <dd className="tabular-nums">
                   {edition.fees.fee_series} ({edition.fees.maker_fee_series} with maker fees)
                 </dd>
@@ -66,13 +66,13 @@ export default function Methods() {
             <ul className="list-disc space-y-1 pl-6">
               <li>
                 Fee schedule:{" "}
-                <a href={edition.fees.source_url} className="underline underline-offset-4">
+                <a href={edition.fees.source_url}>
                   {edition.fees.source_title}
                 </a>
               </li>
               <li>
                 Fee change history:{" "}
-                <a href={edition.fees.fee_changes_source_url} className="underline underline-offset-4">
+                <a href={edition.fees.fee_changes_source_url}>
                   Kalshi fee changes
                 </a>
                 . Each trade uses the fee type in effect when it traded.
@@ -81,43 +81,43 @@ export default function Methods() {
           </section>
 
           <section aria-labelledby="coverage" className="space-y-3">
-            <h2 id="coverage" className="font-serif text-2xl">
+            <h2 id="coverage" className="text-2xl">
               Coverage
             </h2>
             <dl className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
               <div>
-                <dt className="text-sm text-neutral-700">Coverage ratio</dt>
+                <dt className="text-sm text-navy">Coverage ratio</dt>
                 <dd className="tabular-nums">{formatShare(edition.data.coverage_ratio)} of reported contracts</dd>
               </div>
               <div>
-                <dt className="text-sm text-neutral-700">Trades</dt>
+                <dt className="text-sm text-navy">Trades</dt>
                 <dd className="tabular-nums">{formatCount(edition.data.trades)}</dd>
               </div>
               <div>
-                <dt className="text-sm text-neutral-700">Contracts</dt>
+                <dt className="text-sm text-navy">Contracts</dt>
                 <dd className="tabular-nums">
                   {formatCount(edition.data.contracts)} of {formatCount(edition.data.reported_contracts)} reported
                 </dd>
               </div>
               <div>
-                <dt className="text-sm text-neutral-700">Markets</dt>
+                <dt className="text-sm text-navy">Markets</dt>
                 <dd className="tabular-nums">{formatCount(edition.data.markets)}</dd>
               </div>
               <div>
-                <dt className="text-sm text-neutral-700">Date range (UTC)</dt>
+                <dt className="text-sm text-navy">Date range (UTC)</dt>
                 <dd className="tabular-nums">
                   {edition.data.first_trade_at.slice(0, 10)} to {edition.data.last_trade_at.slice(0, 10)}
                 </dd>
               </div>
               <div>
-                <dt className="text-sm text-neutral-700">Source</dt>
+                <dt className="text-sm text-navy">Source</dt>
                 <dd>{edition.data.source}</dd>
               </div>
             </dl>
           </section>
 
           <section aria-labelledby="limitations" className="space-y-3">
-            <h2 id="limitations" className="font-serif text-2xl">
+            <h2 id="limitations" className="text-2xl">
               Limitations
             </h2>
             <ul className="list-disc space-y-1 pl-6">
@@ -128,18 +128,18 @@ export default function Methods() {
           </section>
 
           <section aria-labelledby="files" className="space-y-3">
-            <h2 id="files" className="font-serif text-2xl">
+            <h2 id="files" className="text-2xl">
               Data files
             </h2>
             <EditionFiles edition={edition} />
           </section>
         </>
       ) : (
-        <p className="text-neutral-700">Fee, coverage, and limitation details appear with the first edition.</p>
+        <p className="text-navy">Fee, coverage, and limitation details appear with the first edition.</p>
       )}
 
       <section aria-labelledby="sources" className="space-y-3">
-        <h2 id="sources" className="font-serif text-2xl">
+        <h2 id="sources" className="text-2xl">
           Sources and reuse
         </h2>
         <p>

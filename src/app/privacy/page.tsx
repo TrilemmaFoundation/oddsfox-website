@@ -4,8 +4,8 @@ export const metadata: Metadata = { title: "Privacy" };
 
 export default function Privacy() {
   return (
-    <article className="space-y-4">
-      <h1 className="font-serif text-3xl">Privacy</h1>
+    <article className="mx-auto max-w-reading space-y-4 px-4 py-12">
+      <h1 className="text-3xl">Privacy</h1>
       <p>
         OddsFox is a static website. It sets no cookies, runs no analytics, and loads no third-party scripts, fonts, or
         trackers.

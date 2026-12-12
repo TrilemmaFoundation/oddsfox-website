@@ -29,6 +29,10 @@ ODDSFOX_EDITIONS_DIR="$PWD/tests/fixtures/editions" npm run build
 
 The fixture is synthetic and does not describe real Kalshi data.
 
+## Design
+
+The look and the header and footer follow the Trilemma Foundation design contract. `src/design/` is a vendored copy of contract 2.0.6 from `TrilemmaFoundation/website_v2`, with its checksums. Do not edit it. To update it, run `node scripts/sync-design.mjs --to ../oddsfox-website` from a `website_v2` checkout, then `npm run check:design`. `npm run lint` runs the same check.
+
 ## Checks
 
 ```sh

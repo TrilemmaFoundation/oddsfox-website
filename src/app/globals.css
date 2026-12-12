@@ -1,5 +1,73 @@
+@import "../design/tokens.css";
+@import "../design/chrome.css";
 @import "tailwindcss";
 
-@theme {
-  --color-loss: #b42318;
+@theme inline {
+  --color-navy: var(--tf-primary-navy);
+  --color-azure: var(--tf-azure-bold);
+  --color-periwinkle: var(--tf-soft-periwinkle);
+  --color-amber: var(--tf-digital-amber);
+  --color-peach: var(--tf-peach-glow);
+  --color-ghost: var(--tf-ghost-white);
+  --color-ink: var(--tf-ink-black);
+  --color-loss: var(--tf-destructive);
+  --container-reading: var(--tf-width-reading);
+  --container-content: var(--tf-width-content);
+  --container-wide: var(--tf-width-wide);
+  --radius-button: var(--tf-radius-button);
+  --radius-card: var(--tf-radius-card);
+  --font-sans: var(--font-roboto), system-ui, sans-serif;
+}
+
+/* chrome.css names the family "Roboto", but next/font generates its own family name. Unlayered, so it beats chrome.css. */
+.foundation-header,
+.foundation-footer {
+  --foundation-font-sans: var(--font-roboto), system-ui, -apple-system, sans-serif;
+}
+
+/* Base rules sit in a layer so Tailwind utilities (for example text-ghost on a navy band) win. */
+@layer base {
+  :root {
+    color-scheme: light;
+    /* Keeps focused and anchored content clear of the fixed header. */
+    scroll-padding-top: var(--foundation-shell-height, var(--tf-header-height));
+  }
+
+  body {
+    background: var(--tf-background);
+    color: var(--tf-foreground);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+  }
+
+  a {
+    color: var(--tf-link);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--tf-focus);
+    outline-offset: 3px;
+  }
+
+  .skip-link {
+    position: fixed;
+    z-index: 100;
+    top: 8px;
+    left: 8px;
+    transform: translateY(-150%);
+    border-radius: var(--tf-radius-button);
+    background: var(--tf-primary-navy);
+    color: var(--tf-ghost-white);
+    padding: 10px 14px;
+  }
+
+  .skip-link:focus {
+    transform: none;
+  }
 }
