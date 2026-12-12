@@ -13,7 +13,7 @@ function RouterLink(props: FoundationLinkProps) {
 }
 
 const METHODS = "/world-cup-2026/methods";
-const INERT_TARGETS = ["#main", "#site-note", "#site-footer"];
+const INERT_TARGETS = ["#main", "#site-footer"];
 
 export function SiteHeader() {
   const pathname = usePathname();

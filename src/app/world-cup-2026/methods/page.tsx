@@ -137,16 +137,6 @@ export default function Methods() {
       ) : (
         <p className="text-navy">Fee, coverage, and limitation details appear with the first edition.</p>
       )}
-
-      <section aria-labelledby="sources" className="space-y-3">
-        <h2 id="sources" className="text-2xl">
-          Sources and reuse
-        </h2>
-        <p>
-          The figures are aggregates derived from Kalshi&apos;s public market data. Quoted third-party figures belong to their
-          cited sources. The code is MIT licensed.
-        </p>
-      </section>
     </article>
   );
 }
