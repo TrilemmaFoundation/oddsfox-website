@@ -4,6 +4,14 @@ const money = new Intl.NumberFormat("en-US", {
   notation: "compact",
   maximumFractionDigits: 1,
 });
+// Both ends of a range keep one decimal, so -$340.3M to -$340.0M reads consistently.
+const rangeEnd = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  notation: "compact",
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const share = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
 const count = new Intl.NumberFormat("en-US");
@@ -20,9 +28,10 @@ export function formatDollars(value: number): string {
 
 // Two ends that round to the same compact figure read as one estimate.
 export function formatMoneyRange(low: number, high: number): string {
-  const lowText = formatMoney(low);
-  if (lowText === formatMoney(high)) return `about ${lowText}`;
-  return `${lowText} to ${formatMoney(high)}`;
+  const lowText = rangeEnd.format(low);
+  const highText = rangeEnd.format(high);
+  if (lowText === highText) return `about ${formatMoney(low)}`;
+  return `${lowText} to ${highText}`;
 }
 
 export function formatShare(value: number): string {

@@ -39,8 +39,10 @@ describe("edition loader: happy path", () => {
     expect(currentEdition(WORLD_CUP_2026, FIXTURE)?.edition_id).toBe(EDITION);
   });
 
-  it("returns null for the production catalog, which lists no editions", () => {
-    expect(currentEdition(WORLD_CUP_2026, join(process.cwd(), "public/data/editions"))).toBeNull();
+  it("loads the edition the production catalog lists as current", () => {
+    const dir = join(process.cwd(), "public/data/editions");
+    const listed = JSON.parse(readFileSync(join(dir, "catalog.json"), "utf8")).competitions[WORLD_CUP_2026].current_edition_id;
+    expect(currentEdition(WORLD_CUP_2026, dir)?.edition_id).toBe(listed);
   });
 
   it("accepts people null and reads notes as objects with a source", () => {

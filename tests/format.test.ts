@@ -15,6 +15,8 @@ describe("formatting", () => {
   it("formats a money range, or says about when both ends round alike", () => {
     expect(formatMoneyRange(-220_100_000, -215_200_000)).toBe("-$220.1M to -$215.2M");
     expect(formatMoneyRange(12_202_695, 12_203_643)).toBe("about $12.2M");
+    expect(formatMoneyRange(-340_300_000, -340_010_000)).toBe("-$340.3M to -$340.0M");
+    expect(formatMoneyRange(-340_010_000, -339_990_000)).toBe("about -$340M");
   });
 
   it("formats shares as percentages with one decimal", () => {
