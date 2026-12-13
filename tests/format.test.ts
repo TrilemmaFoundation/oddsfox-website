@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { formatCompactCount, formatCount, formatDollars, formatMoney, formatMoneyRange, formatMoneyWhole, formatShare, formatSignedShare } from "../src/lib/format";
+import {
+  formatCompactCount,
+  formatCount,
+  formatDate,
+  formatDollars,
+  formatMoney,
+  formatMoneyRange,
+  formatMoneyWhole,
+  formatShare,
+  formatSignedShare,
+} from "../src/lib/format";
 
 describe("formatting", () => {
   it("formats money in compact units", () => {
@@ -38,5 +48,11 @@ describe("formatting", () => {
 
   it("groups counts", () => {
     expect(formatCount(1_234_567)).toBe("1,234,567");
+  });
+
+  it("formats a UTC calendar date in words, from a date or an ISO timestamp", () => {
+    expect(formatDate("2026-07-19")).toBe("19 July 2026");
+    expect(formatDate("2026-05-01T01:02:45Z")).toBe("1 May 2026");
+    expect(formatDate("2026-12-12T23:59:59Z")).toBe("12 December 2026");
   });
 });
