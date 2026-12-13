@@ -64,13 +64,17 @@ export default function Home() {
               </div>
               {split.rows.length > 0 ? (
                 <figure className="@container space-y-6">
-                  <figcaption className="figure-text whitespace-nowrap" style={fitLine(chartTitle(split, groups !== null), "1.5rem", 0.56)}>
+                  {/* The two group names state the finding, so the title is for screen readers only when they are drawn. */}
+                  <figcaption
+                    className={groups ? "sr-only" : "figure-text whitespace-nowrap"}
+                    style={groups ? undefined : fitLine(chartTitle(split, false), "1.5rem", 0.56)}
+                  >
                     {chartTitle(split, groups !== null)}
                   </figcaption>
                   {groups ? (
                     <>
                       <GroupBars rows={groups} />
-                      <p className="text-sm text-mist">Return after fees, by trade size</p>
+                      <p className="text-sm text-mist">Average return after fees, by trade size</p>
                     </>
                   ) : (
                     <Bars tone="dark" rows={returnBars(split.rows)} />

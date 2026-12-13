@@ -57,8 +57,8 @@ describe("statsTitle and headlineCutoff", () => {
   it("draws retail under the cutoff and institutions at or over it, or nothing without a cutoff", () => {
     const bars = retailInstitutionBars(stats([small, mid, top]));
     expect(bars?.map((b) => `${b.label}: ${b.detail}`)).toEqual([
-      "Retail: Trades under $25,000 lost money on average",
-      "Institutions: Trades of $25,000 and over made money on average",
+      "Retail lost: Trades under $25,000",
+      "Institutions won: Trades of $25,000 and over",
     ]);
     expect(bars?.[0].rate).toBeCloseTo(-0.07);
     expect(bars?.[1].rate).toBeCloseTo(0.03);
