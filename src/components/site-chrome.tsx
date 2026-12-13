@@ -28,7 +28,6 @@ export function SiteHeader() {
       placement: "right",
     },
     { type: "link", id: "methods", label: "Methods", href: METHODS, placement: "right" },
-    { type: "link", id: "privacy", label: "Privacy", href: "/privacy", placement: "right" },
   ];
   return (
     <FoundationHeader

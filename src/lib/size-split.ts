@@ -1,16 +1,16 @@
-import { returnRows, type ReturnRow } from "./returns";
+import { drawnRows, type DrawnRow } from "./returns";
 import type { Segment } from "./editions";
 
 type SizeSplit = {
-  rows: ReturnRow[];
-  // Set when exactly one trade size came out ahead after fees.
-  winner: ReturnRow | null;
+  rows: DrawnRow[];
+  // Set when exactly one trade size came out ahead after fees. Only a return above zero counts as ahead.
+  winner: DrawnRow | null;
 };
 
 // Result after fees for each trade size, using the lower fee estimate (the same end the report's headline loss uses).
 export function sizeSplit(segments: Segment[]): SizeSplit {
-  const rows = returnRows(segments);
-  const ahead = rows.filter((r) => r.net > 0);
+  const rows = drawnRows(segments);
+  const ahead = rows.filter((row) => row.rate > 0);
   return { rows, winner: ahead.length === 1 ? ahead[0] : null };
 }
 
@@ -21,6 +21,6 @@ export function chartTitle(split: SizeSplit): string {
     const label = split.winner.label;
     return `Only trades of ${label.charAt(0).toLowerCase()}${label.slice(1)} came out ahead`;
   }
-  if (split.rows.every((row) => row.net < 0)) return "Every trade size lost money after fees";
+  if (split.rows.every((row) => row.rate < 0)) return "Every trade size lost money after fees";
   return "Return after fees by trade size";
 }

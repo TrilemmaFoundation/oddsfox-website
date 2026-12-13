@@ -1,96 +1,23 @@
-import type { ReactNode } from "react";
-import { formatDate } from "@/lib/format";
-
-// Table for a chart. The summary names the chart so each toggle is distinct for screen reader users.
-export function DataTable({ name, head, rows }: { name: string; head: string[]; rows: ReactNode[][] }) {
-  return (
-    <details>
-      <summary className="min-h-11 cursor-pointer content-center text-blue underline underline-offset-[3px]">Show data table: {name}</summary>
-      <div className="mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label={`Data table: ${name}`}>
-        <table className="w-full border-collapse text-left tabular-nums">
-          <thead>
-            <tr>
-              {head.map((h, j) => (
-                <th key={h} scope="col" className={`label border-b border-line py-2 text-slate ${j === 0 ? "pr-4" : "pl-4 text-right"}`}>
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((cells, i) => (
-              <tr key={i}>
-                {cells.map((cell, j) => (
-                  <td key={j} className={`border-b border-line py-2 align-top ${j === 0 ? "pr-4" : "pl-4 text-right"}`}>
-                    {cell}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </details>
-  );
-}
-
-type DayPoint = { date: string; start: string; cum: number };
-
-// Cumulative line on a dashed $0 line. X is placed by UTC date. The first label is the start of the first period (so a merged
-// period reads from its first day), and the last label is the last date. The worst day, if it is on the chart, is a gold dot.
-// The labels are HTML so they keep their font size on phones.
-export function DailyLine({ points, worst }: { points: DayPoint[]; worst: string | null }) {
-  const W = 640;
-  const H = 220;
-  const L = 8;
-  const R = 8;
-  const T = 12;
-  const B = 12;
-  const time = (date: string) => Date.parse(`${date}T00:00:00Z`);
-  const t0 = time(points[0].date);
-  const span = time(points[points.length - 1].date) - t0 || 1;
-  const x = (date: string) => L + ((time(date) - t0) / span) * (W - L - R);
-  const cums = points.map((p) => p.cum);
-  const lo = Math.min(0, ...cums);
-  const hi = Math.max(0, ...cums);
-  const range = hi - lo || 1;
-  const y = (v: number) => T + ((hi - v) / range) * (H - T - B);
-  const line = points.map((p) => `${x(p.date).toFixed(1)},${y(p.cum).toFixed(1)}`).join(" ");
-  const dot = points.find((p) => p.date === worst);
-  return (
-    <div className="space-y-2">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Cumulative result after fees by day" className="h-auto w-full">
-        <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} className="stroke-slate" strokeDasharray="4 4" />
-        <polyline points={line} fill="none" strokeWidth={2.5} strokeLinejoin="round" className="stroke-slate" />
-        {dot ? <circle cx={x(dot.date)} cy={y(dot.cum)} r={5} className="fill-gold" /> : null}
-      </svg>
-      <p className="flex justify-between tabular-nums text-slate">
-        <span>{formatDate(points[0].start)}</span>
-        <span>{formatDate(points[points.length - 1].date)}</span>
-      </p>
-    </div>
-  );
-}
-
-export type ChartTable = { name: string; head: string[]; rows: ReactNode[][] };
-
-// A chart's figure: the chart, one caption line, then the data table toggle.
-export function ChartFigure({ caption, table, children }: { caption: string; table: ChartTable; children: ReactNode }) {
-  return (
-    <figure className="space-y-4">
-      {children}
-      <figcaption className="text-slate">{caption}</figcaption>
-      <DataTable name={table.name} head={table.head} rows={table.rows} />
-    </figure>
-  );
-}
+import { barColour, type SignColour } from "@/lib/bar-colour";
+import { formatSignedShare } from "@/lib/format";
+import type { DrawnRow } from "@/lib/returns";
 
 export type BarRow = { key: string; label: string; value: number; text: string };
 
-// One bar per row, drawn from a zero line: positive values extend right, negative values left. The row named by `highlight`
-// is gold. Tone sets the grey for ink (mist) or paper (slate tint). The bars are decorative: each row's label and figure
-// carry the data.
-export function Bars({ rows, tone, highlight }: { rows: BarRow[]; tone: "dark" | "light"; highlight?: string | null }) {
+// The return chart rows: each drawn segment's return after fees, with its signed figure.
+export function returnBars(rows: DrawnRow[]): BarRow[] {
+  return rows.map((row) => ({ key: row.bucket, label: row.label, value: row.rate, text: formatSignedShare(row.rate) }));
+}
+
+// Bar colours on each surface: a loss is danger, a gain is success, and zero is the surface's neutral grey.
+const BAR: Record<"dark" | "light", Record<SignColour, string>> = {
+  dark: { danger: "bg-danger-dark", success: "bg-success-dark", neutral: "bg-mist" },
+  light: { danger: "bg-danger", success: "bg-success", neutral: "bg-slate" },
+};
+
+// One bar per row, drawn from a zero line: positive values extend right, negative values left. Each bar takes the colour of its sign.
+// The bars are decorative: each row's label and its signed figure carry the data.
+export function Bars({ rows, tone }: { rows: BarRow[]; tone: "dark" | "light" }) {
   const down = Math.max(0, ...rows.map((r) => -r.value));
   const up = Math.max(0, ...rows.map((r) => r.value));
   const range = down + up || 1;
@@ -101,7 +28,6 @@ export function Bars({ rows, tone, highlight }: { rows: BarRow[]; tone: "dark" |
       {rows.map((row) => {
         const width = `${(Math.abs(row.value) / range) * 100}%`;
         const positive = row.value > 0;
-        const color = row.key === highlight ? "bg-gold" : dark ? "bg-mist" : "bg-slate/70";
         return (
           <li key={row.key} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[9.5rem_1fr_minmax(4rem,auto)]">
             <span data-chart-text>{row.label}</span>
@@ -111,7 +37,7 @@ export function Bars({ rows, tone, highlight }: { rows: BarRow[]; tone: "dark" |
             <div className="relative col-span-2 h-6 sm:col-span-1" aria-hidden="true">
               <span className={`absolute inset-y-0 w-px ${dark ? "bg-mist" : "bg-slate"}`} style={{ left: `${zero}%` }} />
               <span
-                className={`absolute inset-y-0 ${color}`}
+                className={`absolute inset-y-0 ${BAR[tone][barColour(row.value)]}`}
                 style={positive ? { left: `${zero}%`, width } : { right: `${100 - zero}%`, width }}
               />
             </div>
@@ -124,19 +50,15 @@ export function Bars({ rows, tone, highlight }: { rows: BarRow[]; tone: "dark" |
 
 type SplitPart = { key: string; label: string; value: number; text: string };
 
-// One bar cut into parts by value, with the part named by `highlight` in gold. The bar is decorative; the labels and figures
-// under it carry the data.
-export function SplitBar({ parts, highlight }: { parts: SplitPart[]; highlight?: string | null }) {
+// One bar cut into parts by value. Both parts are money takers lost, so both are danger: the first solid, the second at 55% so the
+// two can be told apart. The labels and figures under the bar carry the data.
+export function SplitBar({ parts }: { parts: SplitPart[] }) {
   const total = parts.reduce((sum, part) => sum + part.value, 0) || 1;
   return (
     <div className="space-y-3">
       <div className="flex h-6" aria-hidden="true">
-        {parts.map((part) => (
-          <span
-            key={part.key}
-            className={part.key === highlight ? "bg-gold" : "bg-slate/70"}
-            style={{ width: `${(part.value / total) * 100}%` }}
-          />
+        {parts.map((part, i) => (
+          <span key={part.key} className={i === 0 ? "bg-danger" : "bg-danger/55"} style={{ width: `${(part.value / total) * 100}%` }} />
         ))}
       </div>
       <ul className="space-y-2">

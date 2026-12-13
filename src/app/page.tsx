@@ -1,86 +1,82 @@
 import Link from "next/link";
 import { currentEdition, WORLD_CUP_2026 } from "@/lib/editions";
-import { Bars } from "@/components/charts";
-import { formatCompactCount, formatMoney, formatMoneyWhole, formatSignedShare } from "@/lib/format";
+import { returnBars, Bars } from "@/components/charts";
+import { formatMoneyWhole } from "@/lib/format";
 import { chartTitle, sizeSplit } from "@/lib/size-split";
 import { afterFeesResult } from "@/lib/findings";
 
-// Keeps a Figure-style line on one line: its size shrinks with the column (a container), up to the usual 1.5rem.
-// 0.56em is a safe average character width for Poppins 700; the measured average for these lines is about 0.53em.
-function oneLine(text: string) {
-  return { fontSize: `min(1.5rem, ${(100 / (text.length * 0.56)).toFixed(2)}cqi)` };
+// Sizes a line to the column: its font size is the smaller of the given maximum and the largest size at which its characters
+// fit the container (cqi is 1% of the container). perChar is the average character width in em for Poppins 700 at this tracking.
+function fitLine(text: string, max: string, perChar: number) {
+  return { fontSize: `min(${max}, ${(100 / (text.length * perChar)).toFixed(2)}cqi)` };
 }
 
+// The Foundation's white wordmark, linked to the Foundation. Sized by height (28px on phones, 36px from sm), so its width follows
+// from the file's 1500x303 intrinsic size and the layout does not shift.
+function Wordmark() {
+  return (
+    <a href="https://www.trilemma.foundation/" className="mb-8 block w-fit focus-visible:outline-gold">
+      {/* Fixed-size static asset, as in the footer. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/foundation/wordmark.webp" alt="Trilemma Foundation" width={1500} height={303} className="block h-7 w-auto sm:h-9" />
+    </a>
+  );
+}
+
+// The hero is the whole first screen below the fixed header. The header height is the same value layout.tsx pads the page by.
+const HERO_HEIGHT = "min-h-[calc(100svh_-_var(--foundation-shell-height,var(--tf-header-height)))]";
 
 export default function Home() {
   const edition = currentEdition(WORLD_CUP_2026);
   const split = edition ? sizeSplit(edition.segments.size_bucket) : null;
   const result = edition ? afterFeesResult(edition.summary) : null;
-  const subhead = `${result?.lost === false ? "gained" : "lost"} on Kalshi's 2026 World Cup markets`;
+  const verb = result?.lost === false ? "gained" : "lost";
+  const figure = formatMoneyWhole(result?.amount ?? 0);
+  const line2 = "on Kalshi's 2026 World Cup markets";
   return (
-    // The bottom margin separates the dark hero from the closing note that the layout adds after every page.
-    <section className="mb-12 bg-ink text-paper">
-      <div className="mx-auto max-w-content space-y-12 px-6 py-16 sm:px-12 sm:py-24">
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {/* Same drawing as src/app/icon.svg. Decorative: the text beside it names the site. */}
-          <svg viewBox="0 0 32 32" aria-hidden="true" className="size-8 shrink-0">
-            <rect width="32" height="32" rx="6" fill="#1B223C" />
-            <path d="M8 22 L14 14 L19 18 L24 10" fill="none" stroke="#F6F5F0" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <span className="term">OddsFox</span>
-          <span className="text-mist">
-            by{" "}
-            <a href="https://www.trilemma.foundation/" className="text-periwinkle focus-visible:outline-gold">
-              Trilemma Foundation
-            </a>
-          </span>
-        </p>
-        {edition && split ? (
-          <div className="grid items-center gap-12 lg:grid-cols-[5fr_6fr] lg:gap-16">
-            <div className="@container space-y-6">
-              <h1>
-                <span data-testid="hero-loss" className="title block text-[4.5rem] sm:text-[7rem]">
-                  {formatMoneyWhole(result?.amount ?? 0)}
-                </span>{" "}
-                <span className="figure-text mt-2 block whitespace-nowrap" style={oneLine(subhead)}>
-                  {subhead}
-                </span>
-              </h1>
-              <p data-testid="hero-scale" className="text-mist">
-                {formatMoney(edition.summary.taker_cost)} staked · {formatCompactCount(edition.summary.trades)} trades
-              </p>
-              <Link
-                href="/world-cup-2026"
-                className="inline-flex min-h-11 items-center rounded-button border border-paper px-5 text-sm font-semibold text-paper no-underline hover:bg-ink-raised focus-visible:outline-gold"
-              >
-                Read the report
-              </Link>
-            </div>
-            <figure className="@container space-y-6">
-              <figcaption className="figure-text whitespace-nowrap" style={oneLine(chartTitle(split))}>
-                {chartTitle(split)}
-              </figcaption>
-              <Bars
-                tone="dark"
-                highlight={split.winner?.bucket}
-                rows={split.rows.flatMap((row) =>
-                  row.rate === null ? [] : [{ key: row.bucket, label: row.label, value: row.rate, text: formatSignedShare(row.rate) }],
-                )}
-              />
-              <p className="text-mist">
-                Return after fees · Single trades, not people ·{" "}
-                <Link href="/world-cup-2026/methods" className="text-periwinkle focus-visible:outline-gold">
-                  Methods
+    <section className={`flex items-center bg-ink text-paper ${HERO_HEIGHT}`}>
+      <div className="foundation-container w-full">
+        <div className="mx-auto max-w-7xl py-16 sm:py-24">
+          {edition && split ? (
+            <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+              <div className="@container space-y-6">
+                <Wordmark />
+                <h1>
+                  <span
+                    className="title block whitespace-nowrap [--hero-size:4.5rem] sm:[--hero-size:7rem]"
+                    style={fitLine(`${figure} ${verb}`, "var(--hero-size)", 0.62)}
+                  >
+                    <span data-testid="hero-loss">{figure}</span>{" "}
+                    <span className={verb === "lost" ? "text-danger-dark" : "text-success-dark"}>{verb}</span>
+                  </span>{" "}
+                  <span className="figure-text mt-2 block whitespace-nowrap" style={fitLine(line2, "1.5rem", 0.56)}>
+                    {line2}
+                  </span>
+                </h1>
+                <Link
+                  href="/world-cup-2026"
+                  className="inline-flex min-h-11 items-center rounded-button border border-paper px-5 text-sm font-semibold text-paper no-underline hover:bg-ink-raised focus-visible:outline-gold"
+                >
+                  Read the report
                 </Link>
-              </p>
-            </figure>
-          </div>
-        ) : (
-          <div className="space-y-6">
-            <h1 className="title sm:text-[4rem]">Who loses money on prediction markets</h1>
-            <p className="text-mist">First edition pending.</p>
-          </div>
-        )}
+              </div>
+              {split.rows.length > 0 ? (
+                <figure className="@container space-y-6">
+                  <figcaption className="figure-text whitespace-nowrap" style={fitLine(chartTitle(split), "1.5rem", 0.56)}>
+                    {chartTitle(split)}
+                  </figcaption>
+                  <Bars tone="dark" rows={returnBars(split.rows)} />
+                </figure>
+              ) : null}
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <Wordmark />
+              <h1 className="title sm:text-[4rem]">Who loses money on prediction markets</h1>
+              <p className="text-mist">First edition pending.</p>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

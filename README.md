@@ -2,7 +2,7 @@
 
 Static site for [oddsfox.io](https://oddsfox.io). OddsFox analyzes prediction markets and publishes dated **editions**: aggregate reports on who lost money trading Kalshi markets. The first edition covers the 2026 FIFA World Cup.
 
-Pages: `/` (intro and latest report), `/world-cup-2026` (report), `/world-cup-2026/methods`, and `/privacy`. The output is fully static, with no runtime secrets and no analytics.
+Pages: `/` (intro and latest report), `/world-cup-2026` (report), and `/world-cup-2026/methods`. The output is fully static, with no runtime secrets and no analytics.
 
 ## Editions
 

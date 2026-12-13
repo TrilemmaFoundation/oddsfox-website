@@ -10,16 +10,17 @@
   --color-paper: #f6f5f0;
   --color-blue: #3c57f6;
   --color-gold: #e3b656;
-  --color-gold-hover: #d4a645;
-  --color-indigo: #1501a6;
   --color-slate: #576075;
   --color-mist: #aab2c6;
-  --color-periwinkle: #8e8ecd;
   --color-line: #e8e6e0;
+  /* Brand status colours. Light-surface danger and success colour the report's bars and lines and the word "lost" in its title;
+     the dark-surface pair colours the landing hero's bars, its result word and its line. */
+  --color-danger: #c8372d;
+  --color-success: #17754c;
   --container-reading: 42.5rem;
-  --container-content: 70rem;
+  --color-danger-dark: #ff8f85;
+  --color-success-dark: #5fd3a0;
   --radius-button: 8px;
-  --radius-card: 14px;
   --font-sans: var(--font-inter), Arial, Helvetica, sans-serif;
 }
 
@@ -52,7 +53,7 @@
   line-height: 1.3;
 }
 
-/* Carries no colour of its own: text-blue on light surfaces, text-gold on ink, text-slate in table headers. */
+/* Carries no colour of its own: text-blue on light surfaces, text-gold on ink, text-slate for secondary labels. */
 @utility label {
   font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
   font-size: 0.75rem;

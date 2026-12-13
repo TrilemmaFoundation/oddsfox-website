@@ -25,8 +25,12 @@ describe("sizeSplit", () => {
     expect(sizeSplit([segment("a", 0, 90, 200, 5), segment("b", 1, 10, 100, 1)]).winner).toBeNull();
   });
 
-  it("gives no return when nothing was paid, so the row has no bar", () => {
-    expect(sizeSplit([segment("a", 0, 10, 0, 0)]).rows[0].rate).toBeNull();
+  it("does not count a return of exactly zero as ahead", () => {
+    expect(sizeSplit([segment("a", 0, 10, 100, 0), segment("b", 1, 10, 100, -5)]).winner).toBeNull();
+  });
+
+  it("leaves out a size with nothing staked, so it has no row", () => {
+    expect(sizeSplit([segment("a", 0, 10, 0, 0)]).rows).toEqual([]);
   });
 
   it("has no rows when there are no segments", () => {
