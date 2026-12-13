@@ -1,6 +1,6 @@
 import type { Segment } from "@/lib/editions";
 
-export type SizeRow = { bucket: string; label: string; trades: number; net: number; rate: number };
+export type SizeRow = { bucket: string; label: string; trades: number; cost: number; net: number; rate: number };
 export type SizeSplit = {
   rows: SizeRow[];
   // Set when exactly one trade size came out ahead after fees.
@@ -16,6 +16,7 @@ export function sizeSplit(segments: Segment[]): SizeSplit {
       bucket: s.bucket,
       label: s.label,
       trades: s.trades,
+      cost: s.taker_cost,
       net: s.taker_pnl_after_fees_high,
       rate: s.taker_cost > 0 ? s.taker_pnl_after_fees_high / s.taker_cost : 0,
     }));

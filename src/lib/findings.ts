@@ -13,6 +13,35 @@ export function returnAfterFees(row: Pick<Segment, "taker_cost" | "taker_pnl_aft
   return row.taker_cost > 0 ? row.taker_pnl_after_fees_high / row.taker_cost : 0;
 }
 
+export type ReturnRow = { bucket: string; label: string; trades: number; cost: number; net: number; rate: number };
+
+// Segments in price or dimension order, with what was staked, the result after fees and the return.
+export function returnRows(segments: Segment[]): ReturnRow[] {
+  return [...segments]
+    .sort((a, b) => a.sort - b.sort)
+    .map((s) => ({
+      bucket: s.bucket,
+      label: s.label,
+      trades: s.trades,
+      cost: s.taker_cost,
+      net: s.taker_pnl_after_fees_high,
+      rate: returnAfterFees(s),
+    }));
+}
+
+// The segment with the lowest return after fees, among segments where something was staked.
+export function worstReturn(segments: Segment[]): Segment | null {
+  return segments
+    .filter((s) => s.taker_cost > 0)
+    .reduce<Segment | null>((low, s) => (!low || returnAfterFees(s) < returnAfterFees(low) ? s : low), null);
+}
+
+// The bucket to highlight in a breakdown: its lowest return after fees, when that return is a loss.
+export function worstBucket(segments: Segment[]): string | null {
+  const worst = worstReturn(segments);
+  return worst && returnAfterFees(worst) < 0 ? worst.bucket : null;
+}
+
 // Segments with the largest after-fee loss first.
 export function byAfterFeeLoss(rows: Segment[]): Segment[] {
   return [...rows].sort((a, b) => a.taker_pnl_after_fees_high - b.taker_pnl_after_fees_high);
@@ -43,16 +72,14 @@ function centsRange(row: Segment): string {
 
 // Entry prices in price order. The worst is the price bucket with the lowest return after fees.
 export function priceFinding(segments: Segment[]) {
-  const rows = [...segments].sort((a, b) => a.sort - b.sort);
-  const worst = rows
-    .filter((row) => row.taker_cost > 0)
-    .reduce<Segment | null>((low, row) => (!low || returnAfterFees(row) < returnAfterFees(low) ? row : low), null);
+  const rows = returnRows(segments);
+  const worst = worstReturn(segments);
   if (!worst || returnAfterFees(worst) >= 0) {
     return { rows, title: "No entry price lost money after fees", highlight: null };
   }
   const cents = centsRange(worst);
   const pct = formatSignedShare(returnAfterFees(worst));
-  const lowest = worst.sort === rows[0].sort;
+  const lowest = worst.sort === Math.min(...segments.map((s) => s.sort));
   const title = lowest
     ? `Longshots lost most: contracts at ${cents} returned ${pct}`
     : `Contracts at ${cents} lost most: they returned ${pct}`;

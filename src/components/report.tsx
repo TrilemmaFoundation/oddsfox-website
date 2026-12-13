@@ -1,34 +1,21 @@
 import type { Edition, Segment } from "@/lib/editions";
-import { formatCount, formatDollars, formatMoney, formatMoneyRange, formatShare } from "@/lib/format";
+import { formatCount, formatDollars, formatMoney, formatMoneyWhole, formatShare } from "@/lib/format";
+import { byAfterFeeLoss } from "@/lib/findings";
 
 const SCHEMA_URL = "https://github.com/TrilemmaFoundation/oddsfox/blob/main/kalshi-sports/docs/loss-edition-v1.md";
 
-export function Headline({ summary }: { summary: Edition["summary"] }) {
+// Three figures for the report's header band, on the lower fee estimate like the rest of the report.
+export function Stats({ summary }: { summary: Edition["summary"] }) {
   const items = [
-    {
-      term: "Taker P&L before fees (negative = takers lost)",
-      value: formatMoney(summary.taker_pnl),
-      testId: "taker-pnl",
-    },
-    {
-      term: "Taker P&L after fees (estimated)",
-      value: formatMoneyRange(summary.taker_pnl_after_fees_low, summary.taker_pnl_after_fees_high),
-      testId: "taker-pnl-after-fees",
-    },
-    { term: "Share of trades that lost", value: formatShare(summary.losing_trade_share), testId: "losing-trade-share" },
-    {
-      term: "Cost on losing trades (share of all taker cost)",
-      value: formatShare(summary.losing_cost_share),
-      testId: "losing-cost-share",
-    },
-    { term: "Total taker cost", value: formatMoney(summary.taker_cost), testId: "taker-cost" },
-    { term: "Estimated taker fees", value: formatMoneyRange(summary.taker_fees_low, summary.taker_fees_high), testId: "fees" },
+    { term: "Lost after fees", value: formatMoneyWhole(-summary.taker_pnl_after_fees_high), testId: "stat-lost" },
+    { term: "Staked", value: formatMoney(summary.taker_cost), testId: "stat-staked" },
+    { term: "Share of trades that lost", value: formatShare(summary.losing_trade_share), testId: "stat-losing-share" },
   ];
   return (
-    <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <dl className="grid gap-4 sm:grid-cols-3">
       {items.map((item) => (
-        <div key={item.term} className="flex flex-col-reverse justify-end gap-1 rounded-card border border-line bg-white p-6">
-          <dt className="text-slate">{item.term}</dt>
+        <div key={item.term} className="space-y-1 rounded-card bg-ink-raised p-6">
+          <dt className="text-mist">{item.term}</dt>
           <dd data-testid={item.testId} className="figure-text tabular-nums">
             {item.value}
           </dd>
@@ -72,8 +59,9 @@ export function People({ summary, people, notes }: { summary: Edition["summary"]
   );
 }
 
+// The ten largest losses after fees, most loss first.
 export function TopTable({ caption, rows }: { caption: string; rows: Segment[] }) {
-  const top = [...rows].sort((a, b) => a.sort - b.sort).slice(0, 10);
+  const top = byAfterFeeLoss(rows).slice(0, 10);
   return (
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
       <table className="w-full border-collapse text-left tabular-nums">
@@ -87,10 +75,10 @@ export function TopTable({ caption, rows }: { caption: string; rows: Segment[] }
               Segment
             </th>
             <th scope="col" className="label border-b border-line py-2 pr-4 text-right text-slate">
-              Taker cost
+              Staked
             </th>
             <th scope="col" className="label border-b border-line py-2 text-right text-slate">
-              Taker P&amp;L
+              Result after fees
             </th>
           </tr>
         </thead>
@@ -100,7 +88,7 @@ export function TopTable({ caption, rows }: { caption: string; rows: Segment[] }
               <td className="border-b border-line py-2 pr-4">{i + 1}</td>
               <td className="border-b border-line py-2 pr-4">{row.label}</td>
               <td className="border-b border-line py-2 pr-4 text-right">{formatDollars(row.taker_cost)}</td>
-              <td className="border-b border-line py-2 text-right">{formatDollars(row.taker_pnl)}</td>
+              <td className="border-b border-line py-2 text-right">{formatDollars(row.taker_pnl_after_fees_high)}</td>
             </tr>
           ))}
         </tbody>
@@ -119,22 +107,12 @@ export function EditionFiles({ edition }: { edition: Edition }) {
         Edition data: <a href={`${base}.json`}>{file}</a> and its <a href={`${base}.sha256`}>SHA-256 digest</a>. To check a
         download, put both files in one folder and run:
       </p>
-      <pre tabIndex={0} className="overflow-x-auto rounded-button border border-line bg-white p-3 text-xs">
+      <pre tabIndex={0} className="overflow-x-auto rounded-button border border-line p-3 text-xs">
         <code>{`h=$(cat ${edition.edition_id}.sha256) && echo "$h  ${file}" | shasum -a 256 -c`}</code>
       </pre>
       <p className="text-slate">
         The edition format is documented in the <a href={SCHEMA_URL}>loss edition schema</a>.
       </p>
     </div>
-  );
-}
-
-export function Pending({ title }: { title: string }) {
-  return (
-    <section className="mx-auto max-w-reading space-y-4 px-6 py-16 sm:px-12">
-      <h1 className="title">{title}</h1>
-      <p className="text-slate">First edition pending.</p>
-      <p className="text-slate">The first report appears here once its data file and SHA-256 digest are published.</p>
-    </section>
   );
 }

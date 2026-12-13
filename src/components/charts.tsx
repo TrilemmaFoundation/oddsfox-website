@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import type { Segment } from "@/lib/editions";
-import { formatCount, formatDate, formatDollars, formatMoney, formatShare } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 
 // Table for a chart. The summary names the chart so each toggle is distinct for screen reader users.
 export function DataTable({ name, head, rows }: { name: string; head: string[]; rows: ReactNode[][] }) {
@@ -32,79 +31,6 @@ export function DataTable({ name, head, rows }: { name: string; head: string[]; 
         </table>
       </div>
     </details>
-  );
-}
-
-export type DiffRow = { label: string; value: number; text: string };
-
-// Diverging bars around a visible zero line: negative values extend left in gold, positive values right in blue.
-export function DiffBars({
-  name,
-  caption,
-  legend,
-  rows,
-  head,
-  tableRows,
-}: {
-  name: string;
-  caption: string;
-  legend: string;
-  rows: DiffRow[];
-  head: string[];
-  tableRows: ReactNode[][];
-}) {
-  const max = Math.max(...rows.map((r) => Math.abs(r.value)), 1);
-  return (
-    <figure className="space-y-3">
-      <figcaption className="text-slate">
-        {caption} <span>{legend}</span>
-      </figcaption>
-      <ul className="space-y-2">
-        {rows.map((row) => {
-          const width = `${(Math.abs(row.value) / max) * 50}%`;
-          const negative = row.value < 0;
-          return (
-            <li key={row.label} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[8.5rem_1fr_auto]">
-              <span className="col-span-2 min-w-0 break-words sm:col-span-1" data-chart-text>
-                {row.label}
-              </span>
-              <div className="relative h-5">
-                <span className="absolute inset-y-0 left-1/2 w-px bg-slate" aria-hidden="true" />
-                <span
-                  aria-hidden="true"
-                  className={`absolute inset-y-0 ${negative ? "bg-gold" : "bg-blue"}`}
-                  style={negative ? { right: "50%", width } : { left: "50%", width }}
-                />
-              </div>
-              <span className="text-right tabular-nums" data-chart-text>
-                {row.text}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <DataTable name={name} head={head} rows={tableRows} />
-    </figure>
-  );
-}
-
-export function SegmentBars({ name, caption, rows }: { name: string; caption: string; rows: Segment[] }) {
-  const sorted = [...rows].sort((a, b) => a.sort - b.sort);
-  return (
-    <DiffBars
-      name={name}
-      caption={caption}
-      legend="Gold bars: takers lost. Blue bars: takers gained. The line at the center is $0."
-      rows={sorted.map((r) => ({ label: r.label, value: r.taker_pnl, text: formatMoney(r.taker_pnl) }))}
-      head={["Segment", "Trades", "Taker cost", "Taker P&L", "Trades that lost (%)"]}
-      tableRows={sorted.map((r) => [
-        r.label,
-        formatCount(r.trades),
-        formatDollars(r.taker_cost),
-        formatDollars(r.taker_pnl),
-        formatShare(r.losing_trade_share),
-      ])}
-    />
   );
 }
 
@@ -192,5 +118,36 @@ export function Bars({ rows, tone, highlight }: { rows: BarRow[]; tone: "dark" |
         );
       })}
     </ul>
+  );
+}
+
+export type SplitPart = { key: string; label: string; value: number; text: string };
+
+// One bar cut into parts by value, with the part named by `highlight` in gold. The bar is decorative; the labels and figures
+// under it carry the data.
+export function SplitBar({ parts, highlight }: { parts: SplitPart[]; highlight?: string | null }) {
+  const total = parts.reduce((sum, part) => sum + part.value, 0) || 1;
+  return (
+    <div className="space-y-3">
+      <div className="flex h-6" aria-hidden="true">
+        {parts.map((part) => (
+          <span
+            key={part.key}
+            className={part.key === highlight ? "bg-gold" : "bg-slate/40"}
+            style={{ width: `${(part.value / total) * 100}%` }}
+          />
+        ))}
+      </div>
+      <ul className="space-y-2">
+        {parts.map((part) => (
+          <li key={part.key} className="flex items-baseline justify-between gap-4">
+            <span data-chart-text>{part.label}</span>
+            <span className="text-right tabular-nums" data-chart-text>
+              {part.text}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
