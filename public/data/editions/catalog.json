@@ -1,9 +1,10 @@
 {
   "competitions": {
     "fifa_world_cup_2026": {
-      "current_edition_id": "fifa_world_cup_2026-2026-12-12",
+      "current_edition_id": "fifa_world_cup_2026-2026-12-13",
       "editions": [
-        "fifa_world_cup_2026-2026-12-12"
+        "fifa_world_cup_2026-2026-12-12",
+        "fifa_world_cup_2026-2026-12-13"
       ]
     }
   },

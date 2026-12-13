@@ -66,6 +66,20 @@ describe("sizeFinding", () => {
     expect(finding.title).toBe("Every trade size lost money after fees");
   });
 
+  it("says small trades lost and large ones won when every size from some point up came out ahead", () => {
+    const finding = sizeFinding([
+      segment("10k_25k", "$10,000 to $25,000", 0, 100, -5),
+      segment("25k_50k", "$25,000 to $50,000", 1, 100, 3),
+      segment("ge_100k", "$100,000 and over", 2, 100, 8),
+    ]);
+    expect(finding.title).toBe("Institutions beat retail");
+  });
+
+  it("gives a neutral title when the sizes that came out ahead are not all the largest", () => {
+    const finding = sizeFinding([segment("a", "A", 0, 100, -5), segment("b", "B", 1, 100, 3), segment("c", "C", 2, 100, -1), segment("d", "D", 3, 100, 2)]);
+    expect(finding.title).toBe("Return after fees by trade size");
+  });
+
   it("gives a neutral title when several sizes came out ahead", () => {
     const finding = sizeFinding([segment("a", "A", 0, 100, 5), segment("b", "B", 1, 100, 1)]);
     expect(finding.title).toBe("Return after fees by trade size");

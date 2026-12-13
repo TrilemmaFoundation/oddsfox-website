@@ -21,6 +21,12 @@ export function chartTitle(split: SizeSplit): string {
     const label = split.winner.label;
     return `Only trades of ${label.charAt(0).toLowerCase()}${label.slice(1)} came out ahead`;
   }
+  // Every size from some point up came out ahead and none below it did. The edition has trade sizes, not who traded, so trade
+  // size stands in for retail and institutions here.
+  const first = split.rows.findIndex((row) => row.rate > 0);
+  if (first > 0 && split.rows.slice(first).every((row) => row.rate > 0)) {
+    return "Institutions beat retail";
+  }
   if (split.rows.every((row) => row.rate < 0)) return "Every trade size lost money after fees";
   return "Return after fees by trade size";
 }
