@@ -31,7 +31,7 @@ The fixture is synthetic and does not describe real Kalshi data. Builds using `t
 
 ## Design
 
-The page body, charts and icon follow the Trilemma Foundation brand. `src/app/globals.css` defines the ink and paper surfaces, blue links, gain and loss colours, and Poppins and Inter type styles.
+The page body, charts and icon follow the Trilemma Foundation brand. `src/app/globals.css` defines the ink and paper surfaces, blue links, gain and loss colours, and Poppins and Inter type styles, with the departures listed below.
 
 The report leads with the result after estimated fees, then shows the loss breakdown when applicable, returns by trade size and entry price, and the available statistical evidence. Chart labels include signed returns. On phones the tables scroll horizontally with their captions and row labels pinned. Methods has a sticky desktop index and jump links on smaller screens. These layouts use scoped CSS modules.
 

@@ -2,8 +2,8 @@
 @import "../design/chrome.css";
 @import "tailwindcss";
 
-/* Trilemma Foundation brand 1.3: the page body, charts and icon. The header and footer keep the
-   contract's own tokens (src/design/tokens.css) until the contract itself adopts the brand. */
+/* Trilemma Foundation brand 1.3: the page body, charts and icon. The header and footer, and the fonts,
+   come from design contract 3.0.0 (src/design/tokens.css), which is also brand 1.3. */
 @theme inline {
   --color-ink: #101521;
   --color-ink-raised: #1b223c;
@@ -34,6 +34,19 @@
   --inset-shadow-2xs: none;
   --inset-shadow-xs: none;
   --inset-shadow-sm: none;
+  --shadow-inner: none;
+  --drop-shadow: none;
+  --drop-shadow-xs: none;
+  --drop-shadow-sm: none;
+  --drop-shadow-md: none;
+  --drop-shadow-lg: none;
+  --drop-shadow-xl: none;
+  --drop-shadow-2xl: none;
+  --text-shadow-2xs: none;
+  --text-shadow-xs: none;
+  --text-shadow-sm: none;
+  --text-shadow-md: none;
+  --text-shadow-lg: none;
   --font-sans: var(--tf-font-body);
 }
 
