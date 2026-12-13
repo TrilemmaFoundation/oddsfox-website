@@ -17,7 +17,8 @@ const BAR: Record<"dark" | "light", Record<SignColour, string>> = {
 
 // One bar per row, drawn from a zero line: positive values extend right, negative values left. Each bar takes the colour of its sign.
 // The bars are decorative: each row's label and its signed figure carry the data.
-export function Bars({ rows, tone }: { rows: BarRow[]; tone: "dark" | "light" }) {
+// wide gives the label column room for a longer label, such as a group with its range.
+export function Bars({ rows, tone, wide = false }: { rows: BarRow[]; tone: "dark" | "light"; wide?: boolean }) {
   const down = Math.max(0, ...rows.map((r) => -r.value));
   const up = Math.max(0, ...rows.map((r) => r.value));
   const range = down + up || 1;
@@ -29,8 +30,11 @@ export function Bars({ rows, tone }: { rows: BarRow[]; tone: "dark" | "light" })
         const width = `${(Math.abs(row.value) / range) * 100}%`;
         const positive = row.value > 0;
         return (
-          <li key={row.key} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[9.5rem_1fr_minmax(4rem,auto)]">
-            <span data-chart-text>{row.label}</span>
+          <li
+            key={row.key}
+            className={`grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 ${wide ? "sm:grid-cols-[16rem_1fr_minmax(4rem,auto)]" : "sm:grid-cols-[10.5rem_1fr_minmax(4rem,auto)]"}`}
+          >
+            <span className="sm:whitespace-nowrap" data-chart-text>{row.label}</span>
             <span className="text-right tabular-nums sm:order-last" data-chart-text>
               {row.text}
             </span>

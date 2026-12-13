@@ -4,8 +4,9 @@ import { currentEdition, WORLD_CUP_2026 } from "@/lib/editions";
 import { formatMoney } from "@/lib/format";
 import { Bars, returnBars, SplitBar } from "@/components/charts";
 import { Finding, Page } from "@/components/page";
-import { Stats } from "@/components/report";
+import { SizeGapTable, SizeStatsNotes, SizeStatsTable, Stats } from "@/components/report";
 import { moneySplitFinding, priceFinding, sizeFinding } from "@/lib/findings";
+import { certaintyNote, sizeStatRows, statsTitle } from "@/lib/size-stats";
 
 export const metadata: Metadata = { title: "2026 FIFA World Cup report" };
 
@@ -37,6 +38,7 @@ export default function WorldCupReport() {
   const money = moneySplitFinding(summary);
   const sizes = sizeFinding(segments.size_bucket);
   const price = priceFinding(segments.price_bucket);
+  const statRows = edition.size_stats ? sizeStatRows(edition.size_stats) : [];
   return (
     <article>
       <Page>
@@ -62,6 +64,21 @@ export default function WorldCupReport() {
         {sizes.rows.length > 0 ? (
           <Finding id="size" title={sizes.title}>
             <Bars tone="light" rows={returnBars(sizes.rows)} />
+          </Finding>
+        ) : null}
+
+        {edition.size_stats && statRows.length > 0 ? (
+          <Finding id="size-stats" title={statsTitle(statRows)}>
+            <div className="space-y-4">
+              <SizeGapTable rows={statRows} />
+              <SizeStatsTable rows={statRows} />
+              <SizeStatsNotes
+                clusters={edition.size_stats.clusters}
+                correlations={edition.size_stats.correlations}
+                sizes={statRows.length}
+                certainty={certaintyNote(statRows)}
+              />
+            </div>
           </Finding>
         ) : null}
 

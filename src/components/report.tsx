@@ -1,6 +1,7 @@
 import type { Edition } from "@/lib/editions";
-import { formatCount, formatMoney, formatMoneyWhole, formatShare } from "@/lib/format";
+import { formatCount, formatMoney, formatMoneyWhole, formatShare, formatSignedShare } from "@/lib/format";
 import { afterFeesResult } from "@/lib/findings";
+import { formatCorrelation, MIN_CLUSTERS, type Estimate, type SizeStatRow } from "@/lib/size-stats";
 
 const SCHEMA_URL = "https://github.com/TrilemmaFoundation/oddsfox/blob/main/kalshi-sports/docs/loss-edition-v1.md";
 
@@ -27,6 +28,116 @@ export function Stats({ summary }: { summary: Edition["summary"] }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+function intervalText(e: Estimate): string {
+  return e.low === null || e.high === null ? "too few events" : `${formatSignedShare(e.low)} to ${formatSignedShare(e.high)}`;
+}
+
+const head = "px-3 py-2 text-right font-semibold first:pl-0 first:text-left last:pr-0";
+const cell = "px-3 py-2 text-right tabular-nums whitespace-nowrap first:pl-0 first:text-left last:pr-0";
+
+// Large against small trades at each cutoff: the return on each side, and the gap between them with its 95% interval.
+export function SizeGapTable({ rows }: { rows: SizeStatRow[] }) {
+  return (
+    <div tabIndex={0} role="group" aria-label="Large against small trades at each cutoff" className="overflow-x-auto">
+      <table className="w-full border-collapse text-sm">
+        <caption className="sr-only">Return after fees of large and small trades at each cutoff, with the gap and its 95% interval</caption>
+        <thead>
+          <tr className="border-b border-line align-bottom">
+            <th scope="col" className={head}>Large trades</th>
+            <th scope="col" className={head}>Events with large trades</th>
+            <th scope="col" className={head}>Large trades returned</th>
+            <th scope="col" className={head}>Smaller trades returned</th>
+            <th scope="col" className={head}>Gap, in points</th>
+            <th scope="col" className={head}>95% interval</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) =>
+            row.cutoff ? (
+              <tr key={row.bucket} className="border-b border-line">
+                <th scope="row" className={`${cell} font-normal`}>{row.cutoff.label}</th>
+                <td className={cell}>{formatCount(row.cutoff.gap.clusters)}</td>
+                <td className={cell}>{formatSignedShare(row.andOver.rate)}</td>
+                <td className={cell}>{formatSignedShare(row.cutoff.under)}</td>
+                <td className={cell}>{formatSignedShare(row.cutoff.gap.rate)}</td>
+                <td className={cell}>{intervalText(row.cutoff.gap)}</td>
+              </tr>
+            ) : null,
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// Each size on its own: its return with its 95% interval, and what the prices paid would explain. The table scrolls sideways
+// on a narrow screen.
+export function SizeStatsTable({ rows }: { rows: SizeStatRow[] }) {
+  return (
+    <div tabIndex={0} role="group" aria-label="Return by trade size with 95% intervals" className="overflow-x-auto">
+      <table className="w-full border-collapse text-sm">
+        <caption className="sr-only">Return after fees by trade size, with 95% intervals</caption>
+        <thead>
+          <tr className="border-b border-line align-bottom">
+            <th scope="col" className={head}>Trade size</th>
+            <th scope="col" className={head}>Events</th>
+            <th scope="col" className={head}>Return after fees</th>
+            <th scope="col" className={head}>95% interval</th>
+            <th scope="col" className={head}>Expected from prices paid</th>
+            <th scope="col" className={head}>Difference</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.bucket} className="border-b border-line">
+              <th scope="row" className={`${cell} font-normal`}>{row.label}</th>
+              <td className={cell}>{formatCount(row.own.clusters)}</td>
+              <td className={cell}>{formatSignedShare(row.own.rate)}</td>
+              <td className={cell}>{intervalText(row.own)}</td>
+              <td className={cell}>{formatSignedShare(row.priceMix)}</td>
+              <td className={cell}>{formatSignedShare(row.excess)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+type Correlations = NonNullable<Edition["size_stats"]>["correlations"];
+
+export function SizeStatsNotes({
+  clusters,
+  correlations,
+  sizes,
+  certainty,
+}: {
+  clusters: number;
+  correlations: Correlations;
+  sizes: number;
+  certainty: string | null;
+}) {
+  return (
+    <div className="max-w-reading space-y-3 text-slate">
+      {certainty ? <p>{certainty}</p> : null}
+      <p>
+        Across the {sizes} trade sizes, the rank correlation between size and return is {formatCorrelation(correlations.bucket_rank)}.
+        Across single trades, the correlation between a trade&apos;s size (log dollars) and its return is{" "}
+        {formatCorrelation(correlations.trade_size_return)}, and between its size and whether it avoided a loss,{" "}
+        {formatCorrelation(correlations.trade_size_win)}.
+      </p>
+      <p>
+        Intervals are 95%, from standard errors clustered on the {formatCount(clusters)} matches and tournament events, because trades
+        on one event are correlated. The gap is the large trades&apos; return minus the smaller trades&apos; return, with an interval for that
+        difference. An interval that contains zero means the result could be chance, and a size with fewer than{" "}
+        {MIN_CLUSTERS} events gets no interval. &quot;Expected from prices
+        paid&quot; is the return a size would have had if each of its trades earned the average return of its entry price, so the
+        difference is the return beyond what the prices paid at that size explain. Trade size is not trader identity: the data has no accounts.
+      </p>
+    </div>
   );
 }
 

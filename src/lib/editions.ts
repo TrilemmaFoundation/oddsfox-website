@@ -42,6 +42,30 @@ const Segment = z.strictObject({
 });
 const Dimension = z.array(Segment);
 
+const correlation = z.number().min(-1).max(1).nullable();
+// Statistics behind the return-by-trade-size chart. Optional: editions written before the pipeline produced them have none.
+const SizeStats = z.strictObject({
+  clusters: count,
+  correlations: z.strictObject({ bucket_rank: correlation, trade_size_return: correlation, trade_size_win: correlation }),
+  rows: z.array(
+    z.strictObject({
+      bucket: z.string(),
+      label: z.string(),
+      sort: z.number().int(),
+      clusters: count,
+      return: z.number(),
+      std_error: z.number().nonnegative().nullable(),
+      price_mix_return: z.number(),
+      over_clusters: count,
+      over_return: z.number(),
+      over_std_error: z.number().nonnegative().nullable(),
+      under_return: z.number().nullable(),
+      gap: z.number().nullable(),
+      gap_std_error: z.number().nonnegative().nullable(),
+    }),
+  ),
+});
+
 const EditionSchema = z.strictObject({
   schema_version: z.literal(1),
   edition_id: z.string().regex(EDITION_ID),
@@ -111,6 +135,7 @@ const EditionSchema = z.strictObject({
     ),
   }),
   limitations: z.array(z.string()),
+  size_stats: SizeStats.optional(),
 });
 
 const CatalogSchema = z.strictObject({
