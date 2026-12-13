@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCount, formatDollars, formatMoney, formatMoneyRange, formatShare } from "../src/lib/format";
+import { formatCount, formatDollars, formatMoney, formatMoneyRange, formatShare, formatSignedShare } from "../src/lib/format";
 
 describe("formatting", () => {
   it("formats money in compact units", () => {
@@ -21,6 +21,12 @@ describe("formatting", () => {
 
   it("formats shares as percentages with one decimal", () => {
     expect(formatShare(0.523456)).toBe("52.3%");
+  });
+
+  it("formats a signed rate with its sign", () => {
+    expect(formatSignedShare(0.01752)).toBe("+1.8%");
+    expect(formatSignedShare(-0.1847)).toBe("-18.5%");
+    expect(formatSignedShare(0)).toBe("0%");
   });
 
   it("groups counts", () => {

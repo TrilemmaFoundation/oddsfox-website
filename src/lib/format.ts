@@ -14,6 +14,7 @@ const rangeEnd = new Intl.NumberFormat("en-US", {
 });
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const share = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
+const signedShare = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
 const count = new Intl.NumberFormat("en-US");
 
 // Compact units for headlines and chart labels, e.g. -$8.4M.
@@ -36,6 +37,11 @@ export function formatMoneyRange(low: number, high: number): string {
 
 export function formatShare(value: number): string {
   return share.format(value);
+}
+
+// A rate that can be a gain or a loss, e.g. +1.8% or -18.5%.
+export function formatSignedShare(value: number): string {
+  return signedShare.format(value);
 }
 
 export function formatCount(value: number): string {

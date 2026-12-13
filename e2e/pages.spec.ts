@@ -25,6 +25,25 @@ test("home card shows the fixture headline numbers", async ({ page }) => {
   }
 });
 
+test("home hero leads with the after-fee loss and the return by trade size", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("$20.6M lost on Kalshi's 2026 World Cup markets");
+  const figure = page.locator("figure");
+  await expect(figure.locator("figcaption")).toHaveText("Return after fees · by trade size");
+  // Literal rates, computed from the fixture by hand: result after fees divided by taker cost.
+  await expect(figure.locator("li")).toHaveText(["Under $10-45.2%", "$10-$100-20.6%", "$100-$1k-11.9%", "$1k-$10k-6%", "$10k and up-2.7%"]);
+  // No size came out ahead in the fixture.
+  await expect(page.getByTestId("hero-size-line")).toHaveText("Every trade size lost money after fees.");
+  await expect(figure.getByRole("link", { name: "Methods" })).toHaveAttribute("href", "/world-cup-2026/methods");
+});
+
+test("at 360px the home hero does not scroll sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
 test("report shows the fixture headline numbers and the revised heading", async ({ page }) => {
   await page.goto("/world-cup-2026");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Who lost money on Kalshi's 2026 World Cup markets");
