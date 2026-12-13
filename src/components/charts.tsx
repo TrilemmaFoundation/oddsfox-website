@@ -2,7 +2,7 @@ import { barColour, type SignColour } from "@/lib/bar-colour";
 import { formatSignedShare } from "@/lib/format";
 import type { DrawnRow } from "@/lib/returns";
 
-export type BarRow = { key: string; label: string; value: number; text: string };
+type BarRow = { key: string; label: string; value: number; text: string };
 
 // The return chart rows: each drawn segment's return after fees, with its signed figure.
 export function returnBars(rows: DrawnRow[]): BarRow[] {
