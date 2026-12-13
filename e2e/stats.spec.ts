@@ -8,7 +8,10 @@ test("landing hero draws retail against institutions under the institutions titl
   const figure = page.locator("figure");
   await expect(figure.locator("figcaption")).toHaveText("Retail loses, institutions win");
   await expect(figure.getByText("Return after fees, by trade size")).toBeVisible();
-  await expect(figure.locator("li")).toHaveText(["Retail trades under $10k-7.1%", "Institutions trades of $10k and over+1.8%"]);
+  await expect(figure.locator("li")).toHaveText([
+    "Retail-7.1%Trades under $10k lost money on average",
+    "Institutions+1.8%Trades of $10k and over made money on average",
+  ]);
 });
 
 for (const width of [360, 700, 1280]) {
