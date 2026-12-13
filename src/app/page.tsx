@@ -14,6 +14,14 @@ function chartTitle(split: SizeSplit): string {
   return "Return after fees by trade size";
 }
 
+// Keeps a Figure-style line on one line: its size shrinks with the column (a container), up to the usual 1.5rem.
+// 0.56em is a safe average character width for Poppins 700; the measured average for these lines is about 0.53em.
+function oneLine(text: string) {
+  return { fontSize: `min(1.5rem, ${(100 / (text.length * 0.56)).toFixed(2)}cqi)` };
+}
+
+const SUBHEAD = "lost on Kalshi's 2026 World Cup markets";
+
 export default function Home() {
   const edition = currentEdition(WORLD_CUP_2026);
   const split = edition ? sizeSplit(edition.segments.size_bucket) : null;
@@ -36,13 +44,15 @@ export default function Home() {
           </span>
         </p>
         {edition && split ? (
-          <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-            <div className="space-y-6">
+          <div className="grid items-center gap-12 lg:grid-cols-[5fr_6fr] lg:gap-16">
+            <div className="@container space-y-6">
               <h1>
                 <span data-testid="hero-loss" className="title block text-[4.5rem] sm:text-[7rem]">
                   {formatMoneyWhole(-edition.summary.taker_pnl_after_fees_high)}
                 </span>{" "}
-                <span className="figure-text mt-2 block">lost on Kalshi&apos;s 2026 World Cup markets</span>
+                <span className="figure-text mt-2 block whitespace-nowrap" style={oneLine(SUBHEAD)}>
+                  {SUBHEAD}
+                </span>
               </h1>
               <p data-testid="hero-scale" className="text-mist">
                 {formatMoney(edition.summary.taker_cost)} staked · {formatCompactCount(edition.summary.trades)} trades
@@ -54,8 +64,10 @@ export default function Home() {
                 Read the report
               </Link>
             </div>
-            <figure className="space-y-6">
-              <figcaption className="figure-text">{chartTitle(split)}</figcaption>
+            <figure className="@container space-y-6">
+              <figcaption className="figure-text whitespace-nowrap" style={oneLine(chartTitle(split))}>
+                {chartTitle(split)}
+              </figcaption>
               <SizeBars rows={split.rows} />
               <p className="text-mist">
                 Return after fees · Single trades, not people ·{" "}
