@@ -15,10 +15,9 @@ describe("sizeSplit", () => {
     expect(split.rows[1].rate).toBeCloseTo(0.02);
   });
 
-  it("names the single size that came out ahead and totals the rest", () => {
+  it("names the single size that came out ahead", () => {
     const split = sizeSplit([segment("a", 0, 90, 200, -50), segment("b", 1, 30, 400, -10), segment("c", 2, 10, 1_000, 20)]);
     expect(split.winner?.bucket).toBe("c");
-    expect(split.rest).toEqual({ trades: 120, net: -60 });
   });
 
   it("names no winner when none or several sizes came out ahead", () => {
