@@ -10,7 +10,14 @@ import type { ReturnRow } from "@/lib/returns";
 
 export const metadata: Metadata = { title: "2026 FIFA World Cup report" };
 
-const TITLE = "Who lost money on Kalshi's 2026 World Cup markets";
+// The title is fixed wording, so "lost" stays red whatever the edition's result is.
+function ReportTitle() {
+  return (
+    <h1 className="title">
+      Who <span className="text-danger">lost</span> money on Kalshi&apos;s 2026 World Cup markets
+    </h1>
+  );
+}
 
 // One grey bar per row with a stake; a row with nothing staked has no return and no bar.
 function returnBars(rows: ReturnRow[]): BarRow[] {
@@ -26,7 +33,7 @@ export default function WorldCupReport() {
       <article>
         <Page>
           <div className="space-y-4">
-            <h1 className="title">{TITLE}</h1>
+            <ReportTitle />
             <p className="text-slate">First edition pending.</p>
             <p className="text-slate">The first report appears here once its data file and SHA-256 digest are published.</p>
           </div>
@@ -44,7 +51,7 @@ export default function WorldCupReport() {
     <article>
       <Page>
         <div className="space-y-6">
-          <h1 className="title">{TITLE}</h1>
+          <ReportTitle />
           <Stats summary={summary} />
           <p className="text-slate">All figures are after estimated fees.</p>
         </div>

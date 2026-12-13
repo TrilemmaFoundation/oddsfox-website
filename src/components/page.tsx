@@ -20,7 +20,7 @@ export function Finding({ id, title, children }: { id: string; title: string; ch
       <h2 id={id} className="figure-text">
         {title}
       </h2>
-      {children}
+      {children ? <figure>{children}</figure> : null}
     </section>
   );
 }
