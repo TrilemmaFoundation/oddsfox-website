@@ -1,26 +1,72 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
+import { editionDownload, type Edition } from "@/lib/editions";
+import { formatDate } from "@/lib/format";
+import styles from "./page.module.css";
 
-// The content grid for a light page. It uses the header's own container class and the header's 80rem inner width, so the
-// page's left and right edges are the header's content edges at every breakpoint. Titles, stats and charts take that full width.
-// Prose is capped where it is written: a block of text carries max-w-reading.
-export function Page({ children }: { children: ReactNode }) {
+export const REPORT = "/world-cup-2026";
+export const METHODS = REPORT + "/methods";
+
+export function EditionLinks({ edition, methods = false }: { edition: Edition | null; methods?: boolean }) {
   return (
-    <div className="foundation-container">
-      <div className="mx-auto max-w-7xl py-16">
-        <div className="space-y-16">{children}</div>
-      </div>
+    <div className={styles.actions}>
+      <Link href={methods ? REPORT : METHODS}>{methods ? "Back to report" : "Methods"}</Link>
+      {edition && (
+        <a {...editionDownload(edition, "json")}>
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+            <path d="M10 2v10m-4-4 4 4 4-4M3 12v5h14v-5" />
+          </svg>
+          Download the data
+        </a>
+      )}
     </div>
   );
 }
 
-// One finding: a title that states the result, then its chart. A finding with nothing to chart is the title alone.
-export function Finding({ id, title, children }: { id: string; title: string; children?: ReactNode }) {
+type PageProps = {
+  title: ReactNode;
+  edition: Edition | null;
+  methods?: boolean;
+  children: ReactNode;
+};
+
+export function Page({ title, edition, methods = false, children }: PageProps) {
   return (
-    <section aria-labelledby={id} className="space-y-4">
-      <h2 id={id} className="figure-text">
-        {title}
-      </h2>
-      {children ? <figure>{children}</figure> : null}
+    <article className={`foundation-container ${styles.page}`}>
+      <div className="mx-auto max-w-7xl">
+        <header className={styles.header}>
+          <h1 className="title">{title}</h1>
+          <div className={styles.byline}>
+            {edition && (
+              <p className="text-slate">
+                <span><time dateTime={edition.generated_at}>{formatDate(edition.generated_at)}</time> edition</span>
+                <span>Trades from {formatDate(edition.data.first_trade_at)} to {formatDate(edition.data.last_trade_at)} (UTC)</span>
+              </p>
+            )}
+            <EditionLinks edition={edition} methods={methods} />
+          </div>
+        </header>
+        {children}
+      </div>
+    </article>
+  );
+}
+
+type FindingProps = {
+  id: string;
+  title: string;
+  children: ReactNode;
+  chart?: ReactNode;
+};
+
+export function Finding({ id, title, children, chart }: FindingProps) {
+  return (
+    <section className={styles.finding} aria-labelledby={id}>
+      <div className="space-y-4">
+        <h2 id={id}>{title}</h2>
+        {children}
+      </div>
+      {chart}
     </section>
   );
 }

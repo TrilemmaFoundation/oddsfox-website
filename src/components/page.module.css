@@ -1,0 +1,103 @@
+@reference "../app/globals.css";
+
+.page {
+  font-size: clamp(1rem, 0.9rem + 0.3vw, 1.125rem);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.page > div {
+  container: edition / inline-size;
+  padding-block: clamp(2rem, 4vw, 4rem) clamp(3rem, 6vw, 5rem);
+}
+
+.header {
+  @apply border-b border-line;
+  padding-bottom: 1.25rem;
+  margin-bottom: clamp(1.75rem, 3vw, 3rem);
+}
+
+.page h1 {
+  font-size: min(17cqi, clamp(2rem, 3.65vw, 3rem));
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.page h2 {
+  font: 700 clamp(1.5rem, 2.45vw, 2rem)/1.2 var(--font-poppins), sans-serif;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  scroll-margin-top: 1.5rem;
+}
+
+.page a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.page a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.byline,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.5rem;
+  font-size: 0.9375rem;
+}
+
+.byline {
+  margin-top: 1rem;
+  justify-content: space-between;
+  row-gap: 0.5rem;
+}
+
+.byline p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  text-wrap: pretty;
+}
+
+.byline time {
+  @apply text-ink font-semibold;
+}
+
+.actions a {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+
+.actions svg {
+  flex-shrink: 0;
+}
+
+@container edition (max-width: 22rem) {
+  .actions {
+    column-gap: 1rem;
+  }
+}
+
+.finding {
+  @apply border-b border-line;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+  padding-block: clamp(2.5rem, 5vw, 4.5rem);
+}
+
+.finding > div {
+  max-width: 65ch;
+}
+
+@container edition (min-width: 60rem) {
+  .finding {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: clamp(3rem, 5vw, 5rem);
+  }
+}

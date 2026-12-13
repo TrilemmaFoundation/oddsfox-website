@@ -1,12 +1,20 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const EDITION_FILE = "fifa_world_cup_2026-2026-07-20";
-const fixture = JSON.parse(
-  readFileSync(join(process.cwd(), `tests/fixtures/editions/fifa_world_cup_2026/${EDITION_FILE}.json`), "utf8"),
-);
+const fixtureDir = join(process.cwd(), "tests/fixtures/editions/fifa_world_cup_2026");
+const fixture = JSON.parse(readFileSync(join(fixtureDir, `${EDITION_FILE}.json`), "utf8"));
+
+async function checkDownload(page: Page, link: Locator, extension: "json" | "sha256") {
+  const filename = `${EDITION_FILE}.${extension}`;
+  const pending = page.waitForEvent("download");
+  await link.click();
+  const download = await pending;
+  expect(download.suggestedFilename()).toBe(filename);
+  expect(readFileSync(await download.path()).equals(readFileSync(join(fixtureDir, filename)))).toBe(true);
+}
 
 const PAGES = ["/", "/world-cup-2026", "/world-cup-2026/methods"];
 const REPORT_TITLE = "Who lost money on Kalshi's 2026 World Cup markets";
@@ -15,7 +23,6 @@ const REPORT_TITLE = "Who lost money on Kalshi's 2026 World Cup markets";
 const DANGER = "rgb(200, 55, 45)";
 const DANGER_DARK = "rgb(255, 143, 133)";
 const SUCCESS = "rgb(23, 117, 76)";
-const SLATE = "rgb(87, 96, 117)";
 const INK = "rgb(16, 21, 33)";
 const GOLD = "rgb(227, 182, 86)";
 
@@ -25,14 +32,6 @@ const stats = {
   "stat-staked": "$363.7M",
   "stat-losing-share": "53.1%",
 };
-// The three findings, in order, from the fixture's raw numbers: after-fee loss 20,557,707 split into 8,356,607 (8.4M) and
-// 12,201,100 (12.2M); no trade size came out ahead; the worst price bucket is 1-5 cents at -103.3%.
-const findingTitles = [
-  "$8.4M went to the other side of the trade, $12.2M to Kalshi in fees",
-  "Every trade size lost money after fees",
-  "Longshots lost most: contracts at 1 to 5 cents returned -103.3%",
-];
-
 async function noSidewaysScroll(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
@@ -167,95 +166,107 @@ test("no page carries the closing note", async ({ page }) => {
   }
 });
 
-test("report shows three plain figures on one line, the fee line, and three findings in order", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+test("report leads with the loss and retains the edition figures", async ({ page }) => {
   await page.goto("/world-cup-2026");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(REPORT_TITLE);
-  for (const [id, text] of Object.entries(stats)) {
-    await expect(page.getByTestId(id)).toHaveText(text);
-  }
-  const tops = await Promise.all(Object.keys(stats).map(async (id) => (await page.getByTestId(id).boundingBox())?.y ?? 0));
-  for (const top of tops) expect(Math.abs(top - tops[0])).toBeLessThanOrEqual(1);
+  for (const [id, text] of Object.entries(stats)) await expect(page.getByTestId(id)).toHaveText(text);
   await expect(page.getByText("Trades that lost, before fees")).toBeVisible();
-  await expect(page.getByText("All figures are after estimated fees.")).toBeVisible();
-  await expect(page.locator("h2")).toHaveText(findingTitles);
+  await expect(page.getByText("All figures are after estimated fees.")).toHaveCount(0);
+  const sizes = await Promise.all(Object.keys(stats).map((id) => page.getByTestId(id).evaluate((el) => parseFloat(getComputedStyle(el).fontSize))));
+  expect(sizes[0]).toBeGreaterThan(sizes[1]);
+  expect(sizes[0]).toBeGreaterThan(sizes[2]);
+  await expect(page.getByText(/20 July 2026/).first()).toBeVisible();
+  const money = page.locator("section[aria-labelledby=money]");
+  await expect(money).toContainText("$8.4M");
+  await expect(money).toContainText("$12.2M");
+  await expect(page.locator("section[aria-labelledby=size]")).toContainText("Every trade size lost money after fees");
+  await expect(page.locator("section[aria-labelledby=price]")).toContainText("-103.3%");
+  await expect(page.locator("section[aria-labelledby=price]")).toContainText("1 to 5 cents");
 });
 
-test("report charts span the header's content width at 1280px and 1920px", async ({ page }) => {
-  for (const width of [1280, 1920]) {
-    await page.setViewportSize({ width, height: 800 });
-    await page.goto("/world-cup-2026");
-    const heading = await page.getByRole("heading", { level: 1 }).boundingBox();
-    const header = await page.locator(".foundation-header-inner").boundingBox();
-    expect(heading && header, `${width}px`).toBeTruthy();
-    const figures = await page.locator("figure").evaluateAll((nodes) =>
-      nodes.map((node) => {
-        const box = node.getBoundingClientRect();
-        return { left: box.left, right: box.right };
-      }),
-    );
-    expect(figures).toHaveLength(3);
-    for (const box of figures) {
-      expect(Math.abs(box.left - (heading?.x ?? 0)), `left at ${width}px`).toBeLessThanOrEqual(1);
-      expect(Math.abs(box.right - ((header?.x ?? 0) + (header?.width ?? 0))), `right at ${width}px`).toBeLessThanOrEqual(1);
+for (const [path, ids] of [
+  ["/world-cup-2026", ["money", "size", "price"]],
+  ["/world-cup-2026/methods", ["terms", "coverage", "fees", "limitations", "people", "data"]],
+] as const) {
+  test(`${path} index links to visible sections in reading order without JavaScript`, async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    try {
+      await page.goto(path);
+      const nav = page.getByRole("navigation", { name: "On this page" });
+      await expect(nav).toBeVisible();
+      const hrefs = await nav.locator('a[href^="#"]').evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+      expect(hrefs).toEqual(ids.map((id) => `#${id}`));
+      const headings = page.locator("main h2[id]");
+      expect(await headings.evaluateAll((nodes) => nodes.map((node) => node.id))).toEqual([...ids]);
+      for (const id of ids) {
+        await nav.locator(`a[href="#${id}"]`).click();
+        await expect(page).toHaveURL(new RegExp(`#${id}$`));
+        await expect(page.locator(`h2#${id}`)).toBeVisible();
+      }
+    } finally {
+      await context.close();
     }
-  }
-});
+  });
+}
 
-test("methods sections fill the header's content width as two columns at 1280px and 1920px", async ({ page }) => {
-  for (const width of [1280, 1920]) {
-    await page.setViewportSize({ width, height: 800 });
-    await page.goto("/world-cup-2026/methods");
-    const heading = await page.getByRole("heading", { level: 1 }).boundingBox();
-    const header = await page.locator(".foundation-header-inner").boundingBox();
-    const terms = await page.locator("section[aria-labelledby=terms]").boundingBox();
-    const fees = await page.locator("section[aria-labelledby=fees]").boundingBox();
-    expect(heading && header && terms && fees, `${width}px`).toBeTruthy();
-    expect(Math.abs((terms?.x ?? 0) - (heading?.x ?? 0)), `left at ${width}px`).toBeLessThanOrEqual(1);
-    expect(Math.abs((fees?.x ?? 0) + (fees?.width ?? 0) - ((header?.x ?? 0) + (header?.width ?? 0))), `right at ${width}px`).toBeLessThanOrEqual(1);
-    // Side by side: the two sections start on the same line.
-    expect(Math.abs((terms?.y ?? 0) - (fees?.y ?? 0)), `row at ${width}px`).toBeLessThanOrEqual(1);
-  }
-});
-
-test("methods sections stack in one column at 375px", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 800 });
+test("methods has a sticky desktop index beside one reading column", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/world-cup-2026/methods");
-  const terms = await page.locator("section[aria-labelledby=terms]").boundingBox();
-  const fees = await page.locator("section[aria-labelledby=fees]").boundingBox();
-  expect((fees?.y ?? 0) > (terms?.y ?? 0) + (terms?.height ?? 0) - 1).toBe(true);
-  expect(Math.abs((fees?.x ?? 0) - (terms?.x ?? 0))).toBeLessThanOrEqual(1);
+  const nav = page.getByRole("navigation", { name: "On this page" });
+  await expect(nav).toHaveCSS("position", "sticky");
+  const index = await nav.boundingBox();
+  const sections = await page.locator("main section[aria-labelledby]").all();
+  expect(sections.length).toBeGreaterThanOrEqual(6);
+  const boxes = await Promise.all(sections.map((section) => section.boundingBox()));
+  expect(index).not.toBeNull();
+  for (const box of boxes) {
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThan(index!.x + index!.width - 1);
+    expect(Math.abs(box!.x - boxes[0]!.x)).toBeLessThanOrEqual(1);
+  }
+  for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.y).toBeGreaterThanOrEqual(boxes[i - 1]!.y + boxes[i - 1]!.height - 1);
 });
 
-test("report has exactly three charts, and each bar is coloured by its sign", async ({ page }) => {
+test("report figures have readable annotations and signed bars match their values", async ({ page }) => {
   await page.goto("/world-cup-2026");
-  await expect(page.locator("figure")).toHaveCount(3);
-  // Bars: each row's bar colour matches the sign of its displayed value.
-  const bars = await page.locator("figure li").evaluateAll((items) =>
-    items.flatMap((li) => {
-      const bar = li.querySelector("span.absolute:not(.w-px)");
-      const value = li.querySelector("span.text-right");
-      if (!bar || !value) return [];
-      return [{ text: value.textContent ?? "", colour: getComputedStyle(bar).backgroundColor }];
-    }),
-  );
+  const figures = page.locator("main figure");
+  await expect(figures).toHaveCount(3);
+  for (const figure of await figures.all()) {
+    await expect(figure.locator("figcaption")).toBeVisible();
+    expect(await figure.locator("[data-chart-text]").count()).toBeGreaterThan(0);
+  }
+  const bars = await page.locator("figure li span[data-bar]").evaluateAll((nodes) => nodes.map((bar) => ({
+    tag: bar.tagName,
+    text: bar.closest("li")?.textContent ?? "",
+    colour: getComputedStyle(bar).backgroundColor,
+  })));
   expect(bars.length).toBeGreaterThan(0);
-  for (const { text, colour } of bars) {
-    const expected = text.startsWith("-") ? DANGER : text.startsWith("+") ? SUCCESS : SLATE;
-    expect(colour, text).toBe(expected);
+  for (const bar of bars) {
+    expect(bar.tag).toBe("SPAN");
+    const signed = bar.text.match(/[+-]\d+(?:\.\d+)?%/);
+    expect(signed, bar.text).not.toBeNull();
+    expect(bar.colour, bar.text).toBe(signed![0].startsWith("-") ? DANGER : SUCCESS);
   }
   expect(await countPainted(page, GOLD)).toBe(0);
 });
 
-test("report has no details toggles and ends with two links", async ({ page }) => {
+test("report has methods and data links before and after the findings", async ({ page }) => {
   await page.goto("/world-cup-2026");
   await expect(page.locator("details")).toHaveCount(0);
   const main = page.getByRole("main");
-  await expect(main.getByRole("link", { name: "Methods", exact: true })).toHaveAttribute("href", "/world-cup-2026/methods");
-  await expect(main.getByRole("link", { name: "Download the data", exact: true })).toHaveAttribute(
-    "href",
-    `/data/editions/fifa_world_cup_2026/${EDITION_FILE}.json`,
-  );
+  const methods = main.getByRole("link", { name: "Methods", exact: true });
+  const data = main.getByRole("link", { name: "Download the data", exact: true });
+  await expect(methods).toHaveCount(2);
+  await expect(data).toHaveCount(2);
+  for (const link of await methods.all()) await expect(link).toHaveAttribute("href", "/world-cup-2026/methods");
+  for (const link of await data.all()) await checkDownload(page, link, "json");
+  const money = (await page.locator("h2#money").boundingBox())!;
+  const price = (await page.locator("h2#price").boundingBox())!;
+  for (const links of [methods, data]) {
+    expect((await links.first().boundingBox())!.y).toBeLessThan(money.y);
+    expect((await links.last().boundingBox())!.y).toBeGreaterThan(price.y);
+  }
 });
 
 test("the report title colours only the word lost, in the danger colour", async ({ page }) => {
@@ -269,31 +280,31 @@ test("the report does not show the removed day-by-day and matches findings", asy
   await expect(page.getByText("cost traders the most")).toHaveCount(0);
 });
 
-test("at 360px the chart text keeps at least 12px and the report does not scroll sideways", async ({ page }) => {
+test("at 360px the chart text keeps at least 14px and the report does not scroll sideways", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/world-cup-2026");
   const sizes = await page.locator("[data-chart-text]").evaluateAll((nodes) =>
     nodes.map((node) => parseFloat(getComputedStyle(node).fontSize)),
   );
   expect(sizes.length).toBeGreaterThan(0);
-  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(14);
   await noSidewaysScroll(page);
 });
 
 test("methods defines the terms, states the fee basis and coverage, and keeps limitations", async ({ page }) => {
   await page.goto("/world-cup-2026/methods");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Methods");
-  await expect(page.getByRole("heading", { level: 2, name: "Terms" })).toBeVisible();
-  await expect(page.getByText("Each trade is valued at settlement from the taker's side: payout minus cost.")).toBeVisible();
-  await expect(page.getByText("The aggressor, who buys at the posted price.")).toBeVisible();
-  await expect(page.getByText("Result after fees divided by staked.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "How to read the figures" })).toBeVisible();
+  await expect(page.getByText("each contract is held to settlement")).toBeVisible();
+  await expect(page.getByText("The trader who accepts a posted price.")).toBeVisible();
+  await expect(page.getByText("The result after fees divided by the amount staked, expressed as a percentage.")).toBeVisible();
   // Low and high taker fee estimates both round to $12.2M.
   await expect(page.getByText("about $12.2M")).toBeVisible();
   await expect(page.getByRole("link", { name: fixture.fees.source_title })).toHaveAttribute("href", fixture.fees.source_url);
   await expect(page.getByRole("link", { name: "Kalshi fee changes" })).toHaveAttribute("href", fixture.fees.fee_changes_source_url);
   await expect(page.getByText("189,160", { exact: true })).toBeVisible();
   await expect(page.getByText("211", { exact: true })).toBeVisible();
-  await expect(page.getByText("1 May 2026 to 19 July 2026")).toBeVisible();
+  await expect(page.getByText("1 May 2026 to 19 July 2026", { exact: true })).toBeVisible();
   await expect(page.getByText("99.94% of reported contracts")).toBeVisible();
   await expect(page.getByText(fixture.limitations[0])).toBeVisible();
   await expect(page.getByRole("link", { name: "loss edition schema" })).toHaveAttribute(
@@ -304,9 +315,11 @@ test("methods defines the terms, states the fee basis and coverage, and keeps li
 
 test("methods shows the People panel with the group average and the cited notes", async ({ page }) => {
   await page.goto("/world-cup-2026/methods");
-  await expect(page.getByText("Total taker loss after fees across this edition ($20.6M), divided by the 1,843 traders")).toBeVisible();
+  const people = page.locator("section[aria-labelledby=people]");
+  await expect(people).toContainText("reported 1,843 traders");
+  await expect(people).toContainText("loss after fees ($20.6M)");
   await expect(page.getByTestId("avg-loss-per-trader")).toHaveText("$11.2K");
-  await expect(page.getByText("This is a group average, not a count of people who lost.")).toBeVisible();
+  await expect(page.getByText("This group average cannot tell us how many people lost money.")).toBeVisible();
   const [first, second] = fixture.external_context.notes;
   await expect(page.getByRole("link", { name: first.source_title })).toHaveAttribute("href", first.source_url);
   await expect(page.getByText(first.text)).toBeVisible();
@@ -315,15 +328,9 @@ test("methods shows the People panel with the group average and the cited notes"
 
 test("methods links the edition JSON and its digest, with a checksum command and a format link", async ({ page }) => {
   await page.goto("/world-cup-2026/methods");
-  await expect(page.getByRole("link", { name: `${EDITION_FILE}.json` })).toHaveAttribute(
-    "href",
-    `/data/editions/fifa_world_cup_2026/${EDITION_FILE}.json`,
-  );
-  await expect(page.getByRole("link", { name: "SHA-256 digest" })).toHaveAttribute(
-    "href",
-    `/data/editions/fifa_world_cup_2026/${EDITION_FILE}.sha256`,
-  );
-  await expect(page.getByText("To check a download:")).toBeVisible();
+  await checkDownload(page, page.getByRole("link", { name: `${EDITION_FILE}.json` }), "json");
+  await checkDownload(page, page.getByRole("link", { name: "SHA-256 digest" }), "sha256");
+  await expect(page.getByText("Run these commands in the directory containing both files.")).toBeVisible();
   await expect(page.locator("pre code")).toContainText("shasum -a 256 -c");
 });
 
@@ -331,13 +338,32 @@ test("at 360px the methods page does not scroll sideways", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/world-cup-2026/methods");
   await noSidewaysScroll(page);
+  const nav = page.getByRole("navigation", { name: "On this page" });
+  await expect(nav).toBeVisible();
+  const boxes = await nav.locator('a[href^="#"]').evaluateAll((links) => links.map((link) => {
+    const box = link.getBoundingClientRect();
+    return { top: box.top, left: box.left, right: box.right };
+  }));
+  expect(new Set(boxes.map((box) => box.top)).size).toBeGreaterThan(1);
+  for (const box of boxes) {
+    expect(box.left).toBeGreaterThanOrEqual(0);
+    expect(box.right).toBeLessThanOrEqual(360);
+  }
 });
 
 test("the header nav has no Privacy link, and /privacy is not found", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".foundation-header").getByRole("link", { name: "Privacy", exact: true })).toHaveCount(0);
-  const response = await page.request.get("/privacy");
-  expect(response.status()).toBe(404);
+  const response = await page.goto("/privacy");
+  expect(response?.status()).toBe(404);
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+  const recovery = main.getByRole("navigation", { name: "Continue reading" });
+  for (const [name, href] of [["2026 World Cup report", "/world-cup-2026"], ["Methods", "/world-cup-2026/methods"], ["OddsFox home", "/"]]) {
+    const link = recovery.getByRole("link", { name, exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", href);
+  }
 });
 
 test("the skip link is the first tab stop", async ({ page }) => {
@@ -370,3 +396,37 @@ for (const path of PAGES) {
     expect(results.violations).toEqual([]);
   });
 }
+
+for (const path of ["/world-cup-2026", "/world-cup-2026/methods"]) {
+  test(`${path} reflows at 320px with double-sized text`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(path);
+    await page.addStyleTag({ content: "html { font-size: 200% !important }" });
+    await page.evaluate(() => document.fonts.ready);
+    const overflow = await page.getByRole("main").evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
+
+test("report stat values stay on one line at 320px with double-sized text", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/world-cup-2026");
+  await page.addStyleTag({ content: "html { font-size: 200% !important }" });
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator("html")).toHaveCSS("font-size", "32px");
+  for (const [id, text] of Object.entries(stats)) {
+    const value = page.getByTestId(id);
+    await expect(value).toHaveText(text);
+    const layout = await value.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const lines = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
+      const box = element.getBoundingClientRect();
+      return { lines: lines.length, left: lines[0]?.left ?? -1, right: lines[0]?.right ?? Infinity, boxLeft: box.left, boxRight: box.right };
+    });
+    expect(layout.lines, id).toBe(1);
+    expect(layout.left, id).toBeGreaterThanOrEqual(layout.boxLeft - 1);
+    expect(layout.right, id).toBeLessThanOrEqual(layout.boxRight + 1);
+  }
+  await noSidewaysScroll(page);
+});

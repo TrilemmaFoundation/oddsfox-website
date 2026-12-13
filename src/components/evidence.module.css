@@ -1,0 +1,166 @@
+@reference "../app/globals.css";
+
+.evidence {
+  @apply border-b border-line;
+  padding-block: clamp(2.5rem, 5vw, 4.5rem);
+  container-type: inline-size;
+}
+
+.evidence > p {
+  margin-top: 1rem;
+  max-width: 68ch;
+}
+
+.scroller {
+  margin-block: 1.5rem 3rem;
+  overflow-x: auto;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(0.875rem, 1.25vw, 1rem);
+}
+
+.scroller table {
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+  line-height: 1.4;
+}
+
+.scroller caption,
+.notes h3 {
+  font: 600 1.125rem/1.35 var(--font-poppins), sans-serif;
+  text-align: left;
+}
+
+.scroller caption {
+  padding-bottom: 0.75rem;
+}
+
+.scroller caption span {
+  display: block;
+  position: sticky;
+  left: 0;
+  width: 100cqi;
+}
+
+.scroller :is(td, th) {
+  @apply border-b border-line;
+  text-align: right;
+  padding: 0.875rem 0.75rem;
+}
+
+.scroller th {
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.scroller thead th {
+  @apply text-slate;
+  font-size: 0.875rem;
+  min-width: 6rem;
+  vertical-align: bottom;
+  text-wrap: balance;
+}
+
+.scroller th:first-child {
+  @apply bg-paper;
+  position: sticky;
+  left: 0;
+  text-align: left;
+  min-width: 8rem;
+  padding-left: 0.5rem;
+  overflow-wrap: normal;
+}
+
+.selected > :is(th:first-child, td) {
+  @apply bg-blue/5;
+  font-weight: 600;
+}
+
+.selected th:first-child {
+  background: color-mix(in srgb, var(--color-blue) 5%, var(--color-paper));
+  box-shadow: inset 3px 0 var(--color-blue);
+}
+
+.notes {
+  @apply text-slate;
+  display: grid;
+  gap: 2rem 4rem;
+  font-size: 1rem;
+}
+
+.notes h3 {
+  @apply text-ink;
+  margin-bottom: 0.75rem;
+}
+
+.notes a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+}
+
+.hint {
+  @apply text-slate;
+  font-size: 0.875rem;
+}
+
+@container (min-width: 42rem) {
+  .hint {
+    display: none;
+  }
+}
+
+@container (min-width: 60rem) {
+  .notes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 59.99rem) {
+  .scroller table {
+    table-layout: fixed;
+  }
+
+  .scroller th:first-child {
+    width: 7rem;
+    min-width: 0;
+  }
+
+  .scroller thead th {
+    min-width: 0;
+  }
+
+  .scroller :is(td, th) {
+    padding-inline: 0.375rem;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+}
+
+/* Fit two complete data columns beside the pinned label at either end of the table. */
+@container (max-width: 41.99rem) {
+  .scroller table {
+    --label: min(7rem, 35cqi);
+    --column: calc((100cqi - var(--label)) / 2);
+    width: calc(var(--label) + 5 * var(--column));
+  }
+
+  .scroller th:first-child {
+    @apply border-r border-line;
+    width: var(--label);
+  }
+}
+
+/* With enlarged text, keep enough space for one full estimate at a time. */
+@container (max-width: 16.99rem) {
+  .scroller table {
+    --label: 42cqi;
+    --column: calc(100cqi - var(--label));
+  }
+
+  .scroller :is(td, th) {
+    font-size: min(0.875rem, 7.5cqi);
+    padding-inline: 2cqi;
+  }
+}

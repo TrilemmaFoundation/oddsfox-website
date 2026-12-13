@@ -1,0 +1,167 @@
+@reference "../../globals.css";
+
+.layout {
+  display: grid;
+  gap: 2rem;
+}
+
+.index {
+  align-self: start;
+  @apply text-slate;
+  font-size: 0.875rem;
+}
+
+.index p {
+  color: var(--color-ink);
+  font-family: var(--font-poppins), sans-serif;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.index ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  gap: 0 1.25rem;
+  list-style: none;
+  padding: 0;
+}
+
+.index a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.index a:hover {
+  color: var(--color-ink);
+}
+
+.reading {
+  max-width: 68ch;
+  min-width: 0;
+}
+
+.section + .section {
+  @apply border-t border-line;
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+  padding-top: 2rem;
+}
+
+.section h2 {
+  margin-bottom: 1.25rem;
+}
+
+.section h3 {
+  font-family: var(--font-poppins), sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.section p + p,
+.section p + h3,
+.section h3 + p,
+.section h3 + ul,
+.section dl + p,
+.section pre + p {
+  margin-top: 1rem;
+}
+
+.glossary {
+  margin-top: 1.5rem;
+}
+
+.glossary > div {
+  display: grid;
+  gap: 0.25rem 1.5rem;
+  @apply border-t border-line;
+  padding: 0.875rem 0;
+}
+
+.glossary dt,
+.facts dt {
+  @apply text-slate;
+  font-weight: 600;
+}
+
+.facts {
+  margin-top: 1.25rem;
+  display: grid;
+  gap: 1.5rem 2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.facts dd {
+  margin-top: 0.25rem;
+}
+
+.formula {
+  border-left: 3px solid var(--color-blue);
+  font-weight: 600;
+  padding: 0.5rem 0 0.5rem 1rem;
+}
+
+.source {
+  @apply text-slate;
+}
+
+.list {
+  list-style: disc;
+  padding-left: 1.5rem;
+}
+
+.list li + li {
+  margin-top: 0.75rem;
+}
+
+.downloads {
+  margin-block: 0.75rem 1rem;
+  font-size: 1rem;
+}
+
+.downloads a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  max-width: 100%;
+}
+
+.section pre {
+  @apply bg-line;
+  font-size: 0.8125rem;
+  margin-top: 1rem;
+  white-space: pre-wrap;
+  overflow-x: auto;
+  padding: 1rem;
+  user-select: all;
+}
+
+@container edition (min-width: 36rem) {
+  .glossary > div {
+    grid-template-columns: 12rem 1fr;
+  }
+
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container edition (min-width: 60rem) {
+  .layout {
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: clamp(4rem, 8vw, 8rem);
+  }
+
+  .index {
+    position: sticky;
+    top: calc(var(--foundation-shell-height, var(--tf-header-height)) + 2rem);
+  }
+
+  .index ul {
+    max-height: calc(100dvh - var(--foundation-shell-height, var(--tf-header-height)) - 6rem);
+    overflow-y: auto;
+    padding-inline: 4px;
+    margin-inline: -4px;
+    display: block;
+  }
+}

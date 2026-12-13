@@ -1,11 +1,24 @@
 import { describe, expect, it } from "vitest";
 import type { Segment } from "../src/lib/editions";
-import { chartTitle, sizeSplit } from "../src/lib/size-split";
+import { chartTitle, lowerEdge, sizeSplit } from "../src/lib/size-split";
 
 // Only the fields sizeSplit reads; the rest of a Segment does not affect it.
 function segment(bucket: string, sort: number, trades: number, taker_cost: number, net: number): Segment {
   return { bucket, label: bucket, sort, trades, taker_cost, taker_pnl_after_fees_high: net } as Segment;
 }
+
+describe("lowerEdge", () => {
+  it.each([
+    ["$10-$100", "$10"],
+    ["$100–$1k", "$100"],
+    ["$1k - $10k", "$1k"],
+    ["$25,000 to $50,000", "$25,000"],
+    ["$100,000 and over", "$100,000"],
+    ["$10k and up", "$10k"],
+  ])("gets the cutoff from %s", (label, edge) => {
+    expect(lowerEdge(label)).toBe(edge);
+  });
+});
 
 describe("sizeSplit", () => {
   it("orders rows by sort and divides the result after fees by taker cost", () => {

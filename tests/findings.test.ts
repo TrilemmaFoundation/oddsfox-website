@@ -52,6 +52,15 @@ describe("moneySplitFinding", () => {
     expect(parts).toBeNull();
     expect(title).toBe("Takers gained before fees and lost after them");
   });
+
+  it("explains a single source of loss without drawing an empty second segment", () => {
+    const feesOnly = moneySplitFinding({ taker_pnl: 0, taker_fees_low: 10, taker_pnl_after_fees_high: -10 } as Edition["summary"]);
+    expect(feesOnly.parts).toBeNull();
+    expect(feesOnly.title).toContain("broke even before fees");
+    const noFees = moneySplitFinding({ taker_pnl: -10, taker_fees_low: 0, taker_pnl_after_fees_high: -10 } as Edition["summary"]);
+    expect(noFees.parts).toBeNull();
+    expect(noFees.title).toContain("Estimated fees were zero");
+  });
 });
 
 describe("sizeFinding", () => {
@@ -121,18 +130,30 @@ describe("sizeFinding", () => {
 describe("priceFinding", () => {
   it("calls the cheapest bucket longshots when it has the lowest return", () => {
     const finding = priceFinding([segment("41-50", "41-50 cents", 1, 100, -2), segment("01-05", "01-05 cents", 0, 100, -56.87)]);
-    expect(finding.title).toBe("Longshots lost most: contracts at 1 to 5 cents returned -56.9%");
+    expect(finding.title).toBe("Longshots lost the most. Contracts at 1 to 5 cents returned -56.9%");
     expect(finding.rows.map((r) => r.bucket)).toEqual(["01-05", "41-50"]);
+    expect(finding.worstBucket).toBe("01-05");
   });
 
   it("names the worst bucket by its own range when it is not the cheapest", () => {
     const finding = priceFinding([segment("01-05", "01-05 cents", 0, 100, 1), segment("41-50", "41-50 cents", 1, 100, -30)]);
-    expect(finding.title).toBe("Contracts at 41 to 50 cents lost most: they returned -30%");
+    expect(finding.title).toBe("Contracts at 41 to 50 cents lost the most, returning -30%");
+  });
+
+  it("does not describe expensive contracts as longshots when cheaper prices have no stake", () => {
+    const finding = priceFinding([
+      segment("01-05", "01-05 cents", 0, 0, 0),
+      segment("91-94", "91-94 cents", 1, 100, -2),
+      segment("95-99", "95-99 cents", 2, 100, 1),
+    ]);
+    expect(finding.title).toBe("Contracts at 91 to 94 cents lost the most, returning -2%");
+    expect(finding.worstBucket).toBe("91-94");
   });
 
   it("says no price lost money when every return is positive", () => {
     const finding = priceFinding([segment("01-05", "01-05 cents", 0, 100, 1), segment("06-10", "06-10 cents", 1, 100, 2)]);
     expect(finding.title).toBe("No entry price lost money after fees");
+    expect(finding.worstBucket).toBeUndefined();
   });
 
   it("gives a neutral title and no rows when there are no prices", () => {
@@ -144,6 +165,7 @@ describe("priceFinding", () => {
   it("ignores a zero-stake price when looking for the worst", () => {
     const finding = priceFinding([segment("01-05", "01-05 cents", 0, 0, -999), segment("06-10", "06-10 cents", 1, 100, 4)]);
     expect(finding.title).toBe("No entry price lost money after fees");
+    expect(finding.worstBucket).toBeUndefined();
   });
 });
 
@@ -156,6 +178,6 @@ describe("findings on the fixture edition", () => {
     if (!edition) return;
     expect(moneySplitFinding(edition.summary).title).toBe("$8.4M went to the other side of the trade, $12.2M to Kalshi in fees");
     expect(sizeFinding(edition.segments.size_bucket).title).toBe("Every trade size lost money after fees");
-    expect(priceFinding(edition.segments.price_bucket).title).toBe("Longshots lost most: contracts at 1 to 5 cents returned -103.3%");
+    expect(priceFinding(edition.segments.price_bucket).title).toBe("Longshots lost the most. Contracts at 1 to 5 cents returned -103.3%");
   });
 });

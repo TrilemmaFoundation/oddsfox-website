@@ -1,0 +1,152 @@
+- generic [active] [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - generic [ref=e5]:
+      - generic [ref=e6]:
+        - link "OddsFox" [ref=e7] [cursor=pointer]:
+          - /url: /
+        - navigation "Primary"
+      - link "Trilemma Foundation home" [ref=e9] [cursor=pointer]:
+        - /url: https://www.trilemma.foundation
+      - navigation "Primary actions" [ref=e10]:
+        - link "2026 World Cup" [ref=e11] [cursor=pointer]:
+          - /url: /world-cup-2026
+        - link "Methods" [ref=e12] [cursor=pointer]:
+          - /url: /world-cup-2026/methods
+  - main [ref=e13]:
+    - article [ref=e14]:
+      - generic [ref=e17]:
+        - heading "Methods" [level=1] [ref=e18]
+        - generic [ref=e19]:
+          - region [ref=e20]:
+            - heading "Terms" [level=2] [ref=e21]
+            - paragraph [ref=e22]: "Each trade is valued at settlement from the taker's side: payout minus cost."
+            - generic [ref=e23]:
+              - generic [ref=e24]:
+                - term [ref=e25]: Taker
+                - definition [ref=e26]: The aggressor, who buys at the posted price.
+              - generic [ref=e27]:
+                - term [ref=e28]: Maker
+                - definition [ref=e29]: The resting order that the taker trades against.
+              - generic [ref=e30]:
+                - term [ref=e31]: Staked
+                - definition [ref=e32]: What takers paid for their contracts (taker cost).
+              - generic [ref=e33]:
+                - term [ref=e34]: Result after fees
+                - definition [ref=e35]: Taker P&L minus the estimated taker fees. Negative means takers lost.
+              - generic [ref=e36]:
+                - term [ref=e37]: Return after fees
+                - definition [ref=e38]: Result after fees divided by staked.
+          - region [ref=e39]:
+            - heading "Fees" [level=2] [ref=e40]
+            - paragraph [ref=e41]: "Fees are estimated per fill as fee rate × fee multiplier × contracts × P × (1 − P), where P is the yes price, using the fee type in effect when the trade happened. Kalshi rounds per order and public data has fills, so the estimate is a range: $130.5M to $130.9M. The report uses the lower figure."
+            - paragraph [ref=e42]:
+              - text: "Sources:"
+              - link "Kalshi Fee Schedule (effective Feb 5, 2026)" [ref=e43] [cursor=pointer]:
+                - /url: https://kalshi.com/docs/kalshi-fee-schedule.pdf
+              - text: ·
+              - link "Kalshi fee changes" [ref=e44] [cursor=pointer]:
+                - /url: https://api.elections.kalshi.com/trade-api/v2/series/fee_changes?show_historical=true
+          - region [ref=e45]:
+            - heading "Coverage" [level=2] [ref=e46]
+            - generic [ref=e47]:
+              - generic [ref=e48]:
+                - term [ref=e49]: Trades
+                - definition [ref=e50]: 76,953,059
+              - generic [ref=e51]:
+                - term [ref=e52]: Markets
+                - definition [ref=e53]: 32,302
+              - generic [ref=e54]:
+                - term [ref=e55]: Date range (UTC)
+                - definition [ref=e56]: 15 May 2025 to 20 July 2026
+              - generic [ref=e57]:
+                - term [ref=e58]: Coverage ratio
+                - definition [ref=e59]: 99.99% of reported contracts
+          - region [ref=e60]:
+            - heading "Limitations" [level=2] [ref=e61]
+            - list [ref=e62]:
+              - listitem [ref=e63]: Account IDs are not published. Public trade records carry no account identifiers, so this edition has no per-account figures.
+              - listitem [ref=e64]: Results assume every contract is held to settlement. Each trade is valued at its settlement value, not at any earlier exit price.
+              - listitem [ref=e65]: Fees are reconstructed from Kalshi's published fee-change history and the fee schedule effective Feb 5, 2026, and are estimated as a range from public fills.
+              - listitem [ref=e66]: Kalshi applies per-order fee accumulators, so per-fill cent rounding (the high estimate) slightly overstates fees on orders that fill in several pieces.
+              - listitem [ref=e67]: Makers include professional market makers, not only retail counterparties.
+              - listitem [ref=e68]: Takers are not retail traders. The taker is the aggressor in each public trade and may be a professional or an institution.
+              - listitem [ref=e69]: Covers standalone World Cup contracts only. Parlays and packaged combination contracts are excluded, so published Kalshi tournament volume totals that include them are higher than the contract volume here.
+          - region [ref=e70]:
+            - heading "People" [level=2] [ref=e71]
+            - generic [ref=e72]:
+              - paragraph [ref=e73]: Kalshi's public data has no account IDs, so the number of people who lost money cannot be counted. No credible published figure exists for this edition.
+              - generic [ref=e74]:
+                - heading "Other cited figures" [level=3] [ref=e75]
+                - list [ref=e76]:
+                  - listitem [ref=e77]:
+                    - text: Kalshi told CNBC it added 3 million new users during the tournament. That counts sign-ups, not people who traded World Cup markets, so it is not used to estimate losers.
+                    - link "Kalshi adds 3 million new users as company capitalizes on World Cup (CNBC, Jul 19, 2026)" [ref=e78] [cursor=pointer]:
+                      - /url: https://www.cnbc.com/2026/07/19/kalshi-adds-3-million-new-users-as-company-capitalizes-on-world-cup.html
+                  - listitem [ref=e79]:
+                    - text: A Kalshi spokesperson told the Wall Street Journal there were 2.9 losing users for every winning user over one month in spring 2026, across all markets (about 74% losing). It is not specific to the World Cup.
+                    - link "Wall Street Journal, May 2026" [ref=e80] [cursor=pointer]:
+                      - /url: https://www.wsj.com/finance/investing/polymarket-kalshi-betting-profits-prediction-markets-eb23ac11
+          - region [ref=e81]:
+            - heading "Data" [level=2] [ref=e82]
+            - generic [ref=e83]:
+              - paragraph [ref=e84]:
+                - text: "Edition data:"
+                - link "fifa_world_cup_2026-2026-12-13.json" [ref=e85] [cursor=pointer]:
+                  - /url: /data/editions/fifa_world_cup_2026/fifa_world_cup_2026-2026-12-13.json
+                - text: and its
+                - link "SHA-256 digest" [ref=e86] [cursor=pointer]:
+                  - /url: /data/editions/fifa_world_cup_2026/fifa_world_cup_2026-2026-12-13.sha256
+                - text: ". To check a download:"
+              - code [ref=e88]: h=$(cat fifa_world_cup_2026-2026-12-13.sha256) && echo "$h fifa_world_cup_2026-2026-12-13.json" | shasum -a 256 -c
+              - paragraph [ref=e89]:
+                - text: "Format:"
+                - link "loss edition schema" [ref=e90] [cursor=pointer]:
+                  - /url: https://github.com/TrilemmaFoundation/oddsfox/blob/main/kalshi-sports/docs/loss-edition-v1.md
+                - text: .
+          - region [ref=e91]:
+            - heading "Trade size" [level=2] [ref=e92]
+            - paragraph [ref=e93]: "A trade's size is what the taker paid for it. Kalshi's public data has no accounts, so the report reads retail and institutions from size: trades under a cutoff count as retail, and trades at or over it as institutions. A large order filled in small pieces counts as small trades, and one person can place a large trade."
+            - paragraph [ref=e94]: The cutoff is the smallest size from which every size came out ahead after fees. The report says retail loses and institutions win only when the gap between the two groups' returns has a 95% interval clear of zero.
+            - paragraph [ref=e95]: Intervals are the estimate plus or minus 1.96 standard errors. Errors are clustered on the 561 matches and tournament events, because trades on one event are correlated. A size with fewer than 30 events gets no interval.
+  - contentinfo [ref=e96]:
+    - generic [ref=e98]:
+      - generic [ref=e99]:
+        - img "Trilemma Foundation" [ref=e101]
+        - navigation "Social Links" [ref=e102]:
+          - link "Discord (opens in a new tab)" [ref=e103] [cursor=pointer]:
+            - /url: https://discord.gg/AS7WMx7Cy2
+          - link "X (Twitter) (opens in a new tab)" [ref=e106] [cursor=pointer]:
+            - /url: https://x.com/TrilemmaFdn
+          - link "LinkedIn (opens in a new tab)" [ref=e109] [cursor=pointer]:
+            - /url: https://www.linkedin.com/company/trilemma-foundation/
+          - link "YouTube (opens in a new tab)" [ref=e112] [cursor=pointer]:
+            - /url: https://www.youtube.com/@TrilemmaFoundation
+          - link "GitHub (opens in a new tab)" [ref=e115] [cursor=pointer]:
+            - /url: https://github.com/TrilemmaFoundation
+          - link "Email (opens in a new tab)" [ref=e118] [cursor=pointer]:
+            - /url: mailto:matt@trilemma.foundation
+      - generic [ref=e121]:
+        - paragraph [ref=e122]: Trilemma Foundation
+        - paragraph [ref=e123]: Trilemma Foundation is the operating name of Trilemma Tournament Foundation, a federally incorporated Canadian nonprofit and registered charity dedicated to advancing education in technology, artificial intelligence, and data science.
+        - paragraph [ref=e124]: Trilemma Tournament Foundation owns and operates trilemma.foundation, its official website.
+        - generic [ref=e125]:
+          - strong [ref=e126]: Registered Office
+          - generic [ref=e127]: 526-5399 Cedarbridge Way
+          - generic [ref=e128]: Richmond, BC V6X 0L6, Canada
+        - list [ref=e129]:
+          - listitem [ref=e130]: "CRA Charity Registration: 745663427 RR 0001"
+          - listitem [ref=e131]: "Federal Corporation Number: 1639419-1"
+      - generic [ref=e133]:
+        - generic [ref=e134]: © 2026 Trilemma Foundation. All rights reserved.
+        - generic [ref=e135]:
+          - link "Charter" [ref=e136] [cursor=pointer]:
+            - /url: https://www.trilemma.foundation/charter
+          - link "Privacy Policy" [ref=e137] [cursor=pointer]:
+            - /url: https://www.trilemma.foundation/privacy
+          - link "Terms and Conditions" [ref=e138] [cursor=pointer]:
+            - /url: https://www.trilemma.foundation/terms
+  - generic [ref=e141]:
+    - generic [ref=e142]: Drag to move the badge to another corner. To move it with a keyboard, open Preferences and choose Position.
+    - button "Open Next.js Dev Tools" [ref=e145]

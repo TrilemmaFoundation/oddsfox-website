@@ -27,19 +27,23 @@ Build against the synthetic test edition instead of the published ones:
 ODDSFOX_EDITIONS_DIR="$PWD/tests/fixtures/editions" npm run build
 ```
 
-The fixture is synthetic and does not describe real Kalshi data.
+The fixture is synthetic and does not describe real Kalshi data. Builds using `tests/fixtures/` embed the verified fixture downloads in the report and Methods pages, keeping them separate from the published editions. Other builds link to the JSON and digest in `public/data/editions/`. Setting `ODDSFOX_EDITIONS_DIR` to an external directory does not publish its contents.
 
 ## Design
 
-The page body, charts and icon follow the Trilemma Foundation brand (ink, paper, blue labels, one gold highlight; Poppins and Inter). Its colours and text styles are defined in `src/app/globals.css`. The header and footer follow the Trilemma Foundation design contract. `src/design/` is a vendored copy of contract 2.0.6 from `TrilemmaFoundation/website_v2`, with its checksums. Do not edit it. To update it, run `node scripts/sync-design.mjs --to ../oddsfox-website` from a `website_v2` checkout, then `npm run check:design`. `npm run lint` runs the same check.
+The page body, charts and icon follow the Trilemma Foundation brand. `src/app/globals.css` defines the ink and paper surfaces, blue links, gain and loss colours, and Poppins and Inter type styles.
+
+The report leads with the result after estimated fees, then shows the loss breakdown when applicable, returns by trade size and entry price, and the available statistical evidence. Chart labels include signed returns. On phones the tables scroll horizontally with their captions and row labels pinned. Methods has a sticky desktop index and jump links on smaller screens. These layouts use scoped CSS modules.
+
+The header and footer follow the Trilemma Foundation design contract. `src/design/` is a vendored copy of contract 2.0.6 from `TrilemmaFoundation/website_v2`, with its checksums. Do not edit it. To update it, run `node scripts/sync-design.mjs --to ../oddsfox-website` from a `website_v2` checkout, then `npm run check:design`. `npm run lint` runs the same check.
 
 ## Checks
 
 ```sh
 npm run lint
 npm run typecheck
-npm test         # Vitest: edition loader, digests, formatting
-npm run test:e2e # Playwright: pages, fixture headline numbers, size statistics, accessibility, broken-digest build
+npm test         # Vitest: editions, findings, formatting, rendered pages and download integrity
+npm run test:e2e # Playwright: pages, fixture downloads, figures, size statistics, accessibility, broken-digest build
 ```
 
 ## Contributing

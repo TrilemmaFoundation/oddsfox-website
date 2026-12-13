@@ -30,7 +30,7 @@ npm test           # Vitest: edition loader, digests, formatting, findings
 npm run test:e2e   # Playwright: pages, fixture figures, accessibility, broken-digest build
 ```
 
-The first e2e run needs a browser: `npx playwright install chromium`. The e2e suite builds the site three times against synthetic fixtures in `tests/fixtures`, so it takes about a minute and does not depend on the published data.
+Install Chromium with `npx playwright install chromium` before the first e2e run. The e2e suite builds the site three times against synthetic editions in `tests/fixtures`. Fixture downloads are embedded in each build so different examples can share an edition ID without overwriting published files. The browser tests compare downloaded bytes with the fixture. The unit tests separately check the published links and digest.
 
 ## What a change needs
 

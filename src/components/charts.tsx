@@ -80,30 +80,3 @@ export function GroupBars({ rows }: { rows: GroupRow[] }) {
     </ul>
   );
 }
-
-type SplitPart = { key: string; label: string; value: number; text: string };
-
-// One bar cut into parts by value. Both parts are money takers lost, so both are danger: the first solid, the second at 55% so the
-// two can be told apart. The labels and figures under the bar carry the data.
-export function SplitBar({ parts }: { parts: SplitPart[] }) {
-  const total = parts.reduce((sum, part) => sum + part.value, 0) || 1;
-  return (
-    <div className="space-y-3">
-      <div className="flex h-6" aria-hidden="true">
-        {parts.map((part, i) => (
-          <span key={part.key} className={i === 0 ? "bg-danger" : "bg-danger/55"} style={{ width: `${(part.value / total) * 100}%` }} />
-        ))}
-      </div>
-      <ul className="space-y-2">
-        {parts.map((part) => (
-          <li key={part.key} className="flex items-baseline justify-between gap-4">
-            <span data-chart-text>{part.label}</span>
-            <span className="text-right tabular-nums" data-chart-text>
-              {part.text}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}

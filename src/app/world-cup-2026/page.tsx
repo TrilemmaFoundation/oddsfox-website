@@ -1,100 +1,108 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EditionLinks, Finding, METHODS, Page } from "@/components/page";
+import { LossBreakdown, ReturnChart, Stats } from "@/components/report";
+import { Evidence } from "@/components/evidence";
 import { currentEdition, WORLD_CUP_2026 } from "@/lib/editions";
-import { formatMoney } from "@/lib/format";
-import { Bars, returnBars, SplitBar } from "@/components/charts";
-import { Finding, Page } from "@/components/page";
-import { SizeGapTable, SizeStatsNotes, SizeStatsTable, Stats } from "@/components/report";
 import { moneySplitFinding, priceFinding, sizeFinding } from "@/lib/findings";
-import { certaintyNote, sizeStatRows, statsTitle } from "@/lib/size-stats";
+import { formatSignedShare } from "@/lib/format";
+import { headlineCutoff, sizeStatRows } from "@/lib/size-stats";
+import styles from "@/components/report.module.css";
 
-export const metadata: Metadata = { title: "2026 FIFA World Cup report" };
+export const metadata: Metadata = {
+  title: "2026 FIFA World Cup report",
+  description: "Where the money went on Kalshi’s 2026 World Cup markets, with returns by trade size and entry price.",
+};
 
-// The title is fixed wording by decision: "lost" stays red whatever the edition's result is, and no gain wording is added here.
-function ReportTitle() {
-  return (
-    <h1 className="title">
-      Who <span className="text-danger">lost</span> money on Kalshi&apos;s 2026 World Cup markets
-    </h1>
-  );
-}
+// The question stays the same across editions. The result below it follows the data.
+const title = <>Who <span className="text-danger">lost</span> money on Kalshi&apos;s 2026 World Cup markets</>;
 
 export default function WorldCupReport() {
   const edition = currentEdition(WORLD_CUP_2026);
   if (!edition) {
     return (
-      <article>
-        <Page>
-          <div className="space-y-4">
-            <ReportTitle />
-            <p className="max-w-reading text-slate">First edition pending.</p>
-            <p className="max-w-reading text-slate">The first report appears here once its data file and SHA-256 digest are published.</p>
-          </div>
-        </Page>
-      </article>
+      <Page title={title} edition={null}>
+        <p>First edition pending.</p>
+        <p className="mt-2 text-slate">The report will appear here when the first verified data file is published.</p>
+      </Page>
     );
   }
-  const { summary, segments } = edition;
+
+  const { summary, segments, size_stats: stats } = edition;
   const money = moneySplitFinding(summary);
-  const sizes = sizeFinding(segments.size_bucket, edition.size_stats);
+  const sizes = sizeFinding(segments.size_bucket);
   const price = priceFinding(segments.price_bucket);
-  const statRows = edition.size_stats ? sizeStatRows(edition.size_stats) : [];
+  const statRows = stats ? sizeStatRows(stats) : [];
+  const cutoff = headlineCutoff(statRows);
+  const hasEvidence = statRows.length > 0;
   return (
-    <article>
-      <Page>
-        <div className="space-y-6">
-          <ReportTitle />
-          <Stats summary={summary} />
-          <p className="max-w-reading text-slate">All figures are after estimated fees.</p>
-        </div>
+    <Page title={title} edition={edition}>
+      <Stats summary={summary} />
+      <nav className={styles.contents} aria-label="On this page">
+        <a href="#money">{money.parts ? "Loss breakdown" : "Result after fees"}</a>
+        {sizes.rows.length > 0 && <a href="#size">Trade size</a>}
+        {price.rows.length > 0 && <a href="#price">Entry price</a>}
+        {hasEvidence && <a href="#size-stats">Evidence</a>}
+      </nav>
 
-        {money.parts ? (
-          <Finding id="money" title={money.title}>
-            <SplitBar
-              parts={[
-                { key: "other", label: "Other side of the trade", value: money.parts.otherSide, text: formatMoney(money.parts.otherSide) },
-                { key: "fees", label: "Kalshi taker fees (estimated)", value: money.parts.fees, text: formatMoney(money.parts.fees) },
-              ]}
-            />
-          </Finding>
-        ) : (
-          <Finding id="money" title={money.title} />
-        )}
-
-        {sizes.rows.length > 0 ? (
-          <Finding id="size" title={sizes.title}>
-            <Bars tone="light" rows={returnBars(sizes.rows)} />
-          </Finding>
-        ) : null}
-
-        {edition.size_stats && statRows.length > 0 ? (
-          <Finding id="size-stats" title={statsTitle(statRows)}>
-            <div className="space-y-4">
-              <SizeGapTable rows={statRows} />
-              <SizeStatsTable rows={statRows} />
-              <SizeStatsNotes
-                clusters={edition.size_stats.clusters}
-                correlations={edition.size_stats.correlations}
-                sizes={statRows.length}
-                certainty={certaintyNote(statRows)}
-              />
-            </div>
-          </Finding>
-        ) : null}
-
-        {price.rows.length > 0 ? (
-          <Finding id="price" title={price.title}>
-            <Bars tone="light" rows={returnBars(price.rows)} />
-          </Finding>
-        ) : null}
-
-        <p className="flex max-w-reading flex-wrap gap-x-6 gap-y-2">
-          <Link href="/world-cup-2026/methods">Methods</Link>
-          <a href={`/data/editions/${edition.competition.id}/${edition.edition_id}.json`} download>
-            Download the data
-          </a>
+      <Finding
+        id="money"
+        title={money.parts ? "Where the money went" : "Result after fees"}
+        chart={money.parts && <LossBreakdown {...money.parts} />}
+      >
+        <p>
+          {money.parts
+            ? "Part of the loss went to traders on the other side. The rest went to Kalshi in fees."
+            : `${money.title}.`}
         </p>
-      </Page>
-    </article>
+        <p className="text-slate">
+          We use the lower end of the <Link href={`${METHODS}#fees`}>estimated fee range</Link>.
+          {money.parts && " Rounded figures may not add up exactly."}
+        </p>
+      </Finding>
+
+      {sizes.rows.length > 0 && (
+        <Finding
+          id="size"
+          title="Returns by trade size"
+          chart={<ReturnChart rows={sizes.rows} dimension="size" cutoff={cutoff} />}
+        >
+          {cutoff ? (
+            <>
+              <p>
+                Trades under {cutoff.edge} returned <strong>{formatSignedShare(cutoff.under)}</strong> after fees.
+                Trades of {cutoff.label} returned <strong>{formatSignedShare(cutoff.over)}</strong>.
+              </p>
+              <p className="text-slate">
+                Kalshi publishes no account IDs. We use <Link href={`${METHODS}#trade-size`}>trade size as a proxy</Link>{" "}
+                for retail activity below the cutoff and for institutions at or above it. Individuals can also place large trades.
+              </p>
+            </>
+          ) : (
+            <p>{sizes.title}. Trade size is the amount the taker paid for a single trade.</p>
+          )}
+          {hasEvidence && <a className="inline-flex min-h-11 items-center" href="#size-stats">See the statistical evidence</a>}
+        </Finding>
+      )}
+
+      {price.rows.length > 0 && (
+        <Finding
+          id="price"
+          title="Returns by entry price"
+          chart={<ReturnChart rows={price.rows} dimension="price" worstBucket={price.worstBucket} />}
+        >
+          <p>{price.title}.</p>
+          <p className="text-slate">
+            Entry price is the cost of one contract in cents. The chart groups trades by that price and shows the return on the amount staked.
+          </p>
+        </Finding>
+      )}
+
+      {stats && hasEvidence && <Evidence stats={stats} rows={statRows} cutoff={cutoff} />}
+
+      <div className="mt-8">
+        <EditionLinks edition={edition} />
+      </div>
+    </Page>
   );
 }

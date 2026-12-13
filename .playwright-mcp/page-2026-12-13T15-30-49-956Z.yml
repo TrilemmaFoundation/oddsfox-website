@@ -1,0 +1,292 @@
+- generic [active] [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - generic [ref=e5]:
+      - generic [ref=e6]:
+        - link "OddsFox" [ref=e7] [cursor=pointer]:
+          - /url: /
+        - navigation "Primary"
+      - link "Trilemma Foundation home" [ref=e9] [cursor=pointer]:
+        - /url: https://www.trilemma.foundation
+      - navigation "Primary actions" [ref=e10]:
+        - link "2026 World Cup" [ref=e11] [cursor=pointer]:
+          - /url: /world-cup-2026
+        - link "Methods" [ref=e12] [cursor=pointer]:
+          - /url: /world-cup-2026/methods
+  - main [ref=e13]:
+    - article [ref=e14]:
+      - generic [ref=e17]:
+        - generic [ref=e18]:
+          - heading "Who lost money on Kalshi's 2026 World Cup markets" [level=1] [ref=e19]
+          - generic [ref=e20]:
+            - generic [ref=e21]:
+              - term [ref=e22]: Lost after fees
+              - definition [ref=e23]: $340M
+            - generic [ref=e24]:
+              - term [ref=e25]: Staked
+              - definition [ref=e26]: $5.5B
+            - generic [ref=e27]:
+              - term [ref=e28]: Trades that lost, before fees
+              - definition [ref=e29]: 57.4%
+          - paragraph [ref=e30]: All figures are after estimated fees.
+        - region [ref=e31]:
+          - heading "$209.4M went to the other side of the trade, $130.5M to Kalshi in fees" [level=2] [ref=e32]
+          - figure [ref=e33]:
+            - list [ref=e38]:
+              - listitem [ref=e39]:
+                - generic [ref=e40]: Other side of the trade
+                - generic [ref=e41]: $209.4M
+              - listitem [ref=e42]:
+                - generic [ref=e43]: Kalshi taker fees (estimated)
+                - generic [ref=e44]: $130.5M
+        - region [ref=e45]:
+          - heading "Retail loses, institutions win" [level=2] [ref=e46]
+          - figure [ref=e47]:
+            - list [ref=e48]:
+              - listitem [ref=e49]:
+                - generic [ref=e50]: Under $10
+                - generic [ref=e51]: "-18.4%"
+              - listitem [ref=e55]:
+                - generic [ref=e56]: $10 to $100
+                - generic [ref=e57]: "-12.2%"
+              - listitem [ref=e61]:
+                - generic [ref=e62]: $100 to $1,000
+                - generic [ref=e63]: "-6.9%"
+              - listitem [ref=e67]:
+                - generic [ref=e68]: $1,000 to $10,000
+                - generic [ref=e69]: "-3.6%"
+              - listitem [ref=e73]:
+                - generic [ref=e74]: $10,000 to $25,000
+                - generic [ref=e75]: "-3.6%"
+              - listitem [ref=e79]:
+                - generic [ref=e80]: $25,000 to $50,000
+                - generic [ref=e81]: +3.1%
+              - listitem [ref=e85]:
+                - generic [ref=e86]: $50,000 to $100,000
+                - generic [ref=e87]: +3.5%
+              - listitem [ref=e91]:
+                - generic [ref=e92]: $100,000 and over
+                - generic [ref=e93]: +8.2%
+        - region [ref=e97]:
+          - heading "Trades of $25,000 and over beat smaller trades by 12.1 points" [level=2] [ref=e98]
+          - figure [ref=e99]:
+            - generic [ref=e100]:
+              - region "Large against small trades at each cutoff" [ref=e101]:
+                - table [ref=e102]:
+                  - caption [ref=e103]: Return after fees of large and small trades at each cutoff, with the gap and its 95% interval
+                  - rowgroup [ref=e104]:
+                    - row [ref=e105]:
+                      - columnheader "Large trades" [ref=e106]
+                      - columnheader "Events with large trades" [ref=e107]
+                      - columnheader "Large trades returned" [ref=e108]
+                      - columnheader "Smaller trades returned" [ref=e109]
+                      - columnheader "Gap" [ref=e110]
+                      - columnheader "95% interval" [ref=e111]
+                  - rowgroup [ref=e112]:
+                    - row [ref=e113]:
+                      - rowheader "$10 and over" [ref=e114]
+                      - cell "561" [ref=e115]
+                      - cell "-5.8%" [ref=e116]
+                      - cell "-18.4%" [ref=e117]
+                      - cell "+12.6 pts" [ref=e118]
+                      - cell "+7.2 pts to +17.9 pts" [ref=e119]
+                    - row [ref=e120]:
+                      - rowheader "$100 and over" [ref=e121]
+                      - cell "540" [ref=e122]
+                      - cell "-4.1%" [ref=e123]
+                      - cell "-13%" [ref=e124]
+                      - cell "+9.0 pts" [ref=e125]
+                      - cell "+4.3 pts to +13.6 pts" [ref=e126]
+                    - row [ref=e127]:
+                      - rowheader "$1,000 and over" [ref=e128]
+                      - cell "325" [ref=e129]
+                      - cell "-1.8%" [ref=e130]
+                      - cell "-9.4%" [ref=e131]
+                      - cell "+7.6 pts" [ref=e132]
+                      - cell "+2.6 pts to +12.6 pts" [ref=e133]
+                    - row [ref=e134]:
+                      - rowheader "$10,000 and over" [ref=e135]
+                      - cell "160" [ref=e136]
+                      - cell "+1.8%" [ref=e137]
+                      - cell "-7.5%" [ref=e138]
+                      - cell "+9.3 pts" [ref=e139]
+                      - cell "+1.6 pts to +17.0 pts" [ref=e140]
+                    - row [ref=e141]:
+                      - rowheader "$25,000 and over" [ref=e142]
+                      - cell "122" [ref=e143]
+                      - cell "+4.8%" [ref=e144]
+                      - cell "-7.3%" [ref=e145]
+                      - cell "+12.1 pts" [ref=e146]
+                      - cell "+2.6 pts to +21.7 pts" [ref=e147]
+                    - row [ref=e148]:
+                      - rowheader "$50,000 and over" [ref=e149]
+                      - cell "109" [ref=e150]
+                      - cell "+6%" [ref=e151]
+                      - cell "-6.9%" [ref=e152]
+                      - cell "+12.9 pts" [ref=e153]
+                      - cell "+0.1 pts to +25.8 pts" [ref=e154]
+                    - row [ref=e155]:
+                      - rowheader "$100,000 and over" [ref=e156]
+                      - cell "83" [ref=e157]
+                      - cell "+8.2%" [ref=e158]
+                      - cell "-6.6%" [ref=e159]
+                      - cell "+14.9 pts" [ref=e160]
+                      - cell "-2.8 pts to +32.6 pts" [ref=e161]
+              - region "Return by trade size with 95% intervals" [ref=e162]:
+                - table [ref=e163]:
+                  - caption [ref=e164]: Return after fees by trade size, with 95% intervals
+                  - rowgroup [ref=e165]:
+                    - row [ref=e166]:
+                      - columnheader "Trade size" [ref=e167]
+                      - columnheader "Events" [ref=e168]
+                      - columnheader "Return after fees" [ref=e169]
+                      - columnheader "95% interval" [ref=e170]
+                      - columnheader "Expected from prices paid" [ref=e171]
+                      - columnheader "Return minus expected" [ref=e172]
+                  - rowgroup [ref=e173]:
+                    - row [ref=e174]:
+                      - rowheader "Under $10" [ref=e175]
+                      - cell "547" [ref=e176]
+                      - cell "-18.4%" [ref=e177]
+                      - cell "-24.5% to -12.2%" [ref=e178]
+                      - cell "-17.9%" [ref=e179]
+                      - cell "-0.5 pts" [ref=e180]
+                    - row [ref=e181]:
+                      - rowheader "$10 to $100" [ref=e182]
+                      - cell "561" [ref=e183]
+                      - cell "-12.2%" [ref=e184]
+                      - cell "-18% to -6.4%" [ref=e185]
+                      - cell "-10.6%" [ref=e186]
+                      - cell "-1.6 pts" [ref=e187]
+                    - row [ref=e188]:
+                      - rowheader "$100 to $1,000" [ref=e189]
+                      - cell "538" [ref=e190]
+                      - cell "-6.9%" [ref=e191]
+                      - cell "-11% to -2.8%" [ref=e192]
+                      - cell "-6.1%" [ref=e193]
+                      - cell "-0.8 pts" [ref=e194]
+                    - row [ref=e195]:
+                      - rowheader "$1,000 to $10,000" [ref=e196]
+                      - cell "325" [ref=e197]
+                      - cell "-3.6%" [ref=e198]
+                      - cell "-5.8% to -1.5%" [ref=e199]
+                      - cell "-3.7%" [ref=e200]
+                      - cell "+0.1 pts" [ref=e201]
+                    - row [ref=e202]:
+                      - rowheader "$10,000 to $25,000" [ref=e203]
+                      - cell "157" [ref=e204]
+                      - cell "-3.6%" [ref=e205]
+                      - cell "-6.6% to -0.6%" [ref=e206]
+                      - cell "-3.5%" [ref=e207]
+                      - cell "-0.1 pts" [ref=e208]
+                    - row [ref=e209]:
+                      - rowheader "$25,000 to $50,000" [ref=e210]
+                      - cell "120" [ref=e211]
+                      - cell "+3.1%" [ref=e212]
+                      - cell "-1.6% to +7.7%" [ref=e213]
+                      - cell "-2.7%" [ref=e214]
+                      - cell "+5.7 pts" [ref=e215]
+                    - row [ref=e216]:
+                      - rowheader "$50,000 to $100,000" [ref=e217]
+                      - cell "109" [ref=e218]
+                      - cell "+3.5%" [ref=e219]
+                      - cell "-3.3% to +10.2%" [ref=e220]
+                      - cell "-1.6%" [ref=e221]
+                      - cell "+5.1 pts" [ref=e222]
+                    - row [ref=e223]:
+                      - rowheader "$100,000 and over" [ref=e224]
+                      - cell "83" [ref=e225]
+                      - cell "+8.2%" [ref=e226]
+                      - cell "-8.6% to +25.1%" [ref=e227]
+                      - cell "-0.6%" [ref=e228]
+                      - cell "+8.9 pts" [ref=e229]
+              - generic [ref=e230]:
+                - paragraph [ref=e231]: "Taken one size at a time, the losses are statistically clear and the gains are not: no size's gain is clear of zero on its own."
+                - paragraph [ref=e232]: Across the 8 trade sizes, the rank correlation between size and return is +1.00. Across single trades, the correlation between a trade's size (log dollars) and its return is +0.03, and between its size and whether it did not lose, +0.21. These are plain correlations, with no interval.
+                - paragraph [ref=e233]: "Intervals are 95%, from standard errors clustered on the 561 matches and tournament events, because trades on one event are correlated. The gap is the large trades' return minus the smaller trades' return, with an interval for that difference. An interval that contains zero means the result could be chance, and a size with fewer than 30 events gets no interval. \"Expected from prices paid\" is the return a size would have had if each of its trades earned the average return of its entry price, so return minus expected is what the prices paid at that size do not explain. Retail and institutions are read from trade size: the data has no accounts, so a trade's size stands in for who made it."
+        - region [ref=e234]:
+          - 'heading "Longshots lost most: contracts at 1 to 5 cents returned -56.9%" [level=2] [ref=e235]'
+          - figure [ref=e236]:
+            - list [ref=e237]:
+              - listitem [ref=e238]:
+                - generic [ref=e239]: 01-05 cents
+                - generic [ref=e240]: "-56.9%"
+              - listitem [ref=e244]:
+                - generic [ref=e245]: 06-10 cents
+                - generic [ref=e246]: "-47.8%"
+              - listitem [ref=e250]:
+                - generic [ref=e251]: 11-20 cents
+                - generic [ref=e252]: "-14.4%"
+              - listitem [ref=e256]:
+                - generic [ref=e257]: 21-30 cents
+                - generic [ref=e258]: "-20.3%"
+              - listitem [ref=e262]:
+                - generic [ref=e263]: 31-40 cents
+                - generic [ref=e264]: "-24.9%"
+              - listitem [ref=e268]:
+                - generic [ref=e269]: 41-50 cents
+                - generic [ref=e270]: "-5.6%"
+              - listitem [ref=e274]:
+                - generic [ref=e275]: 51-60 cents
+                - generic [ref=e276]: "-15%"
+              - listitem [ref=e280]:
+                - generic [ref=e281]: 61-70 cents
+                - generic [ref=e282]: +9.2%
+              - listitem [ref=e286]:
+                - generic [ref=e287]: 71-80 cents
+                - generic [ref=e288]: +1.7%
+              - listitem [ref=e292]:
+                - generic [ref=e293]: 81-90 cents
+                - generic [ref=e294]: "-4.1%"
+              - listitem [ref=e298]:
+                - generic [ref=e299]: 91-94 cents
+                - generic [ref=e300]: +0.5%
+              - listitem [ref=e304]:
+                - generic [ref=e305]: 95-99 cents
+                - generic [ref=e306]: +0.1%
+        - paragraph [ref=e310]:
+          - link "Methods" [ref=e311] [cursor=pointer]:
+            - /url: /world-cup-2026/methods
+          - link "Download the data" [ref=e312] [cursor=pointer]:
+            - /url: /data/editions/fifa_world_cup_2026/fifa_world_cup_2026-2026-12-13.json
+  - contentinfo [ref=e313]:
+    - generic [ref=e315]:
+      - generic [ref=e316]:
+        - img "Trilemma Foundation" [ref=e318]
+        - navigation "Social Links" [ref=e319]:
+          - link "Discord (opens in a new tab)" [ref=e320] [cursor=pointer]:
+            - /url: https://discord.gg/AS7WMx7Cy2
+          - link "X (Twitter) (opens in a new tab)" [ref=e323] [cursor=pointer]:
+            - /url: https://x.com/TrilemmaFdn
+          - link "LinkedIn (opens in a new tab)" [ref=e326] [cursor=pointer]:
+            - /url: https://www.linkedin.com/company/trilemma-foundation/
+          - link "YouTube (opens in a new tab)" [ref=e329] [cursor=pointer]:
+            - /url: https://www.youtube.com/@TrilemmaFoundation
+          - link "GitHub (opens in a new tab)" [ref=e332] [cursor=pointer]:
+            - /url: https://github.com/TrilemmaFoundation
+          - link "Email (opens in a new tab)" [ref=e335] [cursor=pointer]:
+            - /url: mailto:matt@trilemma.foundation
+      - generic [ref=e338]:
+        - paragraph [ref=e339]: Trilemma Foundation
+        - paragraph [ref=e340]: Trilemma Foundation is the operating name of Trilemma Tournament Foundation, a federally incorporated Canadian nonprofit and registered charity dedicated to advancing education in technology, artificial intelligence, and data science.
+        - paragraph [ref=e341]: Trilemma Tournament Foundation owns and operates trilemma.foundation, its official website.
+        - generic [ref=e342]:
+          - strong [ref=e343]: Registered Office
+          - generic [ref=e344]: 526-5399 Cedarbridge Way
+          - generic [ref=e345]: Richmond, BC V6X 0L6, Canada
+        - list [ref=e346]:
+          - listitem [ref=e347]: "CRA Charity Registration: 745663427 RR 0001"
+          - listitem [ref=e348]: "Federal Corporation Number: 1639419-1"
+      - generic [ref=e350]:
+        - generic [ref=e351]: © 2026 Trilemma Foundation. All rights reserved.
+        - generic [ref=e352]:
+          - link "Charter" [ref=e353] [cursor=pointer]:
+            - /url: https://www.trilemma.foundation/charter
+          - link "Privacy Policy" [ref=e354] [cursor=pointer]:
+            - /url: https://www.trilemma.foundation/privacy
+          - link "Terms and Conditions" [ref=e355] [cursor=pointer]:
+            - /url: https://www.trilemma.foundation/terms
+  - generic [ref=e358]:
+    - generic [ref=e359]: Drag to move the badge to another corner. To move it with a keyboard, open Preferences and choose Position.
+    - button "Open Next.js Dev Tools" [ref=e362]

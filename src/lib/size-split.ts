@@ -14,9 +14,9 @@ export function sizeSplit(segments: Segment[]): SizeSplit {
   return { rows, winner: ahead.length === 1 ? ahead[0] : null };
 }
 
-// The lower edge of a size label: "$25,000 to $50,000" and "$25,000 and over" both give "$25,000".
+// Published ranges use "to", while older fixtures use a dash between dollar amounts.
 export function lowerEdge(label: string): string {
-  return label.split(" to ")[0].replace(/ and (over|up)$/, "");
+  return label.split(/ to |[-–](?=\s*\$)/, 1)[0].trimEnd().replace(/ and (over|up)$/, "");
 }
 
 // The chart's title states its finding. Segment labels start with a capital ("Under $10"), so the first letter is lowered.

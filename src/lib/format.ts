@@ -46,6 +46,14 @@ export function formatMoneyWhole(value: number): string {
   return moneyWhole.format(value);
 }
 
+// Keep the edition's boundaries exact. Only abbreviate whole thousands.
+export function compactTradeSize(label: string): string {
+  return label
+    .replace(/(\$\d{1,3}),000(?= |$)/g, "$1k")
+    .replace(/ to (?=\$)/, "–")
+    .replace(/ and (over|up)$/, "+");
+}
+
 // A rate that can be a gain or a loss, e.g. +1.8% or -18.5%.
 export function formatSignedShare(value: number): string {
   return signedShare.format(value);

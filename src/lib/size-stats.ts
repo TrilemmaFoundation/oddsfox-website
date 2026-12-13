@@ -122,7 +122,7 @@ export function certaintyNote(rows: SizeStatRow[]): string | null {
   if (rows.some((row) => row.own.low === null)) return null;
   if (losers.length === 0 || winners.length === 0 || !losers.every((row) => row.own.clear)) return null;
   if (winners.every((row) => !row.own.clear)) {
-    return "Taken one size at a time, the losses are statistically clear and the gains are not: no size's gain is clear of zero on its own.";
+    return "For individual trade sizes, the losses are statistically clear and the gains are not. Every size with a gain has a 95% interval that includes zero.";
   }
   if (winners.every((row) => row.own.clear)) return "Taken one size at a time, both the losses and the gains are statistically clear.";
   return null;

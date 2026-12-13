@@ -157,6 +157,19 @@ function defaultDir(): string {
   return process.env.ODDSFOX_EDITIONS_DIR ?? join(process.cwd(), "public/data/editions");
 }
 
+// Only inline repository fixtures. An arbitrary input directory isn't a public asset root.
+export function editionDownload(edition: Edition, extension: "json" | "sha256") {
+  const filename = `${edition.edition_id}.${extension}`;
+  const dir = defaultDir();
+  if (!resolve(/*turbopackIgnore: true*/ dir).startsWith(resolve("tests/fixtures") + sep)) {
+    return { href: `/data/editions/${edition.competition.id}/${filename}`, download: filename };
+  }
+  const { bytes, digest } = readVerified(dir, edition.competition.id, edition.edition_id);
+  const file = extension === "json" ? bytes : Buffer.from(digest);
+  const type = extension === "json" ? "application/json" : "text/plain";
+  return { href: `data:${type};base64,${file.toString("base64")}`, download: filename };
+}
+
 // Resolves the two files for one edition and refuses any path that escapes the editions directory.
 function editionFiles(dir: string, competitionId: string, editionId: string) {
   const base = join(dir, competitionId, editionId);
@@ -210,7 +223,7 @@ function checkInvariants(edition: Edition, file: string) {
 }
 
 // Fails loudly: any missing file, digest mismatch, or schema error throws and stops the build.
-function readVerified(dir: string, competitionId: string, editionId: string): Edition {
+function readVerified(dir: string, competitionId: string, editionId: string) {
   const { json, sha256 } = editionFiles(dir, competitionId, editionId);
   const bytes = readFileSync(/*turbopackIgnore: true*/ json);
   const digest = readFileSync(/*turbopackIgnore: true*/ sha256, "utf8");
@@ -227,7 +240,7 @@ function readVerified(dir: string, competitionId: string, editionId: string): Ed
     throw new Error(`Edition ${json} does not match its catalog path`);
   }
   checkInvariants(parsed.data, json);
-  return parsed.data;
+  return { edition: parsed.data, bytes, digest };
 }
 
 // Verifies every listed edition, not only the current one, so a bad old file also stops the build.
@@ -245,5 +258,5 @@ export function readCatalog(dir: string = defaultDir()): Catalog {
 
 export function currentEdition(competitionId: string, dir: string = defaultDir()): Edition | null {
   const currentId = readCatalog(dir).competitions[competitionId]?.current_edition_id;
-  return currentId ? readVerified(dir, competitionId, currentId) : null;
+  return currentId ? readVerified(dir, competitionId, currentId).edition : null;
 }

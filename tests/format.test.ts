@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  compactTradeSize,
   formatCount,
   formatDate,
   formatMoney,
@@ -11,6 +12,14 @@ import {
 } from "../src/lib/format";
 
 describe("formatting", () => {
+  it("shortens trade sizes without rounding the boundaries", () => {
+    expect(compactTradeSize("$25,000 to $50,000")).toBe("$25k–$50k");
+    expect(compactTradeSize("$100,000 and over")).toBe("$100k+");
+    expect(compactTradeSize("$10k and up")).toBe("$10k+");
+    expect(compactTradeSize("$1,250 to $1,000,000")).toBe("$1,250–$1,000,000");
+    expect(compactTradeSize("Under $10")).toBe("Under $10");
+  });
+
   it("formats money in compact units", () => {
     expect(formatMoney(209_412_000)).toBe("$209.4M");
     expect(formatMoney(1_234)).toBe("$1.2K");

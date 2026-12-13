@@ -23,7 +23,9 @@ export function moneySplitFinding(summary: Summary) {
   const otherSide = -summary.taker_pnl;
   const fees = summary.taker_fees_low;
   if (total <= 0) return { parts: null, title: "Takers did not lose money after fees" };
-  if (otherSide <= 0) return { parts: null, title: "Takers gained before fees and lost after them" };
+  if (otherSide < 0) return { parts: null, title: "Takers gained before fees and lost after them" };
+  if (otherSide === 0) return { parts: null, title: "Takers broke even before fees. Estimated fees account for the entire loss" };
+  if (fees === 0) return { parts: null, title: "The entire loss went to traders on the other side. Estimated fees were zero" };
   return {
     parts: { otherSide, fees },
     title: `${formatMoney(otherSide)} went to the other side of the trade, ${formatMoney(fees)} to Kalshi in fees`,
@@ -49,9 +51,9 @@ export function priceFinding(segments: Segment[]) {
   if (worst.rate >= 0) return { rows, title: "No entry price lost money after fees" };
   const cents = centsRange(worst);
   const pct = formatSignedShare(worst.rate);
-  const cheapest = worst.bucket === rows[0].bucket;
-  const title = cheapest
-    ? `Longshots lost most: contracts at ${cents} returned ${pct}`
-    : `Contracts at ${cents} lost most: they returned ${pct}`;
-  return { rows, title };
+  // The lowest populated bucket may be expensive when cheaper buckets have no stakes.
+  const title = worst.bucket === "01-05"
+    ? `Longshots lost the most. Contracts at ${cents} returned ${pct}`
+    : `Contracts at ${cents} lost the most, returning ${pct}`;
+  return { rows, title, worstBucket: worst.bucket };
 }
