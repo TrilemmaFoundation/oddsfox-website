@@ -23,7 +23,7 @@ function Facts({ items }: { items: { term: string; value: ReactNode }[] }) {
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="space-y-4">
+    <section aria-labelledby={id} className="max-w-reading space-y-4">
       <h2 id={id} className="label text-blue">
         {title}
       </h2>
@@ -41,8 +41,7 @@ export default function Methods() {
 
         <Section id="terms" title="Terms">
           <p>
-            Each trade is valued at settlement from the taker&apos;s side. Taker cost is contracts × side price, taker payout is
-            contracts × side value at settlement, and taker P&amp;L is payout minus cost. Maker P&amp;L is its negative, before fees.
+            Each trade is valued at settlement from the taker&apos;s side: payout minus cost.
           </p>
           <Facts
             items={[
@@ -59,15 +58,14 @@ export default function Methods() {
           <>
             <Section id="fees" title="Fees">
               <p>
-                Fees are estimated per fill as fee rate × fee multiplier × contracts × P × (1 − P), where P is the yes price. The low
-                estimate is unrounded; the high estimate rounds up to the cent per fill, because Kalshi rounds per order and public
-                data has fills. The report uses the low estimate, the smaller of the two.
+                Fees are estimated per fill as fee rate × fee multiplier × contracts × P × (1 − P), where P is the yes price, using
+                the fee type in effect when the trade happened. Kalshi rounds per order and public data has fills, so the estimate is
+                a range: {formatMoneyRange(edition.summary.taker_fees_low, edition.summary.taker_fees_high)}. The report uses the lower
+                figure.
               </p>
               <p>
-                Estimated taker fees: {formatMoneyRange(edition.summary.taker_fees_low, edition.summary.taker_fees_high)}. Fee
-                schedule: <a href={edition.fees.source_url}>{edition.fees.source_title}</a>. Fee changes:{" "}
-                <a href={edition.fees.fee_changes_source_url}>Kalshi fee changes</a>. Each trade uses the fee type in effect when it
-                traded.
+                Sources: <a href={edition.fees.source_url}>{edition.fees.source_title}</a> ·{" "}
+                <a href={edition.fees.fee_changes_source_url}>Kalshi fee changes</a>
               </p>
             </Section>
 
@@ -90,10 +88,6 @@ export default function Methods() {
                 {edition.limitations.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
-                <li>
-                  The daily chart starts on the first day that trading reaches 1% of the total staked; earlier trades are under 1% of
-                  it together.
-                </li>
               </ul>
             </Section>
 
@@ -106,7 +100,7 @@ export default function Methods() {
             </Section>
           </>
         ) : (
-          <p className="text-slate">Fee, coverage, and limitation details appear with the first edition.</p>
+          <p className="max-w-reading text-slate">Fee, coverage, and limitation details appear with the first edition.</p>
         )}
       </Page>
     </article>

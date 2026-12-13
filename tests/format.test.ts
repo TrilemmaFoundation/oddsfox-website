@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   formatCount,
   formatDate,
-  formatDollars,
   formatMoney,
   formatMoneyRange,
   formatMoneyWhole,
@@ -16,10 +15,6 @@ describe("formatting", () => {
     expect(formatMoney(209_412_000)).toBe("$209.4M");
     expect(formatMoney(1_234)).toBe("$1.2K");
     expect(formatMoney(-215_200_000)).toBe("-$215.2M");
-  });
-
-  it("formats whole dollars for tables", () => {
-    expect(formatDollars(-8_359_659.06)).toBe("-$8,359,659");
   });
 
   it("formats a money range, or says about when both ends round alike", () => {
@@ -36,6 +31,8 @@ describe("formatting", () => {
   it("formats a share to two decimals, so 99.99% does not round to 100%", () => {
     expect(formatShareTwo(0.999877)).toBe("99.99%");
     expect(formatShareTwo(0.9994)).toBe("99.94%");
+    expect(formatShareTwo(0.99996)).toBe("99.99%");
+    expect(formatShareTwo(1)).toBe("100.00%");
   });
 
   it("formats a signed rate with its sign", () => {

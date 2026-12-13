@@ -25,23 +25,16 @@ describe("sizeSplit", () => {
     expect(sizeSplit([segment("a", 0, 90, 200, 5), segment("b", 1, 10, 100, 1)]).winner).toBeNull();
   });
 
-  it("gives no return when nothing was paid, so the row has no bar", () => {
-    expect(sizeSplit([segment("a", 0, 10, 0, 0)]).rows[0].rate).toBeNull();
+  it("does not count a return of exactly zero as ahead", () => {
+    expect(sizeSplit([segment("a", 0, 10, 100, 0), segment("b", 1, 10, 100, -5)]).winner).toBeNull();
+  });
+
+  it("leaves out a size with nothing staked, so it has no row", () => {
+    expect(sizeSplit([segment("a", 0, 10, 0, 0)]).rows).toEqual([]);
   });
 
   it("has no rows when there are no segments", () => {
-    expect(sizeSplit([])).toEqual({ rows: [], winner: null, highlight: null });
-  });
-});
-
-describe("sizeSplit highlight", () => {
-  it("marks the one size that came out ahead", () => {
-    expect(sizeSplit([segment("a", 0, 90, 200, -50), segment("b", 1, 10, 100, 20)]).highlight).toBe("b");
-  });
-
-  it("marks the lowest return when no size came out ahead, and nothing when none was staked", () => {
-    expect(sizeSplit([segment("a", 0, 90, 200, -50), segment("b", 1, 10, 100, -1)]).highlight).toBe("a");
-    expect(sizeSplit([segment("a", 0, 0, 0, 0)]).highlight).toBeNull();
+    expect(sizeSplit([])).toEqual({ rows: [], winner: null });
   });
 });
 

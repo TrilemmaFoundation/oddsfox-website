@@ -19,7 +19,7 @@ export function Stats({ summary }: { summary: Edition["summary"] }) {
   return (
     <dl className="grid gap-6 sm:grid-cols-3">
       {items.map((item) => (
-        <div key={item.term} className="flex flex-col-reverse gap-1">
+        <div key={item.term} className="flex flex-col-reverse justify-end gap-1">
           <dt className="text-slate">{item.term}</dt>
           <dd data-testid={item.testId} className="figure-text tabular-nums">
             {item.value}
@@ -33,13 +33,14 @@ export function Stats({ summary }: { summary: Edition["summary"] }) {
 type Context = Edition["external_context"];
 
 export function People({ summary, people, notes }: { summary: Edition["summary"] } & Context) {
+  const result = afterFeesResult(summary);
   return (
     <div className="space-y-4">
       {people ? (
         <p>
-          Total taker loss after fees across this edition ({formatMoney(-summary.taker_pnl_after_fees_high)}), divided by the{" "}
+          Total taker {result.lost ? "loss" : "gain"} after fees across this edition ({formatMoney(result.amount)}), divided by the{" "}
           {formatCount(people.traders)} traders reported by <a href={people.source_url}>{people.source_title}</a>, is{" "}
-          <span data-testid="avg-loss-per-trader" className="tabular-nums">{formatMoney(people.avg_net_taker_loss_per_trader)}</span>{" "}
+          <span data-testid="avg-loss-per-trader" className="tabular-nums">{formatMoney(Math.abs(people.avg_net_taker_loss_per_trader))}</span>{" "}
           per trader. This is a group average, not a count of people who lost.
         </p>
       ) : (
@@ -71,14 +72,13 @@ export function EditionFiles({ edition }: { edition: Edition }) {
   return (
     <div className="space-y-2">
       <p>
-        Edition data: <a href={`${base}.json`}>{file}</a> and its <a href={`${base}.sha256`}>SHA-256 digest</a>. To check a
-        download, put both files in one folder and run:
+        Edition data: <a href={`${base}.json`}>{file}</a> and its <a href={`${base}.sha256`}>SHA-256 digest</a>. To check a download:
       </p>
       <pre tabIndex={0} className="overflow-x-auto rounded-button border border-line p-3 text-xs">
         <code>{`h=$(cat ${edition.edition_id}.sha256) && echo "$h  ${file}" | shasum -a 256 -c`}</code>
       </pre>
-      <p className="text-slate">
-        The edition format is documented in the <a href={SCHEMA_URL}>loss edition schema</a>.
+      <p>
+        Format: <a href={SCHEMA_URL}>loss edition schema</a>.
       </p>
     </div>
   );

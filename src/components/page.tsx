@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 
 // The content grid for a light page. It uses the header's own container class and the header's 80rem inner width, so the
-// page's left edge is the header's logo and footer's left edge at every breakpoint. Text and charts are capped at the reading
-// width and left-aligned inside it.
+// page's left and right edges are the header's content edges at every breakpoint. Titles, stats and charts take that full width.
+// Prose is capped where it is written: a block of text carries max-w-reading.
 export function Page({ children }: { children: ReactNode }) {
   return (
     <div className="foundation-container">
       <div className="mx-auto max-w-7xl py-16">
-        <div className="max-w-reading space-y-16">{children}</div>
+        <div className="space-y-16">{children}</div>
       </div>
     </div>
   );

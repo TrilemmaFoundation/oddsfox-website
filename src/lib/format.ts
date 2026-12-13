@@ -12,7 +12,6 @@ const rangeEnd = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
-const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const share = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
 const shareTwo = new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const signedShare = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
@@ -22,11 +21,6 @@ const count = new Intl.NumberFormat("en-US");
 // Compact units for headlines and chart labels, e.g. -$8.4M.
 export function formatMoney(value: number): string {
   return money.format(value);
-}
-
-// Whole dollars for data tables, e.g. -$8,359,659.
-export function formatDollars(value: number): string {
-  return dollars.format(value);
 }
 
 // Two ends that round to the same compact figure read as one estimate.
@@ -41,9 +35,10 @@ export function formatShare(value: number): string {
   return share.format(value);
 }
 
-// A share to two decimals, for figures that one decimal would round to 100%, e.g. 99.99%.
+// A share to two decimals, for figures that one decimal would round to 100%, e.g. 99.99%. A value below 1 never shows as 100.00%.
 export function formatShareTwo(value: number): string {
-  return shareTwo.format(value);
+  const text = shareTwo.format(value);
+  return text === "100.00%" && value < 1 ? "99.99%" : text;
 }
 
 // Compact money with no decimals, for the landing headline, e.g. $340M.
