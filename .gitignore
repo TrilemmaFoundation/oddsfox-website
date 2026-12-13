@@ -7,3 +7,6 @@ test-results/
 *.tsbuildinfo
 .env*
 .DS_Store
+
+# Playwright MCP debug logs and page snapshots
+.playwright-mcp/
