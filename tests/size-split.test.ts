@@ -34,6 +34,17 @@ describe("sizeSplit", () => {
   });
 });
 
+describe("sizeSplit highlight", () => {
+  it("marks the one size that came out ahead", () => {
+    expect(sizeSplit([segment("a", 0, 90, 200, -50), segment("b", 1, 10, 100, 20)]).highlight).toBe("b");
+  });
+
+  it("marks the lowest return when no size came out ahead, and nothing when none was staked", () => {
+    expect(sizeSplit([segment("a", 0, 90, 200, -50), segment("b", 1, 10, 100, -1)]).highlight).toBe("a");
+    expect(sizeSplit([segment("a", 0, 0, 0, 0)]).highlight).toBeNull();
+  });
+});
+
 describe("chartTitle", () => {
   it("gives the neutral title for no rows, rather than claiming every size lost", () => {
     expect(chartTitle(sizeSplit([]))).toBe("Return after fees by trade size");

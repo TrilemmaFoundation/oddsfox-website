@@ -60,13 +60,13 @@ export default function Methods() {
             <Section id="fees" title="Fees">
               <p>
                 Fees are estimated per fill as fee rate × fee multiplier × contracts × P × (1 − P), where P is the yes price. The low
-                estimate is unrounded; the high estimate rounds up to the cent per fill, because Kalshi rounds per order. The report
-                uses the low estimate, the smaller of the two.
+                estimate is unrounded; the high estimate rounds up to the cent per fill, because Kalshi rounds per order and public
+                data has fills. The report uses the low estimate, the smaller of the two.
               </p>
               <p>
                 Estimated taker fees: {formatMoneyRange(edition.summary.taker_fees_low, edition.summary.taker_fees_high)}. Fee
                 schedule: <a href={edition.fees.source_url}>{edition.fees.source_title}</a>. Fee changes:{" "}
-                <a href={edition.fees.fee_changes_source_url}>Kalshi fee changes</a>, and each trade uses the fee in effect when it
+                <a href={edition.fees.fee_changes_source_url}>Kalshi fee changes</a>. Each trade uses the fee type in effect when it
                 traded.
               </p>
             </Section>

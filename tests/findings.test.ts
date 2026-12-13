@@ -292,5 +292,17 @@ describe("findings on the fixture edition", () => {
     expect(daily.startsOn).toBe("2026-06-05");
     expect(daily.title).toBe("The worst day was 21 June 2026");
     expect(daily.worstCharted?.date).toBe("2026-06-21");
+    expect(daily.final).toBe("Ends at -$20.6M");
+    expect(daily.label).toBe(
+      "Cumulative result after fees from 5 June 2026 to 19 July 2026. It ends at -$20.6M; its lowest point is -$20.6M on 19 July 2026.",
+    );
+  });
+
+  it("marks one row in each chart in gold", () => {
+    expect(edition).not.toBeNull();
+    if (!edition) return;
+    expect(sizeFinding(edition.segments.size_bucket).highlight).toBe("lt_10");
+    expect(priceFinding(edition.segments.price_bucket).highlight).toBe("01-05");
+    expect(matchFinding(edition.segments.match).highlight).toBe("49");
   });
 });

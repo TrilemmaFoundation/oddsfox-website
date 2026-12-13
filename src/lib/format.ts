@@ -17,7 +17,6 @@ const share = new Intl.NumberFormat("en-US", { style: "percent", maximumFraction
 const shareTwo = new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const signedShare = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
 const moneyWhole = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 0 });
-const compactCount = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 0 });
 const count = new Intl.NumberFormat("en-US");
 
 // Compact units for headlines and chart labels, e.g. -$8.4M.
@@ -50,11 +49,6 @@ export function formatShareTwo(value: number): string {
 // Compact money with no decimals, for the landing headline, e.g. $340M.
 export function formatMoneyWhole(value: number): string {
   return moneyWhole.format(value);
-}
-
-// Compact count with no decimals, e.g. 77M.
-export function formatCompactCount(value: number): string {
-  return compactCount.format(value);
 }
 
 // A rate that can be a gain or a loss, e.g. +1.8% or -18.5%.
