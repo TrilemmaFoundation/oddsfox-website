@@ -85,12 +85,17 @@ export function institutionsBeatRetail(stats: SizeStats | undefined): boolean {
 // Null when the edition has no statistics or no such cutoff, and the landing page then draws one bar per size.
 export type GroupRow = DrawnRow & { detail: string };
 
+// A group's name with what its trades did after fees: "Retail lost", "Institutions won".
+function named(group: string, rate: number): string {
+  return `${group} ${rate < 0 ? "lost" : rate > 0 ? "won" : "broke even"}`;
+}
+
 export function retailInstitutionBars(stats: SizeStats | undefined): GroupRow[] | null {
   const cutoff = stats ? headlineCutoff(sizeStatRows(stats)) : null;
   if (!cutoff) return null;
   return [
-    { bucket: "retail", label: "Retail", detail: `trades under ${cutoff.edge}`, rate: cutoff.under },
-    { bucket: "institutions", label: "Institutions", detail: `trades of ${cutoff.label}`, rate: cutoff.over },
+    { bucket: "retail", label: named("Retail", cutoff.under), detail: `Trades under ${cutoff.edge}`, rate: cutoff.under },
+    { bucket: "institutions", label: named("Institutions", cutoff.over), detail: `Trades of ${cutoff.label}`, rate: cutoff.over },
   ];
 }
 

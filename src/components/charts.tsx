@@ -54,7 +54,7 @@ export function Bars({ rows, tone }: { rows: BarRow[]; tone: "dark" | "light" })
 
 const FIGURE: Record<SignColour, string> = { danger: "text-danger-dark", success: "text-success-dark", neutral: "text-mist" };
 
-// Two groups compared on the dark landing page. Each has its name, what it covers, and its return as a large figure in the
+// Two groups compared on the dark landing page. Each has its name, a sentence on what it covers and how it did, and its return as a large figure in the
 // colour of its sign. Both bars start at the left edge and their lengths compare the size of the two returns: the sign is
 // carried by the colour and the figure.
 export function GroupBars({ rows }: { rows: GroupRow[] }) {
@@ -64,13 +64,14 @@ export function GroupBars({ rows }: { rows: GroupRow[] }) {
       {rows.map((row) => (
         <li key={row.bucket} className="space-y-2">
           <div className="flex items-baseline justify-between gap-4">
-            <span data-chart-text>
-              <span className="font-semibold">{row.label}</span> <span className="text-mist">{row.detail}</span>
+            <span className="figure-text" data-chart-text>
+              {row.label}
             </span>
             <span className={`figure-text tabular-nums ${FIGURE[barColour(row.rate)]}`} data-chart-text>
               {formatSignedShare(row.rate)}
             </span>
           </div>
+          <p data-chart-text>{row.detail}</p>
           <div className="h-6" aria-hidden="true">
             <span className={`block h-full ${BAR.dark[barColour(row.rate)]}`} style={{ width: `${(Math.abs(row.rate) / longest) * 100}%` }} />
           </div>

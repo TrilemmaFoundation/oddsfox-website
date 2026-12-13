@@ -3,12 +3,15 @@ import { expect, test } from "@playwright/test";
 
 // This project serves an edition with size statistics in which the largest size came out ahead and the gap between it and the
 // smaller sizes is statistically clear: -7.1% under $10k against +1.8% at $10k and up, a gap of 8.9 points.
-test("landing hero draws retail against institutions under the institutions title", async ({ page }) => {
+test("landing hero draws retail against institutions, named by what each did", async ({ page }) => {
   await page.goto("/");
   const figure = page.locator("figure");
   await expect(figure.locator("figcaption")).toHaveText("Retail loses, institutions win");
-  await expect(figure.getByText("Return after fees, by trade size")).toBeVisible();
-  await expect(figure.locator("li")).toHaveText(["Retail trades under $10k-7.1%", "Institutions trades of $10k and over+1.8%"]);
+  await expect(figure.getByText("Average return after fees, by trade size")).toBeVisible();
+  await expect(figure.locator("li")).toHaveText([
+    "Retail lost-7.1%Trades under $10k",
+    "Institutions won+1.8%Trades of $10k and over",
+  ]);
 });
 
 for (const width of [360, 700, 1280]) {
