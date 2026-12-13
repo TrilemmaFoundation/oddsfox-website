@@ -6,15 +6,16 @@ import { expect, test } from "@playwright/test";
 test("landing hero draws retail against institutions under the institutions title", async ({ page }) => {
   await page.goto("/");
   const figure = page.locator("figure");
-  await expect(figure.locator("figcaption")).toHaveText("Institutions beat retail");
-  await expect(figure.locator("li")).toHaveText(["Retail (under $10k)-7.1%", "Institutions ($10k and over)+1.8%"]);
+  await expect(figure.locator("figcaption")).toHaveText("Institutions take money from retail");
+  await expect(figure.getByText("Return after fees, by trade size")).toBeVisible();
+  await expect(figure.locator("li")).toHaveText(["Retail trades under $10k-7.1%", "Institutions trades of $10k and over+1.8%"]);
 });
 
 for (const width of [360, 700, 1280]) {
   test(`at ${width}px the hero labels stay on one line and the page does not scroll sideways`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
-    const heights = await page.locator("figure li > span:first-child").evaluateAll((labels) =>
+    const heights = await page.locator("figure li [data-chart-text]").evaluateAll((labels) =>
       labels.map((label) => label.getBoundingClientRect().height / parseFloat(getComputedStyle(label).lineHeight)),
     );
     for (const lines of heights) expect(lines).toBeLessThan(width < 640 ? 2.5 : 1.5);
@@ -25,7 +26,7 @@ for (const width of [360, 700, 1280]) {
 
 test("report states the gap, and shows the cutoff table and the per-size table", async ({ page }) => {
   await page.goto("/world-cup-2026");
-  await expect(page.locator("h2")).toContainText(["Institutions beat retail", "Trades of $10k and over beat smaller trades by 8.9 points"]);
+  await expect(page.locator("h2")).toContainText(["Institutions take money from retail", "Trades of $10k and over beat smaller trades by 8.9 points"]);
   const section = page.locator("section[aria-labelledby=size-stats]");
   const tables = section.locator("table");
   await expect(tables).toHaveCount(2);

@@ -86,8 +86,8 @@ describe("sizeFinding", () => {
     expect(sizeFinding(ahead).title).toBe("Only trades of $25,000 and over came out ahead");
   });
 
-  it("says institutions beat retail only when the gap is statistically clear", () => {
-    expect(sizeFinding(ahead, statsWithGap(0.02)).title).toBe("Institutions beat retail");
+  it("says institutions take money from retail only when the gap is statistically clear", () => {
+    expect(sizeFinding(ahead, statsWithGap(0.02)).title).toBe("Institutions take money from retail");
     expect(sizeFinding(ahead, statsWithGap(0.09)).title).toBe("Only trades of $25,000 and over came out ahead");
   });
 

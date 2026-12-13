@@ -1,6 +1,7 @@
 import { barColour, type SignColour } from "@/lib/bar-colour";
 import { formatSignedShare } from "@/lib/format";
 import type { DrawnRow } from "@/lib/returns";
+import type { GroupRow } from "@/lib/size-stats";
 
 type BarRow = { key: string; label: string; value: number; text: string };
 
@@ -17,8 +18,7 @@ const BAR: Record<"dark" | "light", Record<SignColour, string>> = {
 
 // One bar per row, drawn from a zero line: positive values extend right, negative values left. Each bar takes the colour of its sign.
 // The bars are decorative: each row's label and its signed figure carry the data.
-// wide gives the label column room for a longer label, such as a group with its range.
-export function Bars({ rows, tone, wide = false }: { rows: BarRow[]; tone: "dark" | "light"; wide?: boolean }) {
+export function Bars({ rows, tone }: { rows: BarRow[]; tone: "dark" | "light" }) {
   const down = Math.max(0, ...rows.map((r) => -r.value));
   const up = Math.max(0, ...rows.map((r) => r.value));
   const range = down + up || 1;
@@ -32,7 +32,7 @@ export function Bars({ rows, tone, wide = false }: { rows: BarRow[]; tone: "dark
         return (
           <li
             key={row.key}
-            className={`grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 ${wide ? "sm:grid-cols-[16rem_1fr_minmax(4rem,auto)]" : "sm:grid-cols-[10.5rem_1fr_minmax(4rem,auto)]"}`}
+            className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[10.5rem_1fr_minmax(4rem,auto)]"
           >
             <span className="sm:whitespace-nowrap" data-chart-text>{row.label}</span>
             <span className="text-right tabular-nums sm:order-last" data-chart-text>
@@ -48,6 +48,34 @@ export function Bars({ rows, tone, wide = false }: { rows: BarRow[]; tone: "dark
           </li>
         );
       })}
+    </ul>
+  );
+}
+
+const FIGURE: Record<SignColour, string> = { danger: "text-danger-dark", success: "text-success-dark", neutral: "text-mist" };
+
+// Two groups compared on the dark landing page. Each has its name, what it covers, and its return as a large figure in the
+// colour of its sign. Both bars start at the left edge and their lengths compare the size of the two returns: the sign is
+// carried by the colour and the figure.
+export function GroupBars({ rows }: { rows: GroupRow[] }) {
+  const longest = Math.max(...rows.map((row) => Math.abs(row.rate))) || 1;
+  return (
+    <ul className="space-y-6">
+      {rows.map((row) => (
+        <li key={row.bucket} className="space-y-2">
+          <div className="flex items-baseline justify-between gap-4">
+            <span data-chart-text>
+              <span className="font-semibold">{row.label}</span> <span className="text-mist">{row.detail}</span>
+            </span>
+            <span className={`figure-text tabular-nums ${FIGURE[barColour(row.rate)]}`} data-chart-text>
+              {formatSignedShare(row.rate)}
+            </span>
+          </div>
+          <div className="h-6" aria-hidden="true">
+            <span className={`block h-full ${BAR.dark[barColour(row.rate)]}`} style={{ width: `${(Math.abs(row.rate) / longest) * 100}%` }} />
+          </div>
+        </li>
+      ))}
     </ul>
   );
 }

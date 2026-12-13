@@ -83,12 +83,14 @@ export function institutionsBeatRetail(stats: SizeStats | undefined): boolean {
 
 // The landing chart's two bars: every trade under the headline cutoff as retail, every trade at or over it as institutions.
 // Null when the edition has no statistics or no such cutoff, and the landing page then draws one bar per size.
-export function retailInstitutionBars(stats: SizeStats | undefined): DrawnRow[] | null {
+export type GroupRow = DrawnRow & { detail: string };
+
+export function retailInstitutionBars(stats: SizeStats | undefined): GroupRow[] | null {
   const cutoff = stats ? headlineCutoff(sizeStatRows(stats)) : null;
   if (!cutoff) return null;
   return [
-    { bucket: "retail", label: `Retail (under ${cutoff.edge})`, rate: cutoff.under },
-    { bucket: "institutions", label: `Institutions (${cutoff.label})`, rate: cutoff.over },
+    { bucket: "retail", label: "Retail", detail: `trades under ${cutoff.edge}`, rate: cutoff.under },
+    { bucket: "institutions", label: "Institutions", detail: `trades of ${cutoff.label}`, rate: cutoff.over },
   ];
 }
 

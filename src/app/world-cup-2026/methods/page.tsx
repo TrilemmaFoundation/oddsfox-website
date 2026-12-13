@@ -111,8 +111,8 @@ export default function Methods() {
                     institutions. A large order filled in small pieces counts as small trades, and one person can place a large trade.
                   </p>
                   <p>
-                    The cutoff is the smallest size from which every size came out ahead after fees. The report says institutions beat
-                    retail only when the gap between the two groups&apos; returns has a 95% interval clear of zero.
+                    The cutoff is the smallest size from which every size came out ahead after fees. The report says institutions take money
+                    from retail only when the gap between the two groups&apos; returns has a 95% interval clear of zero.
                   </p>
                   <p>
                     Intervals are the estimate plus or minus 1.96 standard errors. Errors are clustered on the{" "}
