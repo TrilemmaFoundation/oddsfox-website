@@ -3,14 +3,14 @@ import { expect, test } from "@playwright/test";
 
 // This project serves an edition with size statistics in which the largest size came out ahead and the gap between it and the
 // smaller sizes is statistically clear: -7.1% under $10k against +1.8% at $10k and up, a gap of 8.9 points.
-test("landing hero draws retail against institutions, named by what each did", async ({ page }) => {
+test("landing hero draws retail against whales, named by what each did", async ({ page }) => {
   await page.goto("/");
   const figure = page.locator("figure");
-  await expect(figure.locator("figcaption")).toHaveText("Retail loses, institutions win");
+  await expect(figure.locator("figcaption")).toHaveText("Retail loses, whales win");
   await expect(figure.getByText("Average return after fees, by trade size")).toBeVisible();
   await expect(figure.locator("li")).toHaveText([
     "Retail lost-7.1%Trades under $10k",
-    "Institutions won+1.8%Trades of $10k and over",
+    "Whales won+1.8%Trades of $10k and over",
   ]);
 });
 
@@ -37,7 +37,7 @@ test("report compares groups with an immediate proxy caveat and linked evidence"
   await expect(comparison).toContainText("-7.1%");
   await expect(comparison).toContainText("+1.8%");
   await expect(comparison).toContainText(/retail/i);
-  await expect(comparison).toContainText(/institutions/i);
+  await expect(comparison).toContainText(/whales/i);
   const caveat = comparison.locator("p").filter({ hasText: /account IDs/i });
   await expect(caveat).toContainText("trade size as a proxy");
   await expect(caveat.getByRole("link")).toHaveAttribute("href", "/world-cup-2026/methods#trade-size");
@@ -117,11 +117,11 @@ test("at 360px tables scroll internally with their first column pinned", async (
   }
 });
 
-test("methods explains that trade size stands in for retail and institutions", async ({ page }) => {
+test("methods explains that trade size stands in for retail and whales", async ({ page }) => {
   await page.goto("/world-cup-2026/methods");
   const section = page.getByRole("region", { name: "How trade size is used" });
   await expect(section).toContainText(/retail/i);
-  await expect(section).toContainText(/institutions/i);
+  await expect(section).toContainText(/whales/i);
   await expect(section).toContainText(/(?:account|identit)/i);
   const nav = page.getByRole("navigation", { name: "On this page" });
   await expect(nav.locator('a[href="#trade-size"]')).toBeVisible();

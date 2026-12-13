@@ -66,7 +66,7 @@ export function sizeStatRows(stats: SizeStats): SizeStatRow[] {
     }));
 }
 
-// The cutoff between retail and institutions: the smallest size from which every size came out ahead, when no smaller size
+// The cutoff between retail and whales: the smallest size from which every size came out ahead, when no smaller size
 // did. It counts only when large trades beat small ones by a gap whose 95% interval is clear of zero. The landing title, its
 // two bars and the statistics title all use this one test.
 export function headlineCutoff(rows: SizeStatRow[]): Cutoff | null {
@@ -76,26 +76,26 @@ export function headlineCutoff(rows: SizeStatRow[]): Cutoff | null {
   return cutoff && cutoff.gap.clear && cutoff.gap.rate > 0 ? cutoff : null;
 }
 
-// Whether the edition supports the retail and institution reading. False for an edition with no statistics.
-export function institutionsBeatRetail(stats: SizeStats | undefined): boolean {
+// Whether the edition supports the retail and whale reading. False for an edition with no statistics.
+export function whalesBeatRetail(stats: SizeStats | undefined): boolean {
   return stats !== undefined && headlineCutoff(sizeStatRows(stats)) !== null;
 }
 
-// The landing chart's two bars: every trade under the headline cutoff as retail, every trade at or over it as institutions.
+// The landing chart's two bars: every trade under the headline cutoff as retail, every trade at or over it as whales.
 // Null when the edition has no statistics or no such cutoff, and the landing page then draws one bar per size.
 export type GroupRow = DrawnRow & { detail: string };
 
-// A group's name with what its trades did after fees: "Retail lost", "Institutions won".
+// A group's name with what its trades did after fees: "Retail lost", "Whales won".
 function named(group: string, rate: number): string {
   return `${group} ${rate < 0 ? "lost" : rate > 0 ? "won" : "broke even"}`;
 }
 
-export function retailInstitutionBars(stats: SizeStats | undefined): GroupRow[] | null {
+export function retailWhaleBars(stats: SizeStats | undefined): GroupRow[] | null {
   const cutoff = stats ? headlineCutoff(sizeStatRows(stats)) : null;
   if (!cutoff) return null;
   return [
     { bucket: "retail", label: named("Retail", cutoff.under), detail: `Trades under ${cutoff.edge}`, rate: cutoff.under },
-    { bucket: "institutions", label: named("Institutions", cutoff.over), detail: `Trades of ${cutoff.label}`, rate: cutoff.over },
+    { bucket: "whales", label: named("Whales", cutoff.over), detail: `Trades of ${cutoff.label}`, rate: cutoff.over },
   ];
 }
 
