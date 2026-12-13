@@ -18,13 +18,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteHeader />
         <main id="main" className="pt-[var(--foundation-shell-height,var(--tf-header-height))]">
           {children}
-          <div className="mx-auto max-w-content space-y-2 px-6 pb-12 text-slate sm:px-12">
-            <p>Published by the Trilemma Foundation. The code is MIT licensed.</p>
-            <p>
-              The figures are aggregates derived from Kalshi&apos;s public market data. Quoted third-party figures belong to their
-              cited sources.
-            </p>
-          </div>
         </main>
         <SiteFooter />
       </body>
