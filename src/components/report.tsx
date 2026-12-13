@@ -27,9 +27,9 @@ export function Headline({ summary }: { summary: Edition["summary"] }) {
   return (
     <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((item) => (
-        <div key={item.term} className="space-y-1 rounded-card border border-periwinkle bg-ghost p-5">
-          <dt className="text-sm text-navy">{item.term}</dt>
-          <dd data-testid={item.testId} className="text-2xl font-bold tabular-nums">
+        <div key={item.term} className="flex flex-col-reverse justify-end gap-1 rounded-card border border-line bg-white p-6">
+          <dt className="text-slate">{item.term}</dt>
+          <dd data-testid={item.testId} className="figure-text tabular-nums">
             {item.value}
           </dd>
         </div>
@@ -47,7 +47,7 @@ export function People({ summary, people, notes }: { summary: Edition["summary"]
         <p>
           Total taker loss after fees across this edition ({formatMoney(-summary.taker_pnl_after_fees_high)}), divided by the{" "}
           {formatCount(people.traders)} traders reported by <a href={people.source_url}>{people.source_title}</a>, is{" "}
-          <span data-testid="avg-loss-per-trader" className="font-semibold tabular-nums">{formatMoney(people.avg_net_taker_loss_per_trader)}</span>{" "}
+          <span data-testid="avg-loss-per-trader" className="tabular-nums">{formatMoney(people.avg_net_taker_loss_per_trader)}</span>{" "}
           per trader. This is a group average, not a count of people who lost.
         </p>
       ) : (
@@ -58,8 +58,8 @@ export function People({ summary, people, notes }: { summary: Edition["summary"]
       )}
       {notes.length > 0 ? (
         <div className="space-y-2">
-          <h3 className="font-semibold">Other cited figures</h3>
-          <ul className="list-disc space-y-2 pl-6 text-sm text-navy">
+          <h3 className="term">Other cited figures</h3>
+          <ul className="list-disc space-y-2 pl-6 text-slate">
             {notes.map((note, i) => (
               <li key={i}>
                 {note.text} <a href={note.source_url}>{note.source_title}</a>
@@ -76,20 +76,20 @@ export function TopTable({ caption, rows }: { caption: string; rows: Segment[] }
   const top = [...rows].sort((a, b) => a.sort - b.sort).slice(0, 10);
   return (
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
-      <table className="w-full border-collapse text-left text-sm tabular-nums">
-        <caption className="mb-2 text-left text-sm text-navy">{caption}</caption>
+      <table className="w-full border-collapse text-left tabular-nums">
+        <caption className="mb-2 text-left text-slate">{caption}</caption>
         <thead>
           <tr>
-            <th scope="col" className="border-b border-periwinkle py-1 pr-4 font-semibold text-navy">
+            <th scope="col" className="label border-b border-line py-2 pr-4 text-slate">
               Rank
             </th>
-            <th scope="col" className="border-b border-periwinkle py-1 pr-4 font-semibold text-navy">
+            <th scope="col" className="label border-b border-line py-2 pr-4 text-slate">
               Segment
             </th>
-            <th scope="col" className="border-b border-periwinkle py-1 pr-4 font-semibold text-navy">
+            <th scope="col" className="label border-b border-line py-2 pr-4 text-right text-slate">
               Taker cost
             </th>
-            <th scope="col" className="border-b border-periwinkle py-1 pr-4 font-semibold text-navy">
+            <th scope="col" className="label border-b border-line py-2 text-right text-slate">
               Taker P&amp;L
             </th>
           </tr>
@@ -97,10 +97,10 @@ export function TopTable({ caption, rows }: { caption: string; rows: Segment[] }
         <tbody>
           {top.map((row, i) => (
             <tr key={row.bucket}>
-              <td className="border-b border-periwinkle py-1 pr-4">{i + 1}</td>
-              <td className="border-b border-periwinkle py-1 pr-4">{row.label}</td>
-              <td className="border-b border-periwinkle py-1 pr-4">{formatDollars(row.taker_cost)}</td>
-              <td className="border-b border-periwinkle py-1 pr-4">{formatDollars(row.taker_pnl)}</td>
+              <td className="border-b border-line py-2 pr-4">{i + 1}</td>
+              <td className="border-b border-line py-2 pr-4">{row.label}</td>
+              <td className="border-b border-line py-2 pr-4 text-right">{formatDollars(row.taker_cost)}</td>
+              <td className="border-b border-line py-2 text-right">{formatDollars(row.taker_pnl)}</td>
             </tr>
           ))}
         </tbody>
@@ -114,15 +114,15 @@ export function EditionFiles({ edition }: { edition: Edition }) {
   const base = `/data/editions/${edition.competition.id}/${edition.edition_id}`;
   const file = `${edition.edition_id}.json`;
   return (
-    <div className="space-y-2 text-sm">
+    <div className="space-y-2">
       <p>
         Edition data: <a href={`${base}.json`}>{file}</a> and its <a href={`${base}.sha256`}>SHA-256 digest</a>. To check a
         download, put both files in one folder and run:
       </p>
-      <pre tabIndex={0} className="overflow-x-auto rounded-button border border-periwinkle bg-white p-3 text-xs">
+      <pre tabIndex={0} className="overflow-x-auto rounded-button border border-line bg-white p-3 text-xs">
         <code>{`h=$(cat ${edition.edition_id}.sha256) && echo "$h  ${file}" | shasum -a 256 -c`}</code>
       </pre>
-      <p className="text-navy">
+      <p className="text-slate">
         The edition format is documented in the <a href={SCHEMA_URL}>loss edition schema</a>.
       </p>
     </div>
@@ -131,10 +131,10 @@ export function EditionFiles({ edition }: { edition: Edition }) {
 
 export function Pending({ title }: { title: string }) {
   return (
-    <section className="mx-auto max-w-reading space-y-4 px-4 py-12">
-      <h1 className="text-3xl">{title}</h1>
-      <p className="text-navy">First edition pending.</p>
-      <p className="text-navy">The first report appears here once its data file and SHA-256 digest are published.</p>
+    <section className="mx-auto max-w-reading space-y-4 px-6 py-16 sm:px-12">
+      <h1 className="title">{title}</h1>
+      <p className="text-slate">First edition pending.</p>
+      <p className="text-slate">The first report appears here once its data file and SHA-256 digest are published.</p>
     </section>
   );
 }

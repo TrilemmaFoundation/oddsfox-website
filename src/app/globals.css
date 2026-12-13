@@ -2,21 +2,25 @@
 @import "../design/chrome.css";
 @import "tailwindcss";
 
+/* Trilemma Foundation brand 1.3: the page body, charts and icon. The header and footer keep the
+   contract's own tokens (src/design/tokens.css) until the contract itself adopts the brand. */
 @theme inline {
-  --color-navy: var(--tf-primary-navy);
-  --color-azure: var(--tf-azure-bold);
-  --color-periwinkle: var(--tf-soft-periwinkle);
-  --color-amber: var(--tf-digital-amber);
-  --color-peach: var(--tf-peach-glow);
-  --color-ghost: var(--tf-ghost-white);
-  --color-ink: var(--tf-ink-black);
-  --color-loss: var(--tf-destructive);
-  --container-reading: var(--tf-width-reading);
-  --container-content: var(--tf-width-content);
-  --container-wide: var(--tf-width-wide);
-  --radius-button: var(--tf-radius-button);
-  --radius-card: var(--tf-radius-card);
-  --font-sans: var(--font-roboto), system-ui, sans-serif;
+  --color-ink: #101521;
+  --color-ink-raised: #1b223c;
+  --color-paper: #f6f5f0;
+  --color-blue: #3c57f6;
+  --color-gold: #e3b656;
+  --color-gold-hover: #d4a645;
+  --color-indigo: #1501a6;
+  --color-slate: #576075;
+  --color-mist: #aab2c6;
+  --color-periwinkle: #8e8ecd;
+  --color-line: #e8e6e0;
+  --container-reading: 42.5rem;
+  --container-content: 70rem;
+  --radius-button: 8px;
+  --radius-card: 14px;
+  --font-sans: var(--font-inter), Arial, Helvetica, sans-serif;
 }
 
 /* chrome.css names the family "Roboto", but next/font generates its own family name. Unlayered, so it beats chrome.css. */
@@ -25,7 +29,40 @@
   --foundation-font-sans: var(--font-roboto), system-ui, -apple-system, sans-serif;
 }
 
-/* Base rules sit in a layer so Tailwind utilities (for example text-ghost on a navy band) win. */
+/* The five text styles. Body is the default; secondary text is Body in slate (mist on ink). */
+@utility title {
+  font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+@utility figure-text {
+  font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+@utility term {
+  font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Carries no colour of its own: text-blue on light surfaces, text-gold on ink, text-slate in table headers. */
+@utility label {
+  font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* Base rules sit in a layer so Tailwind utilities (for example text-paper on an ink band) win. */
 @layer base {
   :root {
     color-scheme: light;
@@ -34,25 +71,20 @@
   }
 
   body {
-    background: var(--tf-background);
-    color: var(--tf-foreground);
-  }
-
-  h1,
-  h2,
-  h3 {
-    font-weight: 700;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    line-height: 1.55;
   }
 
   a {
-    color: var(--tf-link);
+    color: var(--color-blue);
     text-decoration: underline;
-    text-underline-offset: 4px;
+    text-underline-offset: 3px;
   }
 
   :focus-visible {
-    outline: 2px solid var(--tf-focus);
-    outline-offset: 3px;
+    outline: 2px solid var(--color-blue);
+    outline-offset: 2px;
   }
 
   .skip-link {
@@ -61,9 +93,9 @@
     top: 8px;
     left: 8px;
     transform: translateY(-150%);
-    border-radius: var(--tf-radius-button);
-    background: var(--tf-primary-navy);
-    color: var(--tf-ghost-white);
+    border-radius: var(--radius-button);
+    background: var(--color-ink);
+    color: var(--color-paper);
     padding: 10px 14px;
   }
 
