@@ -35,7 +35,7 @@ The page body, charts and icon follow the Trilemma Foundation brand. `src/app/gl
 
 The report leads with the result after estimated fees, then shows the loss breakdown when applicable, returns by trade size and entry price, and the available statistical evidence. Chart labels include signed returns. On phones the tables scroll horizontally with their captions and row labels pinned. Methods has a sticky desktop index and jump links on smaller screens. These layouts use scoped CSS modules.
 
-The header and footer follow the Trilemma Foundation design contract. `src/design/` is a vendored copy of contract 2.0.6 from `TrilemmaFoundation/website_v2`, with its checksums. Do not edit it. To update it, run `node scripts/sync-design.mjs --to ../oddsfox-website` from a `website_v2` checkout, then `npm run check:design`. `npm run lint` runs the same check.
+The header and footer follow the Trilemma Foundation design contract. `src/design/` is a vendored copy of contract 3.0.0 from `TrilemmaFoundation/website_v2`, with its checksums. Do not edit it. To update it, run `node scripts/sync-design.mjs --to ../oddsfox-website` from a `website_v2` checkout, then `npm run check:design`. `npm run lint` runs the same check.
 
 ## Checks
 

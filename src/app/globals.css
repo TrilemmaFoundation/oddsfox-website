@@ -21,18 +21,12 @@
   --color-danger-dark: #ff8f85;
   --color-success-dark: #5fd3a0;
   --radius-button: 8px;
-  --font-sans: var(--font-inter), Arial, Helvetica, sans-serif;
-}
-
-/* chrome.css names the family "Roboto", but next/font generates its own family name. Unlayered, so it beats chrome.css. */
-.foundation-header,
-.foundation-footer {
-  --foundation-font-sans: var(--font-roboto), system-ui, -apple-system, sans-serif;
+  --font-sans: var(--tf-font-body);
 }
 
 /* The five text styles. Body is the default; secondary text is Body in slate (mist on ink). */
 @utility title {
-  font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
+  font-family: var(--tf-font-display);
   font-size: 2.5rem;
   font-weight: 700;
   line-height: 1.1;
@@ -40,14 +34,14 @@
 }
 
 @utility figure-text {
-  font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
+  font-family: var(--tf-font-display);
   font-size: 1.5rem;
   font-weight: 700;
   line-height: 1.2;
 }
 
 @utility term {
-  font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
+  font-family: var(--tf-font-display);
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.3;
@@ -55,7 +49,7 @@
 
 /* Carries no colour of its own: text-blue on light surfaces, text-gold on ink, text-slate for secondary labels. */
 @utility label {
-  font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
+  font-family: var(--tf-font-display);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.4;
@@ -75,6 +69,34 @@
     background: var(--color-paper);
     color: var(--color-ink);
     line-height: 1.55;
+  }
+
+  /* Headings are host-owned: the contract ships the display face and token, not heading rules. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--tf-font-display);
+    line-height: 1.1;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+  }
+
+  h4,
+  h5,
+  h6 {
+    font-weight: 600;
+  }
+
+  h1,
+  h2 {
+    letter-spacing: -0.01em;
   }
 
   a {
