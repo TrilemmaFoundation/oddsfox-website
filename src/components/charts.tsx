@@ -1,45 +1,22 @@
-import type { ReactNode } from "react";
 import { formatDate } from "@/lib/format";
-
-// Table for a chart. The summary names the chart so each toggle is distinct for screen reader users.
-export function DataTable({ name, head, rows }: { name: string; head: string[]; rows: ReactNode[][] }) {
-  return (
-    <details>
-      <summary className="min-h-11 cursor-pointer content-center text-blue underline underline-offset-[3px]">Show data table: {name}</summary>
-      <div className="mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label={`Data table: ${name}`}>
-        <table className="w-full border-collapse text-left tabular-nums">
-          <thead>
-            <tr>
-              {head.map((h, j) => (
-                <th key={h} scope="col" className={`label border-b border-line py-2 text-slate ${j === 0 ? "pr-4" : "pl-4 text-right"}`}>
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((cells, i) => (
-              <tr key={i}>
-                {cells.map((cell, j) => (
-                  <td key={j} className={`border-b border-line py-2 align-top ${j === 0 ? "pr-4" : "pl-4 text-right"}`}>
-                    {cell}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </details>
-  );
-}
 
 type DayPoint = { date: string; start: string; cum: number };
 
 // Cumulative line on a dashed $0 line. X is placed by UTC date. The first label is the start of the first period (so a merged
 // period reads from its first day), and the last label is the last date. The worst day, if it is on the chart, is a gold dot.
-// The labels are HTML so they keep their font size on phones.
-export function DailyLine({ points, worst }: { points: DayPoint[]; worst: string | null }) {
+// The line is described by `label` for screen readers and its final figure is printed under it. The labels are HTML so they
+// keep their font size on phones.
+export function DailyLine({
+  points,
+  worst,
+  label,
+  final,
+}: {
+  points: DayPoint[];
+  worst: string | null;
+  label: string;
+  final: string;
+}) {
   const W = 640;
   const H = 220;
   const L = 8;
@@ -59,7 +36,7 @@ export function DailyLine({ points, worst }: { points: DayPoint[]; worst: string
   const dot = points.find((p) => p.date === worst);
   return (
     <div className="space-y-2">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Cumulative result after fees by day" className="h-auto w-full">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-auto w-full">
         <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} className="stroke-slate" strokeDasharray="4 4" />
         <polyline points={line} fill="none" strokeWidth={2.5} strokeLinejoin="round" className="stroke-slate" />
         {dot ? <circle cx={x(dot.date)} cy={y(dot.cum)} r={5} className="fill-gold" /> : null}
@@ -68,20 +45,8 @@ export function DailyLine({ points, worst }: { points: DayPoint[]; worst: string
         <span>{formatDate(points[0].start)}</span>
         <span>{formatDate(points[points.length - 1].date)}</span>
       </p>
+      <p className="tabular-nums">{final}</p>
     </div>
-  );
-}
-
-export type ChartTable = { name: string; head: string[]; rows: ReactNode[][] };
-
-// A chart's figure: the chart, one caption line, then the data table toggle.
-export function ChartFigure({ caption, table, children }: { caption: string; table: ChartTable; children: ReactNode }) {
-  return (
-    <figure className="space-y-4">
-      {children}
-      <figcaption className="text-slate">{caption}</figcaption>
-      <DataTable name={table.name} head={table.head} rows={table.rows} />
-    </figure>
   );
 }
 

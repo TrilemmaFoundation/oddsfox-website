@@ -10,7 +10,6 @@ import {
   periodText,
   priceFinding,
   sizeFinding,
-  worstBucket,
   worstReturn,
 } from "../src/lib/findings";
 import { returnAfterFees, returnRows } from "../src/lib/returns";
@@ -90,16 +89,16 @@ describe("sizeFinding", () => {
     expect(finding.highlight).toBe("ge_10k");
   });
 
-  it("says every size lost when none came out ahead, with no gold mark", () => {
+  it("says every size lost when none came out ahead, and marks the lowest return in gold", () => {
     const finding = sizeFinding([segment("lt_10", "Under $10", 0, 100, -5), segment("10_100", "$10 to $100", 1, 100, -1)]);
     expect(finding.title).toBe("Every trade size lost money after fees");
-    expect(finding.highlight).toBeNull();
+    expect(finding.highlight).toBe("lt_10");
   });
 
-  it("gives a neutral title when several sizes came out ahead", () => {
+  it("gives a neutral title when several sizes came out ahead, and marks the lowest return", () => {
     const finding = sizeFinding([segment("a", "A", 0, 100, 5), segment("b", "B", 1, 100, 1)]);
     expect(finding.title).toBe("Return after fees by trade size");
-    expect(finding.highlight).toBeNull();
+    expect(finding.highlight).toBe("b");
   });
 
   it("gives a neutral title and no rows when there are no sizes", () => {
@@ -129,10 +128,10 @@ describe("priceFinding", () => {
     expect(finding.highlight).toBe("41-50");
   });
 
-  it("says no price lost money when every return is positive", () => {
+  it("says no price lost money when every return is positive, and marks the lowest", () => {
     const finding = priceFinding([segment("01-05", "01-05 cents", 0, 100, 1), segment("06-10", "06-10 cents", 1, 100, 2)]);
     expect(finding.title).toBe("No entry price lost money after fees");
-    expect(finding.highlight).toBeNull();
+    expect(finding.highlight).toBe("01-05");
   });
 
   it("gives a neutral title and no rows when there are no prices", () => {
@@ -148,17 +147,11 @@ describe("priceFinding", () => {
   });
 });
 
-describe("worstReturn and worstBucket", () => {
+describe("worstReturn", () => {
   it("ignores segments where nothing was staked", () => {
     const rows = [segment("empty", "Empty", 0, 0, -999), segment("a", "A", 1, 100, -10), segment("b", "B", 2, 100, -20)];
     expect(worstReturn(rows)?.segment.bucket).toBe("b");
-    expect(worstBucket(rows)).toBe("b");
-  });
-
-  it("highlights nothing when the lowest return is not a loss", () => {
-    expect(worstBucket([segment("a", "A", 0, 100, 5)])).toBeNull();
-    expect(worstBucket([segment("a", "A", 0, 100, -5)])).toBe("a");
-    expect(worstBucket([])).toBeNull();
+    expect(worstReturn([])).toBeNull();
   });
 });
 

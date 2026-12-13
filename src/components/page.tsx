@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { ChartFigure, type ChartTable } from "@/components/charts";
 
 // The content grid for a light page. It uses the header's own container class and the header's 80rem inner width, so the
 // page's left edge is the header's logo and footer's left edge at every breakpoint. Text and charts are capped at the reading
@@ -30,36 +29,14 @@ export function PageHeader({ eyebrow, title, children }: { eyebrow: string; titl
   );
 }
 
-// One finding: a blue topic, a title that states the result, then the chart with its caption and data table. A finding with
-// no chart (nothing to chart) shows its title and an optional caption only.
-export function Finding({
-  id,
-  topic,
-  title,
-  caption,
-  table,
-  children,
-}: {
-  id: string;
-  topic: string;
-  title: string;
-  caption: string;
-  table?: ChartTable;
-  children?: ReactNode;
-}) {
+// One finding: a title that states the result, then its chart. A finding with nothing to chart is the title alone.
+export function Finding({ id, title, children }: { id: string; title: string; children?: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="max-w-reading space-y-4">
-      <p className="label text-blue">{topic}</p>
+    <section aria-labelledby={id} className="space-y-4">
       <h2 id={id} className="figure-text">
         {title}
       </h2>
-      {table && children ? (
-        <ChartFigure caption={caption} table={table}>
-          {children}
-        </ChartFigure>
-      ) : caption ? (
-        <p className="text-slate">{caption}</p>
-      ) : null}
+      {children}
     </section>
   );
 }

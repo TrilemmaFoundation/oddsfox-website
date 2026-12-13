@@ -1,10 +1,10 @@
-import type { Edition, Segment } from "@/lib/editions";
-import { formatCount, formatDollars, formatMoney, formatMoneyWhole, formatShare } from "@/lib/format";
-import { afterFeesResult, byAfterFeeLoss } from "@/lib/findings";
+import type { Edition } from "@/lib/editions";
+import { formatCount, formatMoney, formatMoneyWhole, formatShare } from "@/lib/format";
+import { afterFeesResult } from "@/lib/findings";
 
 const SCHEMA_URL = "https://github.com/TrilemmaFoundation/oddsfox/blob/main/kalshi-sports/docs/loss-edition-v1.md";
 
-// Three figures for the report's header band, on the lower fee estimate like the rest of the report.
+// Three figures in a row on paper: the number, then its term beneath it, on the lower fee estimate like the rest of the report.
 export function Stats({ summary }: { summary: Edition["summary"] }) {
   const result = afterFeesResult(summary);
   const items = [
@@ -17,10 +17,10 @@ export function Stats({ summary }: { summary: Edition["summary"] }) {
     { term: "Trades that lost, before fees", value: formatShare(summary.losing_trade_share), testId: "stat-losing-share" },
   ];
   return (
-    <dl className="grid gap-4 sm:grid-cols-3">
+    <dl className="grid gap-6 sm:grid-cols-3">
       {items.map((item) => (
-        <div key={item.term} className="space-y-1 rounded-card bg-ink-raised p-6">
-          <dt className="text-mist">{item.term}</dt>
+        <div key={item.term} className="flex flex-col-reverse gap-1">
+          <dt className="text-slate">{item.term}</dt>
           <dd data-testid={item.testId} className="figure-text tabular-nums">
             {item.value}
           </dd>
@@ -60,44 +60,6 @@ export function People({ summary, people, notes }: { summary: Edition["summary"]
           </ul>
         </div>
       ) : null}
-    </div>
-  );
-}
-
-// The ten largest losses after fees, most loss first.
-export function TopTable({ caption, rows }: { caption: string; rows: Segment[] }) {
-  const top = byAfterFeeLoss(rows).slice(0, 10);
-  return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
-      <table className="w-full border-collapse text-left tabular-nums">
-        <caption className="mb-2 text-left text-slate">{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col" className="label border-b border-line py-2 pr-4 text-slate">
-              Rank
-            </th>
-            <th scope="col" className="label border-b border-line py-2 pr-4 text-slate">
-              Segment
-            </th>
-            <th scope="col" className="label border-b border-line py-2 pr-4 text-right text-slate">
-              Staked
-            </th>
-            <th scope="col" className="label border-b border-line py-2 text-right text-slate">
-              Result after fees
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {top.map((row, i) => (
-            <tr key={row.bucket}>
-              <td className="border-b border-line py-2 pr-4">{i + 1}</td>
-              <td className="border-b border-line py-2 pr-4">{row.label}</td>
-              <td className="border-b border-line py-2 pr-4 text-right">{formatDollars(row.taker_cost)}</td>
-              <td className="border-b border-line py-2 text-right">{formatDollars(row.taker_pnl_after_fees_high)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }

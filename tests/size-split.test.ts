@@ -30,7 +30,7 @@ describe("sizeSplit", () => {
   });
 
   it("has no rows when there are no segments", () => {
-    expect(sizeSplit([])).toEqual({ rows: [], winner: null });
+    expect(sizeSplit([])).toEqual({ rows: [], winner: null, highlight: null });
   });
 });
 

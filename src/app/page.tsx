@@ -47,7 +47,7 @@ export default function Home() {
                 </figcaption>
                 <Bars
                   tone="dark"
-                  highlight={split.winner?.bucket}
+                  highlight={split.highlight}
                   rows={split.rows.flatMap((row) =>
                     row.rate === null ? [] : [{ key: row.bucket, label: row.label, value: row.rate, text: formatSignedShare(row.rate) }],
                   )}

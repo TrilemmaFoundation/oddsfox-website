@@ -31,12 +31,6 @@ export function worstReturn(segments: Segment[]): { segment: Segment; rate: numb
   return worst;
 }
 
-// The bucket to highlight in a breakdown: its lowest return after fees, when that return is a loss.
-export function worstBucket(segments: Segment[]): string | null {
-  const worst = worstReturn(segments);
-  return worst && worst.rate < 0 ? worst.segment.bucket : null;
-}
-
 // Where the after-fee loss went. The gross loss before fees goes to the other side of the trade, and the taker fees (low
 // estimate) go to Kalshi. The two add up to the after-fee loss (to the cent, before rounding for display). Maker fees come
 // out of the other side's share. When takers did not lose on both counts, there is no split to show.
@@ -52,9 +46,10 @@ export function moneySplitFinding(summary: Summary) {
   };
 }
 
+// The trade-size chart is marked in gold on the size that came out ahead, or on the lowest return when none did.
 export function sizeFinding(segments: Segment[]) {
   const split = sizeSplit(segments);
-  return { rows: split.rows, title: chartTitle(split), highlight: split.winner?.bucket ?? null };
+  return { rows: split.rows, title: chartTitle(split), highlight: split.highlight };
 }
 
 // "01-05" becomes "1 to 5 cents". A bucket key that is not two numbers falls back to its label.
@@ -63,12 +58,12 @@ function centsRange(row: Segment): string {
   return Number.isInteger(low) && Number.isInteger(high) ? `${low} to ${high} cents` : row.label.toLowerCase();
 }
 
-// Entry prices in price order. The worst is the price bucket with the lowest return after fees.
+// Entry prices in price order. The worst is the price bucket with the lowest return after fees, and it is marked in gold.
 export function priceFinding(segments: Segment[]) {
   const rows = returnRows(segments);
   const worst = worstReturn(segments);
   if (!worst) return { rows, title: "Return after fees by entry price", highlight: null };
-  if (worst.rate >= 0) return { rows, title: "No entry price lost money after fees", highlight: null };
+  if (worst.rate >= 0) return { rows, title: "No entry price lost money after fees", highlight: worst.segment.bucket };
   const cents = centsRange(worst.segment);
   const pct = formatSignedShare(worst.rate);
   const lowest = worst.segment.sort === Math.min(...segments.map((s) => s.sort));
@@ -106,7 +101,8 @@ export function periodText(start: string, end: string): string {
 
 // Daily rows after fees. The chart starts at the first row where trading reaches 1% of the total staked, so the flat run of
 // early trading is trimmed. The worst day or period is the one with the largest result after fees over all the rows; the
-// chart marks it only when it falls inside the charted period.
+// chart marks it only when it falls inside the charted period. The label summarises the chart for screen readers, and the
+// final figure is printed under it.
 export function dailyFinding(summary: Summary, daily: DailyRow[]) {
   const days: DayResult[] = daily.map((row) => ({
     period_start: row.period_start,
@@ -132,14 +128,19 @@ export function dailyFinding(summary: Summary, daily: DailyRow[]) {
   const lost = worst !== null && worst.net < 0;
   const merged = lost && worst.period_start !== worst.date;
   const when = lost ? periodText(worst.period_start, worst.date) : "";
+  const start = active[0];
+  const end = active[active.length - 1];
+  const lowest = active.reduce((low, day) => (day.cum < low.cum ? day : low), active[0]);
   return {
     days,
     active,
     // Set only when earlier rows were trimmed: the period the chart starts on.
-    startsOn: first > 0 ? active[0].period_start : null,
+    startsOn: first > 0 ? start.period_start : null,
     worst: lost ? worst : null,
     // The worst row, but only when it is charted (the gold dot).
     worstCharted: lost && worstIndex >= first ? worst : null,
     title: lost ? `The worst ${merged ? "period" : "day"} was ${when}` : "No day lost money after fees",
+    final: `Ends at ${formatMoney(end.cum)}`,
+    label: `Cumulative result after fees from ${formatDate(start.period_start)} to ${formatDate(end.date)}. It ends at ${formatMoney(end.cum)}; its lowest point is ${formatMoney(lowest.cum)} on ${formatDate(lowest.date)}.`,
   };
 }
