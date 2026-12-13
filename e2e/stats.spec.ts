@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 test("landing hero draws retail against institutions under the institutions title", async ({ page }) => {
   await page.goto("/");
   const figure = page.locator("figure");
-  await expect(figure.locator("figcaption")).toHaveText("Retail loses, institutions win");
+  await expect(figure.locator("figcaption")).toHaveText("Trades under $10k lose money; larger trades come out ahead");
   await expect(figure.getByText("Return after fees, by trade size")).toBeVisible();
   await expect(figure.locator("li")).toHaveText(["Retail trades under $10k-7.1%", "Institutions trades of $10k and over+1.8%"]);
 });
@@ -26,7 +26,7 @@ for (const width of [360, 700, 1280]) {
 
 test("report states the gap, and shows the cutoff table and the per-size table", async ({ page }) => {
   await page.goto("/world-cup-2026");
-  await expect(page.locator("h2")).toContainText(["Retail loses, institutions win", "Trades of $10k and over beat smaller trades by 8.9 points"]);
+  await expect(page.locator("h2")).toContainText(["Trades under $10k lose money; larger trades come out ahead", "Trades of $10k and over beat smaller trades by 8.9 points"]);
   const section = page.locator("section[aria-labelledby=size-stats]");
   const tables = section.locator("table");
   await expect(tables).toHaveCount(2);

@@ -64,7 +64,8 @@ export default function Home() {
               </div>
               {split.rows.length > 0 ? (
                 <figure className="@container space-y-6">
-                  <figcaption className="figure-text whitespace-nowrap" style={fitLine(chartTitle(split, groups !== null), "1.5rem", 0.56)}>
+                  {/* The title is a full sentence, so it wraps instead of shrinking to one line. */}
+                  <figcaption className="figure-text text-balance" style={{ fontSize: "min(1.5rem, 6.5cqi)" }}>
                     {chartTitle(split, groups !== null)}
                   </figcaption>
                   {groups ? (

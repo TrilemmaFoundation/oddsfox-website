@@ -24,14 +24,17 @@ export function lowerEdge(label: string): string {
 // interval is clear of zero. The edition has trade sizes, not who traded, so size stands in for retail and institutions.
 export function chartTitle(split: SizeSplit, institutionsBeatRetail = false): string {
   if (split.rows.length === 0) return "Return after fees by trade size";
-  if (institutionsBeatRetail) return "Retail loses, institutions win";
+  // Every size from some point up came out ahead and none below it did: that point is the cutoff.
+  const first = split.rows.findIndex((row) => row.rate > 0);
+  const tail = first > 0 && split.rows.slice(first).every((row) => row.rate > 0);
+  if (institutionsBeatRetail && tail) {
+    return `Trades under ${lowerEdge(split.rows[first].label)} lose money; larger trades come out ahead`;
+  }
   if (split.winner) {
     const label = split.winner.label;
     return `Only trades of ${label.charAt(0).toLowerCase()}${label.slice(1)} came out ahead`;
   }
-  // Every size from some point up came out ahead and none below it did: name that point.
-  const first = split.rows.findIndex((row) => row.rate > 0);
-  if (first > 0 && split.rows.slice(first).every((row) => row.rate > 0)) {
+  if (tail) {
     return `Only trades of ${lowerEdge(split.rows[first].label)} and over came out ahead`;
   }
   if (split.rows.every((row) => row.rate < 0)) return "Every trade size lost money after fees";
