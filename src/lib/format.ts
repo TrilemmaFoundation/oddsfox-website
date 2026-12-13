@@ -14,6 +14,7 @@ const rangeEnd = new Intl.NumberFormat("en-US", {
 });
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const share = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
+const shareTwo = new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const signedShare = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
 const moneyWhole = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 0 });
 const compactCount = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 0 });
@@ -39,6 +40,11 @@ export function formatMoneyRange(low: number, high: number): string {
 
 export function formatShare(value: number): string {
   return share.format(value);
+}
+
+// A share to two decimals, for figures that one decimal would round to 100%, e.g. 99.99%.
+export function formatShareTwo(value: number): string {
+  return shareTwo.format(value);
 }
 
 // Compact money with no decimals, for the landing headline, e.g. $340M.
