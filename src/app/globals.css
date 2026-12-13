@@ -16,6 +16,11 @@
   --color-mist: #aab2c6;
   --color-periwinkle: #8e8ecd;
   --color-line: #e8e6e0;
+  /* Brand status colours. The dark-surface pair is used only for the landing hero's result word; the light danger is used only
+     for the word "lost" in the report title. */
+  --color-danger: #c8372d;
+  --color-danger-dark: #ff8f85;
+  --color-success-dark: #5fd3a0;
   --container-reading: 42.5rem;
   --radius-button: 8px;
   --radius-card: 14px;

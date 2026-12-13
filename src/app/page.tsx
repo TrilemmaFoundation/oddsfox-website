@@ -11,6 +11,18 @@ function oneLine(text: string) {
   return { fontSize: `min(1.5rem, ${(100 / (text.length * 0.56)).toFixed(2)}cqi)` };
 }
 
+// The Foundation's white wordmark, linked to the Foundation. Sized by height (28px on phones, 36px from sm), so its width follows
+// from the file's 1500x303 intrinsic size and the layout does not shift.
+function Wordmark() {
+  return (
+    <a href="https://www.trilemma.foundation/" className="mb-8 block w-fit focus-visible:outline-gold">
+      {/* Fixed-size static asset, as in the footer. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/foundation/wordmark.webp" alt="Trilemma Foundation" width={1500} height={303} className="block h-7 w-auto sm:h-9" />
+    </a>
+  );
+}
+
 // The hero is the whole first screen below the fixed header. The header height is the same value layout.tsx pads the page by.
 const HERO_HEIGHT = "min-h-[calc(100svh_-_var(--foundation-shell-height,var(--tf-header-height)))]";
 
@@ -18,7 +30,8 @@ export default function Home() {
   const edition = currentEdition(WORLD_CUP_2026);
   const split = edition ? sizeSplit(edition.segments.size_bucket) : null;
   const result = edition ? afterFeesResult(edition.summary) : null;
-  const subhead = `${result?.lost === false ? "gained" : "lost"} on Kalshi's 2026 World Cup markets`;
+  const verb = result?.lost === false ? "gained" : "lost";
+  const subhead = `${verb} on Kalshi's 2026 World Cup markets`;
   return (
     <section className={`flex items-center bg-ink text-paper ${HERO_HEIGHT}`}>
       <div className="foundation-container w-full">
@@ -26,12 +39,14 @@ export default function Home() {
           {edition && split ? (
             <div className="grid items-center gap-12 lg:grid-cols-[5fr_6fr] lg:gap-16">
               <div className="@container space-y-6">
+                <Wordmark />
                 <h1>
                   <span data-testid="hero-loss" className="title block text-[4.5rem] sm:text-[7rem]">
                     {formatMoneyWhole(result?.amount ?? 0)}
                   </span>{" "}
                   <span className="figure-text mt-2 block whitespace-nowrap" style={oneLine(subhead)}>
-                    {subhead}
+                    <span className={result?.lost === false ? "text-success-dark" : "text-danger-dark"}>{verb}</span>
+                    {" on Kalshi's 2026 World Cup markets"}
                   </span>
                 </h1>
                 <Link
@@ -56,6 +71,7 @@ export default function Home() {
             </div>
           ) : (
             <div className="space-y-6">
+              <Wordmark />
               <h1 className="title sm:text-[4rem]">Who loses money on prediction markets</h1>
               <p className="text-mist">First edition pending.</p>
             </div>
