@@ -25,7 +25,7 @@ export function SiteHeader() {
       href: "/world-cup-2026",
       // Prefix matching would also light this item on the methods page, so it is off there.
       activePaths: pathname === METHODS ? [] : ["/world-cup-2026"],
-      placement: "right",
+      placement: "left",
     },
     { type: "link", id: "methods", label: "Methods", href: METHODS, placement: "right" },
   ];
