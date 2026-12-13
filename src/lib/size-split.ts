@@ -24,7 +24,7 @@ export function lowerEdge(label: string): string {
 // interval is clear of zero. The edition has trade sizes, not who traded, so size stands in for retail and institutions.
 export function chartTitle(split: SizeSplit, institutionsBeatRetail = false): string {
   if (split.rows.length === 0) return "Return after fees by trade size";
-  if (institutionsBeatRetail) return "Institutions take money from retail";
+  if (institutionsBeatRetail) return "Retail loses, institutions win";
   if (split.winner) {
     const label = split.winner.label;
     return `Only trades of ${label.charAt(0).toLowerCase()}${label.slice(1)} came out ahead`;
