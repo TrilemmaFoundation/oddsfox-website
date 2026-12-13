@@ -45,6 +45,22 @@ describe("edition loader: happy path", () => {
     expect(currentEdition(WORLD_CUP_2026, dir)?.edition_id).toBe(listed);
   });
 
+  it("reads the size statistics block, and refuses a gap that is not the two returns it compares", () => {
+    const dir = join(process.cwd(), "tests/fixtures/editions-stats");
+    const rows = currentEdition(WORLD_CUP_2026, dir)?.size_stats?.rows ?? [];
+    expect(rows).toHaveLength(5);
+    expect(rows[0].gap).toBeNull();
+    const broken = mkdtempSync(join(tmpdir(), "oddsfox-editions-"));
+    temps.push(broken);
+    cpSync(dir, broken, { recursive: true });
+    const json = JSON.parse(readFileSync(editionPath(broken), "utf8"));
+    json.size_stats.rows[4].gap += 0.01;
+    const text = JSON.stringify(json, null, 2);
+    writeFileSync(editionPath(broken), text);
+    writeFileSync(digestPath(broken), `${createHash("sha256").update(text).digest("hex")}\n`);
+    expect(() => currentEdition(WORLD_CUP_2026, broken)).toThrow(/gap != over_return - under_return/);
+  });
+
   it("accepts people null and reads notes as objects with a source", () => {
     const dir = join(process.cwd(), "tests/fixtures/editions-no-people");
     const current = currentEdition(WORLD_CUP_2026, dir);

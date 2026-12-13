@@ -6,6 +6,7 @@ const fixtures = join(process.cwd(), "tests/fixtures");
 const restoreTsconfig = "node e2e/restore-tsconfig.mjs";
 const mainURL = "http://127.0.0.1:3210";
 const noPeopleURL = "http://127.0.0.1:3211";
+const statsURL = "http://127.0.0.1:3212";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -17,13 +18,18 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: "**/no-people.spec.ts",
+      testIgnore: ["**/no-people.spec.ts", "**/stats.spec.ts"],
       use: { ...devices["Desktop Chrome"], baseURL: mainURL },
     },
     {
       name: "no-people",
       testMatch: "**/no-people.spec.ts",
       use: { ...devices["Desktop Chrome"], baseURL: noPeopleURL },
+    },
+    {
+      name: "stats",
+      testMatch: "**/stats.spec.ts",
+      use: { ...devices["Desktop Chrome"], baseURL: statsURL },
     },
   ],
   // Playwright starts these one after another, so the two builds never run at the same time.
@@ -41,6 +47,13 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 300_000,
       env: { ODDSFOX_EDITIONS_DIR: join(fixtures, "editions-no-people"), ODDSFOX_DIST_DIR: ".next-no-people" },
+    },
+    {
+      command: `npm run build && ${restoreTsconfig} && npx next start --hostname 127.0.0.1 --port 3212`,
+      url: statsURL,
+      reuseExistingServer: false,
+      timeout: 300_000,
+      env: { ODDSFOX_EDITIONS_DIR: join(fixtures, "editions-stats"), ODDSFOX_DIST_DIR: ".next-stats" },
     },
   ],
 });

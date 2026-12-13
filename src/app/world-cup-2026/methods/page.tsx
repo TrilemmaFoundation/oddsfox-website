@@ -4,6 +4,7 @@ import { currentEdition, WORLD_CUP_2026 } from "@/lib/editions";
 import { formatCount, formatDate, formatMoneyRange, formatShareTwo } from "@/lib/format";
 import { Page } from "@/components/page";
 import { EditionFiles, People } from "@/components/report";
+import { MIN_CLUSTERS } from "@/lib/size-stats";
 
 export const metadata: Metadata = { title: "Methods: 2026 FIFA World Cup" };
 
@@ -101,6 +102,25 @@ export default function Methods() {
               <Section id="data" title="Data">
                 <EditionFiles edition={edition} />
               </Section>
+
+              {edition.size_stats ? (
+                <Section id="trade-size" title="Trade size">
+                  <p>
+                    A trade&apos;s size is what the taker paid for it. Kalshi&apos;s public data has no accounts, so the report reads
+                    retail and institutions from size: trades under a cutoff count as retail, and trades at or over it as
+                    institutions. A large order filled in small pieces counts as small trades, and one person can place a large trade.
+                  </p>
+                  <p>
+                    The cutoff is the smallest size from which every size came out ahead after fees. The report says institutions beat
+                    retail only when the gap between the two groups&apos; returns has a 95% interval clear of zero.
+                  </p>
+                  <p>
+                    Intervals are the estimate plus or minus 1.96 standard errors. Errors are clustered on the{" "}
+                    {formatCount(edition.size_stats.clusters)} matches and tournament events, because trades on one event are correlated.
+                    A size with fewer than {MIN_CLUSTERS} events gets no interval.
+                  </p>
+                </Section>
+              ) : null}
             </>
           ) : (
             <p className="text-slate">Fee, coverage, and limitation details appear with the first edition.</p>

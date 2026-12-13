@@ -5,6 +5,7 @@ import type { Edition, Segment } from "./editions";
 import { formatMoney, formatSignedShare } from "./format";
 import { drawnRows, type DrawnRow } from "./returns";
 import { chartTitle, sizeSplit } from "./size-split";
+import { institutionsBeatRetail } from "./size-stats";
 
 type Summary = Edition["summary"];
 
@@ -29,9 +30,9 @@ export function moneySplitFinding(summary: Summary) {
   };
 }
 
-export function sizeFinding(segments: Segment[]) {
+export function sizeFinding(segments: Segment[], stats?: Edition["size_stats"]) {
   const split = sizeSplit(segments);
-  return { rows: split.rows, title: chartTitle(split) };
+  return { rows: split.rows, title: chartTitle(split, institutionsBeatRetail(stats)) };
 }
 
 // "01-05" becomes "1 to 5 cents". A bucket key that is not two numbers falls back to its label.

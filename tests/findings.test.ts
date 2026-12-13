@@ -56,9 +56,9 @@ describe("moneySplitFinding", () => {
 
 describe("sizeFinding", () => {
   it("names the one size that came out ahead", () => {
-    const finding = sizeFinding([segment("lt_10", "Under $10", 0, 100, -5), segment("ge_10k", "$10,000 and over", 1, 1_000, 20)]);
-    expect(finding.title).toBe("Only trades of $10,000 and over came out ahead");
-    expect(finding.rows.map((r) => r.bucket)).toEqual(["lt_10", "ge_10k"]);
+    const finding = sizeFinding([segment("lt_10", "Under $10", 0, 100, -5), segment("ge_100k", "$100,000 and over", 1, 1_000, 20)]);
+    expect(finding.title).toBe("Only trades of $100,000 and over came out ahead");
+    expect(finding.rows.map((r) => r.bucket)).toEqual(["lt_10", "ge_100k"]);
   });
 
   it("says every size lost when none came out ahead", () => {
@@ -66,13 +66,29 @@ describe("sizeFinding", () => {
     expect(finding.title).toBe("Every trade size lost money after fees");
   });
 
-  it("says small trades lost and large ones won when every size from some point up came out ahead", () => {
-    const finding = sizeFinding([
-      segment("10k_25k", "$10,000 to $25,000", 0, 100, -5),
-      segment("25k_50k", "$25,000 to $50,000", 1, 100, 3),
-      segment("ge_100k", "$100,000 and over", 2, 100, 8),
-    ]);
-    expect(finding.title).toBe("Institutions beat retail");
+  const ahead = [
+    segment("10k_25k", "$10,000 to $25,000", 0, 100, -5),
+    segment("25k_50k", "$25,000 to $50,000", 1, 100, 3),
+    segment("ge_100k", "$100,000 and over", 2, 100, 8),
+  ];
+  // Statistics for those three sizes, with the gap at $25,000 and its standard error.
+  const statsWithGap = (gapStdError: number) => ({
+    clusters: 100,
+    correlations: { bucket_rank: 1, trade_size_return: 0.03, trade_size_win: 0.2 },
+    rows: ahead.map((s, i) => ({
+      bucket: s.bucket, label: s.label, sort: s.sort, clusters: 50, return: [-0.05, 0.03, 0.08][i], std_error: 0.02,
+      price_mix_return: -0.02, over_clusters: 50, over_return: 0.05, over_std_error: 0.02,
+      under_return: i === 0 ? null : -0.05, gap: i === 0 ? null : 0.1, gap_std_error: i === 0 ? null : gapStdError,
+    })),
+  });
+
+  it("names the point from which every size came out ahead when there are no statistics", () => {
+    expect(sizeFinding(ahead).title).toBe("Only trades of $25,000 and over came out ahead");
+  });
+
+  it("says institutions beat retail only when the gap is statistically clear", () => {
+    expect(sizeFinding(ahead, statsWithGap(0.02)).title).toBe("Institutions beat retail");
+    expect(sizeFinding(ahead, statsWithGap(0.09)).title).toBe("Only trades of $25,000 and over came out ahead");
   });
 
   it("gives a neutral title when the sizes that came out ahead are not all the largest", () => {

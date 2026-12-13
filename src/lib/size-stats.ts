@@ -2,6 +2,7 @@
 // clustered on events (trades on one match or event are correlated); the 95% interval and the wording are derived here.
 import type { Edition } from "./editions";
 import type { DrawnRow } from "./returns";
+import { lowerEdge } from "./size-split";
 
 type SizeStats = NonNullable<Edition["size_stats"]>;
 
@@ -20,9 +21,9 @@ export type Estimate = {
   clear: boolean;
 };
 
-// A size used as the cutoff between large and small trades: the return below it, and the gap between the two sides with its
-// interval. The smallest size has nothing below it, so it has no cutoff.
-export type Cutoff = { label: string; under: number; gap: Estimate };
+// A size used as the cutoff between large and small trades: the return at or over it and below it, and the gap between the
+// two sides with its interval. The smallest size has nothing below it, so it has no cutoff.
+export type Cutoff = { edge: string; label: string; over: number; under: number; gap: Estimate };
 
 export type SizeStatRow = {
   bucket: string;
@@ -56,18 +57,28 @@ export function sizeStatRows(stats: SizeStats): SizeStatRow[] {
         row.under_return === null || row.gap === null
           ? null
           : {
-              label: `${row.label.split(" to ")[0].replace(/ and over$/, "")} and over`,
+              edge: lowerEdge(row.label),
+              label: `${lowerEdge(row.label)} and over`,
+              over: row.over_return,
               under: row.under_return,
               gap: estimate(row.over_clusters, row.gap, row.gap_std_error),
             },
     }));
 }
 
-// The cutoff the trade-size chart implies: the smallest size from which every size came out ahead, when no smaller size did.
+// The cutoff between retail and institutions: the smallest size from which every size came out ahead, when no smaller size
+// did. It counts only when large trades beat small ones by a gap whose 95% interval is clear of zero. The landing title, its
+// two bars and the statistics title all use this one test.
 export function headlineCutoff(rows: SizeStatRow[]): Cutoff | null {
   const first = rows.findIndex((row) => row.own.rate > 0);
   if (first <= 0 || !rows.slice(first).every((row) => row.own.rate > 0)) return null;
-  return rows[first].cutoff;
+  const cutoff = rows[first].cutoff;
+  return cutoff && cutoff.gap.clear && cutoff.gap.rate > 0 ? cutoff : null;
+}
+
+// Whether the edition supports the retail and institution reading. False for an edition with no statistics.
+export function institutionsBeatRetail(stats: SizeStats | undefined): boolean {
+  return stats !== undefined && headlineCutoff(sizeStatRows(stats)) !== null;
 }
 
 // The landing chart's two bars: every trade under the headline cutoff as retail, every trade at or over it as institutions.
@@ -75,28 +86,33 @@ export function headlineCutoff(rows: SizeStatRow[]): Cutoff | null {
 export function retailInstitutionBars(stats: SizeStats | undefined): DrawnRow[] | null {
   const cutoff = stats ? headlineCutoff(sizeStatRows(stats)) : null;
   if (!cutoff) return null;
-  const edge = cutoff.label.replace(/ and over$/, "");
   return [
-    { bucket: "retail", label: `Retail (under ${edge})`, rate: cutoff.under },
-    { bucket: "institutions", label: `Institutions (${cutoff.label})`, rate: cutoff.under + cutoff.gap.rate },
+    { bucket: "retail", label: `Retail (under ${cutoff.edge})`, rate: cutoff.under },
+    { bucket: "institutions", label: `Institutions (${cutoff.label})`, rate: cutoff.over },
   ];
 }
 
 const points = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const signedPoints = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" });
+
+// A difference between two returns, in percentage points, e.g. +12.1 pts.
+export function formatPoints(value: number): string {
+  return `${signedPoints.format(value * 100)} pts`;
+}
 
 // The title states the gap between large and small trades only when its interval is clear of zero.
 export function statsTitle(rows: SizeStatRow[]): string {
   const cutoff = headlineCutoff(rows);
-  if (cutoff && cutoff.gap.clear && cutoff.gap.rate > 0) {
-    return `Trades of ${cutoff.label} beat smaller trades by ${points.format(cutoff.gap.rate * 100)} points`;
-  }
-  return "How certain the return by trade size is";
+  if (cutoff) return `Trades of ${cutoff.label} beat smaller trades by ${points.format(cutoff.gap.rate * 100)} points`;
+  return "Return by trade size, with margins of error";
 }
 
 // What the single-size intervals show, or null when the picture is mixed. Each wording applies only when true of every row.
 export function certaintyNote(rows: SizeStatRow[]): string | null {
   const losers = rows.filter((row) => row.own.rate < 0);
   const winners = rows.filter((row) => row.own.rate > 0);
+  // A size with too few events has no interval, so nothing can be said about every size.
+  if (rows.some((row) => row.own.low === null)) return null;
   if (losers.length === 0 || winners.length === 0 || !losers.every((row) => row.own.clear)) return null;
   if (winners.every((row) => !row.own.clear)) {
     return "Taken one size at a time, the losses are statistically clear and the gains are not: no size's gain is clear of zero on its own.";

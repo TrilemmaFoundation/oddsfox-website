@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Edition } from "../src/lib/editions";
-import { certaintyNote, estimate, formatCorrelation, headlineCutoff, retailInstitutionBars, sizeStatRows, statsTitle } from "../src/lib/size-stats";
+import { certaintyNote, estimate, formatCorrelation, formatPoints, headlineCutoff, institutionsBeatRetail, retailInstitutionBars, sizeStatRows, statsTitle } from "../src/lib/size-stats";
 
 type Stats = NonNullable<Edition["size_stats"]>;
 
@@ -58,21 +58,36 @@ describe("statsTitle and headlineCutoff", () => {
     const bars = retailInstitutionBars(stats([small, mid, top]));
     expect(bars?.map((b) => b.label)).toEqual(["Retail (under $25,000)", "Institutions ($25,000 and over)"]);
     expect(bars?.[0].rate).toBeCloseTo(-0.07);
-    expect(bars?.[1].rate).toBeCloseTo(0.0515);
+    expect(bars?.[1].rate).toBeCloseTo(0.03);
     expect(retailInstitutionBars(stats([small]))).toBeNull();
     expect(retailInstitutionBars(undefined)).toBeNull();
   });
 
-  it("does not repeat 'and over' for the top size", () => {
-    expect(headlineCutoff(sizeStatRows(stats([small, top])))?.label).toBe("$100,000 and over");
+  it("does not repeat 'and over' or 'and up' for the top size", () => {
+    const clearTop = { ...top, gap_std_error: 0.02 };
+    expect(headlineCutoff(sizeStatRows(stats([small, clearTop])))?.label).toBe("$100,000 and over");
+    expect(headlineCutoff(sizeStatRows(stats([small, { ...clearTop, label: "$10k and up" }])))?.label).toBe("$10k and over");
   });
 
-  it("stays neutral when the gap is not clear, or the sizes that came out ahead are not all the largest", () => {
-    expect(statsTitle(sizeStatRows(stats([small, top])))).toBe("How certain the return by trade size is");
+  const NEUTRAL = "Return by trade size, with margins of error";
+
+  it("has no cutoff, bars or claim when the gap is not clear of zero, is negative, or rests on too few events", () => {
+    for (const unclear of [top, { ...top, gap: -0.15, gap_std_error: 0.02 }, { ...top, gap_std_error: 0.02, over_clusters: 29 }]) {
+      const block = stats([small, unclear]);
+      expect(headlineCutoff(sizeStatRows(block))).toBeNull();
+      expect(retailInstitutionBars(block)).toBeNull();
+      expect(institutionsBeatRetail(block)).toBe(false);
+      expect(statsTitle(sizeStatRows(block))).toBe(NEUTRAL);
+    }
+    expect(institutionsBeatRetail(stats([small, mid, top]))).toBe(true);
+    expect(institutionsBeatRetail(undefined)).toBe(false);
+  });
+
+  it("stays neutral when the sizes that came out ahead are not all the largest, or there is one size", () => {
     const split = sizeStatRows(stats([small, mid, { ...top, return: -0.01 }]));
     expect(headlineCutoff(split)).toBeNull();
-    expect(statsTitle(split)).toBe("How certain the return by trade size is");
-    expect(statsTitle(sizeStatRows(stats([small])))).toBe("How certain the return by trade size is");
+    expect(statsTitle(split)).toBe(NEUTRAL);
+    expect(statsTitle(sizeStatRows(stats([small])))).toBe(NEUTRAL);
   });
 });
 
@@ -86,6 +101,18 @@ describe("certaintyNote", () => {
     expect(certaintyNote(sizeStatRows(stats([row("small", 0, -0.18, 0.03), row("big", 1, 0.08, 0.01)])))).toMatch(/both the losses and the gains/);
     expect(certaintyNote(sizeStatRows(stats([row("a", 0, -0.18, 0.03), row("b", 1, 0.08, 0.01), row("c", 2, 0.08, 0.09)])))).toBeNull();
     expect(certaintyNote(sizeStatRows(stats([row("a", 0, -0.18, 0.03)])))).toBeNull();
+  });
+
+  it("says nothing when a size has too few events for an interval", () => {
+    const few = { ...row("big", 1, 0.08, 0.09), clusters: 20 };
+    expect(certaintyNote(sizeStatRows(stats([row("small", 0, -0.18, 0.03), few])))).toBeNull();
+  });
+});
+
+describe("formatPoints", () => {
+  it("shows a difference of returns in signed percentage points", () => {
+    expect(formatPoints(0.1215)).toBe("+12.2 pts");
+    expect(formatPoints(-0.005)).toBe("-0.5 pts");
   });
 });
 

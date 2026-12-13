@@ -64,8 +64,8 @@ export default function Home() {
               </div>
               {split.rows.length > 0 ? (
                 <figure className="@container space-y-6">
-                  <figcaption className="figure-text whitespace-nowrap" style={fitLine(chartTitle(split), "1.5rem", 0.56)}>
-                    {chartTitle(split)}
+                  <figcaption className="figure-text whitespace-nowrap" style={fitLine(chartTitle(split, groups !== null), "1.5rem", 0.56)}>
+                    {chartTitle(split, groups !== null)}
                   </figcaption>
                   <Bars tone="dark" rows={returnBars(groups ?? split.rows)} wide={groups !== null} />
                 </figure>
