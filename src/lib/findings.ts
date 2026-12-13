@@ -1,9 +1,9 @@
 // Pure helpers behind the report's findings. Figures are after fees on the lower fee estimate (taker_pnl_after_fees_high, and
 // daily cum_taker_pnl - cum_taker_fees_low), the same end as the landing headline. Each title states its finding from the
 // edition's data, so it stays true for later editions and for the test fixture. No JSX here, so these are unit tested.
-import type { Edition, Segment } from "@/lib/editions";
-import { formatDate, formatMoneyWhole, formatSignedShare } from "@/lib/format";
-import { chartTitle, sizeSplit } from "@/lib/size-split";
+import type { Edition, Segment } from "./editions";
+import { formatDate, formatMoneyWhole, formatSignedShare } from "./format";
+import { chartTitle, sizeSplit } from "./size-split";
 
 type Summary = Edition["summary"];
 type DailyRow = Edition["daily"][number];
