@@ -1,0 +1,58 @@
+# Contributing
+
+Thank you for helping improve the OddsFox website. This repository renders the reports at [oddsfox.io](https://oddsfox.io). The numbers come from dated edition files produced by the pipelines in [oddsfox](https://github.com/TrilemmaFoundation/oddsfox).
+
+## Where a change belongs
+
+- **How a page looks, reads or behaves**: here.
+- **A figure that looks wrong**: open an issue in [oddsfox](https://github.com/TrilemmaFoundation/oddsfox/issues/new/choose). The site only displays what an edition file holds, so a wrong number is fixed in the pipeline. If the page shows something different from the edition file, that is a bug here.
+- **A new field or statistic**: it needs a pipeline change first, then a change here to validate and display it. Open an issue in either repository to agree the approach.
+
+## Set up
+
+You need Node 24 (see `.nvmrc`).
+
+```sh
+npm ci
+npm run dev
+```
+
+`npm run dev` serves the published editions in `public/data/editions`. No environment variables, accounts or keys are needed.
+
+## Checks
+
+Run these before opening a pull request. CI runs the same ones.
+
+```sh
+npm run lint       # ESLint and the design contract check
+npm run typecheck
+npm test           # Vitest: edition loader, digests, formatting, findings
+npm run test:e2e   # Playwright: pages, fixture figures, accessibility, broken-digest build
+```
+
+The first e2e run needs a browser: `npx playwright install chromium`. The e2e suite builds the site three times against synthetic fixtures in `tests/fixtures`, so it takes about a minute and does not depend on the published data.
+
+## What a change needs
+
+- **Tests.** New logic in `src/lib` gets a Vitest test. A change a reader can see gets an e2e assertion, and pages must keep passing the axe accessibility checks.
+- **Wording that the data supports.** Titles and sentences are computed from the edition, and a claim appears only when its condition holds (for example, a comparison is stated only when its 95% interval is clear of zero). Do not hard-code a conclusion. Kalshi's public data has no account IDs, so say what the data shows and state the limit.
+- **Small screens.** Pages must not scroll sideways at 360px.
+- **Leave `src/design/` alone.** It is a vendored copy of the Trilemma Foundation design contract, checked by checksum. `npm run lint` fails if it is edited.
+- **Leave published editions alone.** Files under `public/data/editions` are verified against their SHA-256 digests at build time, and maintainers publish them from the pipeline. To try a data shape, edit or add a fixture under `tests/fixtures`.
+
+## Pull requests
+
+1. Fork the repository and branch from `main`.
+2. Keep the change focused: one topic per pull request.
+3. Describe what changed and why. For a visible change, add before and after screenshots at phone and desktop widths.
+4. Pull requests are squash-merged, so the title becomes the commit message. Write it as a plain sentence about what the change does.
+
+Every pull request gets a preview deployment and a maintainer review.
+
+## Conduct and security
+
+Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
+
+## License
+
+By contributing you agree that your contribution is licensed under the [MIT License](LICENSE).

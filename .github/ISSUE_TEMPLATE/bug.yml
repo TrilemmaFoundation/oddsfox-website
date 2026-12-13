@@ -1,0 +1,25 @@
+name: Bug report
+description: A page looks, reads or behaves wrong
+labels: [bug]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      placeholder: https://oddsfox.io/world-cup-2026
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, device and screen width
+      placeholder: Safari 19 on iPhone 17, 393px
+    validations:
+      required: true
