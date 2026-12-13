@@ -5,21 +5,24 @@
 /* Trilemma Foundation brand 1.3: the page body, charts and icon. The header and footer, and the fonts,
    come from design contract 3.0.0 (src/design/tokens.css), which is also brand 1.3. */
 @theme inline {
-  --color-ink: #101521;
-  --color-ink-raised: #1b223c;
-  --color-paper: #f6f5f0;
-  --color-blue: #3c57f6;
-  --color-gold: #e3b656;
-  --color-slate: #576075;
-  --color-mist: #aab2c6;
-  --color-line: #e8e6e0;
+  /* Colours alias the contract's raw tokens (src/design/tokens.css), so each name resolves to the contract value. */
+  --color-ink: var(--tf-ink);
+  --color-ink-raised: var(--tf-ink-raised);
+  --color-paper: var(--tf-paper);
+  --color-blue: var(--tf-blue);
+  --color-gold: var(--tf-gold);
+  --color-gold-hover: var(--tf-gold-hover);
+  --color-indigo: var(--tf-indigo);
+  --color-slate: var(--tf-slate);
+  --color-mist: var(--tf-mist);
+  --color-line: var(--tf-line-light);
   /* Brand status colours. Light-surface danger and success colour the report's bars and lines and the word "lost" in its title;
      the dark-surface pair colours the landing hero's bars, its result word and its line. */
-  --color-danger: #c8372d;
-  --color-success: #17754c;
+  --color-danger: var(--tf-danger);
+  --color-success: var(--tf-success);
+  --color-danger-dark: var(--tf-danger-on-dark);
+  --color-success-dark: var(--tf-success-on-dark);
   --container-reading: 42.5rem;
-  --color-danger-dark: #ff8f85;
-  --color-success-dark: #5fd3a0;
   --radius-button: var(--tf-radius-button);
   --radius-card: var(--tf-radius-card);
   /* Flat: no shadows anywhere (brand v1.3). */
