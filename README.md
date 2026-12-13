@@ -40,7 +40,9 @@ The header and footer follow the Trilemma Foundation design contract. `src/desig
 Deliberate departures from the brand guide, kept on purpose:
 
 - The word "lost" is coloured in the landing hero headline (danger on dark, `#FF8F85`) and in the report title (danger on light, `#C8372D`).
-- Charts colour each bar by sign with the brand's status colours (danger and success, dark and light pairs) instead of the chart series, so these pages have no gold highlight.
+- Charts colour each bar by sign with the brand's status colours (danger and success, dark and light pairs) instead of the chart series.
+- The fees segment of the loss bar is hatched as well as coloured, so fees are not shown by colour alone.
+- The report and methods have no primary action, so they carry no gold. The landing's "Read the report" button is the page's one gold action.
 - The Trilemma logo appears three times on the landing page: the header, the hero wordmark and the footer.
 
 ## Checks

@@ -25,6 +25,7 @@ const DANGER_DARK = "rgb(255, 143, 133)";
 const SUCCESS = "rgb(23, 117, 76)";
 const INK = "rgb(16, 21, 33)";
 const GOLD = "rgb(227, 182, 86)";
+const INDIGO = "rgb(21, 1, 166)";
 
 // Literal expectations, computed from the fixture by a script (not by the formatters).
 const stats = {
@@ -88,7 +89,7 @@ test("at 360px the landing hero does not scroll sideways", async ({ page }) => {
   await noSidewaysScroll(page);
 });
 
-test("landing hero bars are coloured by sign, and no gold appears on any page", async ({ page }) => {
+test("landing hero bars are coloured by sign, and only the landing's primary action is gold", async ({ page }) => {
   await page.goto("/");
   const bars = await page.locator("figure li").evaluateAll((items) =>
     items.map((li) => ({
@@ -97,7 +98,10 @@ test("landing hero bars are coloured by sign, and no gold appears on any page", 
   );
   expect(bars).toHaveLength(5);
   for (const { bar } of bars) expect(bar).toBe(DANGER_DARK);
-  for (const path of PAGES) {
+  // The landing's one primary action is its gold fill. The report and methods have no primary action, so no gold.
+  expect(await countPainted(page, GOLD), "/").toBe(1);
+  await expect(page.getByRole("link", { name: "Read the report", exact: true })).toHaveCSS("background-color", GOLD);
+  for (const path of PAGES.slice(1)) {
     await page.goto(path);
     expect(await countPainted(page, GOLD), path).toBe(0);
   }
@@ -116,7 +120,7 @@ test("landing hero shows only the Foundation wordmark as its logo, with no stake
   await expect(page.getByRole("main").getByRole("link", { name: "Methods", exact: true })).toHaveCount(0);
 });
 
-test("pages load the contract's Inter and Poppins faces, never Roboto, and the hero outline uses the secondary border", async ({ page }) => {
+test("pages load the contract's Inter and Poppins faces, never Roboto, and the hero's primary button is gold with indigo text", async ({ page }) => {
   const fonts: string[] = [];
   page.on("request", (request) => {
     if (request.resourceType() === "font") fonts.push(new URL(request.url()).pathname);
@@ -129,12 +133,8 @@ test("pages load the contract's Inter and Poppins faces, never Roboto, and the h
   expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/^Inter\b/);
   expect(await page.locator("h1").first().evaluate((h1) => getComputedStyle(h1).fontFamily)).toMatch(/^Poppins\b/);
   const cta = page.getByRole("link", { name: "Read the report" });
-  const [border, secondary] = await cta.evaluate((link) => [
-    getComputedStyle(link).borderTopColor,
-    getComputedStyle(link).getPropertyValue("--tf-action-secondary-border").trim(),
-  ]);
-  expect(secondary).not.toBe("");
-  expect(border).toBe("rgb(246, 245, 240)");
+  await expect(cta).toHaveCSS("background-color", GOLD);
+  await expect(cta).toHaveCSS("color", INDIGO);
 });
 
 for (const path of PAGES) {

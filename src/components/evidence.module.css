@@ -53,9 +53,9 @@
   vertical-align: middle;
 }
 
+/* Headers are slate Labels: Poppins 600 12px in caps, with the label's tracking. */
 .scroller thead th {
-  @apply text-slate;
-  font-size: 0.875rem;
+  @apply label text-slate;
   min-width: 6rem;
   vertical-align: bottom;
   text-wrap: balance;
@@ -76,9 +76,12 @@
   font-weight: 600;
 }
 
-.selected th:first-child {
+/* The selected row's 3px rule is a border, not a shadow. The padding gives back its width, so the label stays put.
+   The extra class wins over the phone rule that sets every border to the hairline colour. */
+.scroller .selected th:first-child {
   background: color-mix(in srgb, var(--color-blue) 5%, var(--color-paper));
-  box-shadow: inset 3px 0 var(--color-blue);
+  border-left: 3px solid var(--color-blue);
+  padding-left: calc(0.5rem - 3px);
 }
 
 .notes {
