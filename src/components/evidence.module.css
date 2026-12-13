@@ -53,9 +53,9 @@
   vertical-align: middle;
 }
 
+/* Headers are slate Labels: Poppins 600 12px in caps, with the label's tracking. */
 .scroller thead th {
-  @apply text-slate;
-  font-size: 0.875rem;
+  @apply label text-slate;
   min-width: 6rem;
   vertical-align: bottom;
   text-wrap: balance;
