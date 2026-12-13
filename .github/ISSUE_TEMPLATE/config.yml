@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A figure looks wrong
+    url: https://github.com/TrilemmaFoundation/oddsfox/issues/new/choose
+    about: Numbers come from the pipeline repository. Question a figure there.
+  - name: Report a security problem
+    url: https://github.com/TrilemmaFoundation/oddsfox-website/security/advisories/new
+    about: Report vulnerabilities privately, not in a public issue.

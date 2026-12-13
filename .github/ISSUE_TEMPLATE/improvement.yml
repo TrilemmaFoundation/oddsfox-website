@@ -1,0 +1,21 @@
+name: Improvement
+description: Propose a change to a page, chart, wording or accessibility
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is hard to read, find or use today
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Data it needs
+      description: Is everything it shows already in the edition file? If not, it needs a pipeline change first.

@@ -21,7 +21,7 @@ npm ci
 npm run dev
 ```
 
-Build against the synthetic test edition instead of the (empty) production catalog:
+Build against the synthetic test edition instead of the published ones:
 
 ```sh
 ODDSFOX_EDITIONS_DIR="$PWD/tests/fixtures/editions" npm run build
@@ -41,6 +41,10 @@ npm run typecheck
 npm test         # Vitest: edition loader, digests, formatting
 npm run test:e2e # Playwright: pages, fixture headline numbers, size statistics, accessibility, broken-digest build
 ```
+
+## Contributing
+
+Issues and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md). A figure that looks wrong belongs in the [pipeline repository](https://github.com/TrilemmaFoundation/oddsfox/issues/new/choose).
 
 ## License
 
