@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Segment } from "../src/lib/editions";
-import { sizeSplit } from "../src/lib/size-split";
+import { chartTitle, sizeSplit } from "../src/lib/size-split";
 
 // Only the fields sizeSplit reads; the rest of a Segment does not affect it.
 function segment(bucket: string, sort: number, trades: number, taker_cost: number, net: number): Segment {
@@ -25,7 +25,17 @@ describe("sizeSplit", () => {
     expect(sizeSplit([segment("a", 0, 90, 200, 5), segment("b", 1, 10, 100, 1)]).winner).toBeNull();
   });
 
-  it("gives a zero rate when nothing was paid", () => {
-    expect(sizeSplit([segment("a", 0, 10, 0, 0)]).rows[0].rate).toBe(0);
+  it("gives no return when nothing was paid, so the row has no bar", () => {
+    expect(sizeSplit([segment("a", 0, 10, 0, 0)]).rows[0].rate).toBeNull();
+  });
+
+  it("has no rows when there are no segments", () => {
+    expect(sizeSplit([])).toEqual({ rows: [], winner: null });
+  });
+});
+
+describe("chartTitle", () => {
+  it("gives the neutral title for no rows, rather than claiming every size lost", () => {
+    expect(chartTitle(sizeSplit([]))).toBe("Return after fees by trade size");
   });
 });

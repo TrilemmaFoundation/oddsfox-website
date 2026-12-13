@@ -17,10 +17,10 @@ const stats = {
   "stat-staked": "$363.7M",
   "stat-losing-share": "53.1%",
 };
-// Finding titles, from the fixture's raw numbers: after-fee loss 20,557,707 split into 8,356,607 and 12,201,100; the worst
-// price bucket is 1-5 cents at -103.3%; the worst day is 21 June 2026; the largest match loss is Canada v Germany.
+// Finding titles, from the fixture's raw numbers: after-fee loss 20,557,707 split into 8,356,607 (8.4M) and 12,201,100 (12.2M);
+// the worst price bucket is 1-5 cents at -103.3%; the worst day is 21 June 2026; the largest match loss is Canada v Germany.
 const findingTitles = [
-  "$8M went to the other side of the trade, $12M to Kalshi in fees",
+  "$8.4M went to the other side of the trade, $12.2M to Kalshi in fees",
   "Every trade size lost money after fees",
   "Longshots lost most: contracts at 1 to 5 cents returned -103.3%",
   "The worst day was 21 June 2026",
@@ -62,6 +62,7 @@ test("report header shows the three figures after fees and links to the methods"
     await expect(page.getByTestId(id)).toHaveText(text);
   }
   await expect(page.getByRole("link", { name: "How these numbers are computed" })).toHaveAttribute("href", "/world-cup-2026/methods");
+  await expect(page.getByText("Trades that lost, before fees")).toBeVisible();
 });
 
 test("each finding states its result, computed from the fixture", async ({ page }) => {
@@ -156,6 +157,7 @@ test("methods page defines the terms, states the fee basis and coverage, and kee
   await page.goto("/world-cup-2026/methods");
   await expect(page.getByRole("heading", { level: 2, name: "Terms" })).toBeVisible();
   await expect(page.getByText("The aggressor, who buys at the posted price.")).toBeVisible();
+  await expect(page.getByText("Result after fees divided by staked.")).toBeVisible();
   // Low and high taker fee estimates both round to $12.2M.
   await expect(page.getByText("about $12.2M")).toBeVisible();
   await expect(page.getByText("756,973,481 of 757,427,938 reported")).toBeVisible();

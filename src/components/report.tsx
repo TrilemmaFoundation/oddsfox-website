@@ -1,15 +1,20 @@
 import type { Edition, Segment } from "@/lib/editions";
 import { formatCount, formatDollars, formatMoney, formatMoneyWhole, formatShare } from "@/lib/format";
-import { byAfterFeeLoss } from "@/lib/findings";
+import { afterFeesResult, byAfterFeeLoss } from "@/lib/findings";
 
 const SCHEMA_URL = "https://github.com/TrilemmaFoundation/oddsfox/blob/main/kalshi-sports/docs/loss-edition-v1.md";
 
 // Three figures for the report's header band, on the lower fee estimate like the rest of the report.
 export function Stats({ summary }: { summary: Edition["summary"] }) {
+  const result = afterFeesResult(summary);
   const items = [
-    { term: "Lost after fees", value: formatMoneyWhole(-summary.taker_pnl_after_fees_high), testId: "stat-lost" },
+    {
+      term: result.lost ? "Lost after fees" : "Gained after fees",
+      value: formatMoneyWhole(result.amount),
+      testId: "stat-lost",
+    },
     { term: "Staked", value: formatMoney(summary.taker_cost), testId: "stat-staked" },
-    { term: "Share of trades that lost", value: formatShare(summary.losing_trade_share), testId: "stat-losing-share" },
+    { term: "Trades that lost, before fees", value: formatShare(summary.losing_trade_share), testId: "stat-losing-share" },
   ];
   return (
     <dl className="grid gap-4 sm:grid-cols-3">

@@ -38,6 +38,7 @@ export default function Methods() {
               { term: "Maker", value: "The resting order that the taker trades against." },
               { term: "Staked", value: "What takers paid for their contracts (taker cost)." },
               { term: "Result after fees", value: "Taker P&L minus the estimated taker fees. Negative means takers lost." },
+              { term: "Return after fees", value: "Result after fees divided by staked." },
             ]}
           />
         </section>

@@ -3,6 +3,7 @@ import { currentEdition, WORLD_CUP_2026 } from "@/lib/editions";
 import { Bars } from "@/components/charts";
 import { formatCompactCount, formatMoney, formatMoneyWhole, formatSignedShare } from "@/lib/format";
 import { chartTitle, sizeSplit } from "@/lib/size-split";
+import { afterFeesResult } from "@/lib/findings";
 
 // Keeps a Figure-style line on one line: its size shrinks with the column (a container), up to the usual 1.5rem.
 // 0.56em is a safe average character width for Poppins 700; the measured average for these lines is about 0.53em.
@@ -10,11 +11,12 @@ function oneLine(text: string) {
   return { fontSize: `min(1.5rem, ${(100 / (text.length * 0.56)).toFixed(2)}cqi)` };
 }
 
-const SUBHEAD = "lost on Kalshi's 2026 World Cup markets";
 
 export default function Home() {
   const edition = currentEdition(WORLD_CUP_2026);
   const split = edition ? sizeSplit(edition.segments.size_bucket) : null;
+  const result = edition ? afterFeesResult(edition.summary) : null;
+  const subhead = `${result?.lost === false ? "gained" : "lost"} on Kalshi's 2026 World Cup markets`;
   return (
     // The bottom margin separates the dark hero from the closing note that the layout adds after every page.
     <section className="mb-12 bg-ink text-paper">
@@ -38,10 +40,10 @@ export default function Home() {
             <div className="@container space-y-6">
               <h1>
                 <span data-testid="hero-loss" className="title block text-[4.5rem] sm:text-[7rem]">
-                  {formatMoneyWhole(-edition.summary.taker_pnl_after_fees_high)}
+                  {formatMoneyWhole(result?.amount ?? 0)}
                 </span>{" "}
-                <span className="figure-text mt-2 block whitespace-nowrap" style={oneLine(SUBHEAD)}>
-                  {SUBHEAD}
+                <span className="figure-text mt-2 block whitespace-nowrap" style={oneLine(subhead)}>
+                  {subhead}
                 </span>
               </h1>
               <p data-testid="hero-scale" className="text-mist">
@@ -61,7 +63,9 @@ export default function Home() {
               <Bars
                 tone="dark"
                 highlight={split.winner?.bucket}
-                rows={split.rows.map((row) => ({ key: row.bucket, label: row.label, value: row.rate, text: formatSignedShare(row.rate) }))}
+                rows={split.rows.flatMap((row) =>
+                  row.rate === null ? [] : [{ key: row.bucket, label: row.label, value: row.rate, text: formatSignedShare(row.rate) }],
+                )}
               />
               <p className="text-mist">
                 Return after fees · Single trades, not people ·{" "}

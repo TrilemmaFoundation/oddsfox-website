@@ -34,10 +34,11 @@ export function DataTable({ name, head, rows }: { name: string; head: string[]; 
   );
 }
 
-export type DayPoint = { date: string; cum: number };
+type DayPoint = { date: string; start: string; cum: number };
 
-// Cumulative line on a dashed $0 line. X is placed by UTC date, and the first and last dates are printed under it. The worst
-// day, if given, is a gold dot. The labels are HTML so they keep their font size on phones.
+// Cumulative line on a dashed $0 line. X is placed by UTC date. The first label is the start of the first period (so a merged
+// period reads from its first day), and the last label is the last date. The worst day, if it is on the chart, is a gold dot.
+// The labels are HTML so they keep their font size on phones.
 export function DailyLine({ points, worst }: { points: DayPoint[]; worst: string | null }) {
   const W = 640;
   const H = 220;
@@ -64,7 +65,7 @@ export function DailyLine({ points, worst }: { points: DayPoint[]; worst: string
         {dot ? <circle cx={x(dot.date)} cy={y(dot.cum)} r={5} className="fill-gold" /> : null}
       </svg>
       <p className="flex justify-between tabular-nums text-slate">
-        <span>{formatDate(points[0].date)}</span>
+        <span>{formatDate(points[0].start)}</span>
         <span>{formatDate(points[points.length - 1].date)}</span>
       </p>
     </div>
@@ -100,7 +101,7 @@ export function Bars({ rows, tone, highlight }: { rows: BarRow[]; tone: "dark" |
       {rows.map((row) => {
         const width = `${(Math.abs(row.value) / range) * 100}%`;
         const positive = row.value > 0;
-        const color = row.key === highlight ? "bg-gold" : dark ? "bg-mist" : "bg-slate/40";
+        const color = row.key === highlight ? "bg-gold" : dark ? "bg-mist" : "bg-slate/70";
         return (
           <li key={row.key} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[9.5rem_1fr_minmax(4rem,auto)]">
             <span data-chart-text>{row.label}</span>
@@ -121,7 +122,7 @@ export function Bars({ rows, tone, highlight }: { rows: BarRow[]; tone: "dark" |
   );
 }
 
-export type SplitPart = { key: string; label: string; value: number; text: string };
+type SplitPart = { key: string; label: string; value: number; text: string };
 
 // One bar cut into parts by value, with the part named by `highlight` in gold. The bar is decorative; the labels and figures
 // under it carry the data.
@@ -133,7 +134,7 @@ export function SplitBar({ parts, highlight }: { parts: SplitPart[]; highlight?:
         {parts.map((part) => (
           <span
             key={part.key}
-            className={part.key === highlight ? "bg-gold" : "bg-slate/40"}
+            className={part.key === highlight ? "bg-gold" : "bg-slate/70"}
             style={{ width: `${(part.value / total) * 100}%` }}
           />
         ))}

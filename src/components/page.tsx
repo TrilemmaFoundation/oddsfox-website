@@ -17,7 +17,8 @@ export function PageHeader({ eyebrow, title, children }: { eyebrow: string; titl
   );
 }
 
-// One finding: a blue topic, a title that states the result, then the chart with its caption and data table.
+// One finding: a blue topic, a title that states the result, then the chart with its caption and data table. A finding with
+// no chart (nothing to chart) shows its title and an optional caption only.
 export function Finding({
   id,
   topic,
@@ -30,8 +31,8 @@ export function Finding({
   topic: string;
   title: string;
   caption: string;
-  table: ChartTable;
-  children: ReactNode;
+  table?: ChartTable;
+  children?: ReactNode;
 }) {
   return (
     <section aria-labelledby={id} className="max-w-reading space-y-4">
@@ -39,9 +40,13 @@ export function Finding({
       <h2 id={id} className="figure-text">
         {title}
       </h2>
-      <ChartFigure caption={caption} table={table}>
-        {children}
-      </ChartFigure>
+      {table && children ? (
+        <ChartFigure caption={caption} table={table}>
+          {children}
+        </ChartFigure>
+      ) : caption ? (
+        <p className="text-slate">{caption}</p>
+      ) : null}
     </section>
   );
 }
