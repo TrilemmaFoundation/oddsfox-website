@@ -202,12 +202,29 @@ test("report charts span the header's content width at 1280px and 1920px", async
   }
 });
 
-test("methods prose is no wider than the reading width at 1920px", async ({ page }) => {
-  await page.setViewportSize({ width: 1920, height: 800 });
+test("methods sections fill the header's content width as two columns at 1280px and 1920px", async ({ page }) => {
+  for (const width of [1280, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/world-cup-2026/methods");
+    const heading = await page.getByRole("heading", { level: 1 }).boundingBox();
+    const header = await page.locator(".foundation-header-inner").boundingBox();
+    const terms = await page.locator("section[aria-labelledby=terms]").boundingBox();
+    const fees = await page.locator("section[aria-labelledby=fees]").boundingBox();
+    expect(heading && header && terms && fees, `${width}px`).toBeTruthy();
+    expect(Math.abs((terms?.x ?? 0) - (heading?.x ?? 0)), `left at ${width}px`).toBeLessThanOrEqual(1);
+    expect(Math.abs((fees?.x ?? 0) + (fees?.width ?? 0) - ((header?.x ?? 0) + (header?.width ?? 0))), `right at ${width}px`).toBeLessThanOrEqual(1);
+    // Side by side: the two sections start on the same line.
+    expect(Math.abs((terms?.y ?? 0) - (fees?.y ?? 0)), `row at ${width}px`).toBeLessThanOrEqual(1);
+  }
+});
+
+test("methods sections stack in one column at 375px", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/world-cup-2026/methods");
-  const paragraph = await page.getByText("Each trade is valued at settlement from the taker's side").boundingBox();
-  // The reading width is 42.5rem, which is 680px at the default 16px root size.
-  expect(paragraph?.width ?? 0).toBeLessThanOrEqual(681);
+  const terms = await page.locator("section[aria-labelledby=terms]").boundingBox();
+  const fees = await page.locator("section[aria-labelledby=fees]").boundingBox();
+  expect((fees?.y ?? 0) > (terms?.y ?? 0) + (terms?.height ?? 0) - 1).toBe(true);
+  expect(Math.abs((fees?.x ?? 0) - (terms?.x ?? 0))).toBeLessThanOrEqual(1);
 });
 
 test("report has exactly three charts, and each bar is coloured by its sign", async ({ page }) => {
