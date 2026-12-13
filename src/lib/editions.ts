@@ -126,7 +126,7 @@ const CatalogSchema = z.strictObject({
 
 export type Edition = z.infer<typeof EditionSchema>;
 export type Segment = z.infer<typeof Segment>;
-export type Catalog = z.infer<typeof CatalogSchema>;
+type Catalog = z.infer<typeof CatalogSchema>;
 
 function defaultDir(): string {
   return process.env.ODDSFOX_EDITIONS_DIR ?? join(process.cwd(), "public/data/editions");
