@@ -19,7 +19,7 @@ function Wordmark() {
     <a href="https://www.trilemma.foundation/" className="mb-8 block w-fit focus-visible:outline-gold">
       {/* Fixed-size static asset, as in the footer. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/foundation/wordmark.webp" alt="Trilemma Foundation" width={1500} height={303} className="block h-7 w-auto sm:h-9" />
+      <img src="/foundation/logos/trilemma-foundation-logo-white.png" alt="Trilemma Foundation" width={1500} height={303} className="block h-7 w-auto sm:h-9" />
     </a>
   );
 }

@@ -108,7 +108,7 @@ test("landing hero shows only the Foundation wordmark as its logo, with no stake
   const hero = page.locator("main section").first();
   const wordmark = hero.getByRole("link", { name: "Trilemma Foundation" });
   await expect(wordmark).toHaveAttribute("href", "https://www.trilemma.foundation/");
-  await expect(wordmark.locator("img")).toHaveAttribute("src", "/foundation/wordmark.webp");
+  await expect(wordmark.locator("img")).toHaveAttribute("src", "/foundation/logos/trilemma-foundation-logo-white.png");
   await expect(page.locator("main img")).toHaveCount(1);
   await expect(page.getByText("staked ·")).toHaveCount(0);
   await expect(page.getByText("Single trades, not people")).toHaveCount(0);
