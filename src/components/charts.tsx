@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Edition, Segment } from "@/lib/editions";
-import { formatCount, formatDollars, formatMoney, formatShare } from "@/lib/format";
+import { formatCount, formatDollars, formatMoney, formatShare, formatSignedShare } from "@/lib/format";
+import type { SizeRow } from "@/lib/size-split";
 
 // Table for a chart. The summary names the chart so each toggle is distinct for screen reader users.
 export function DataTable({ name, head, rows }: { name: string; head: string[]; rows: ReactNode[][] }) {
@@ -151,5 +152,37 @@ export function DailyLine({ name, caption, rows }: { name: string; caption: stri
         ])}
       />
     </figure>
+  );
+}
+
+// Bars for the dark landing hero: result after fees as a share of what takers paid, by trade size. Sizes that came out
+// ahead are gold and the rest are mist. The bars are decorative; each row's label and figure carry the data.
+export function SizeBars({ rows }: { rows: SizeRow[] }) {
+  const down = Math.max(0, ...rows.map((r) => -r.rate));
+  const up = Math.max(0, ...rows.map((r) => r.rate));
+  const range = down + up || 1;
+  const zero = (down / range) * 100;
+  return (
+    <ul className="space-y-3">
+      {rows.map((row) => {
+        const width = `${(Math.abs(row.rate) / range) * 100}%`;
+        const ahead = row.rate > 0;
+        return (
+          <li key={row.bucket} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[9.5rem_1fr_4rem]">
+            <span data-chart-text>{row.label}</span>
+            <span className="text-right tabular-nums sm:order-last" data-chart-text>
+              {formatSignedShare(row.rate)}
+            </span>
+            <div className="relative col-span-2 h-6 sm:col-span-1" aria-hidden="true">
+              <span className="absolute inset-y-0 w-px bg-mist" style={{ left: `${zero}%` }} />
+              <span
+                className={`absolute inset-y-0 ${ahead ? "bg-gold" : "bg-mist"}`}
+                style={ahead ? { left: `${zero}%`, width } : { right: `${100 - zero}%`, width }}
+              />
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

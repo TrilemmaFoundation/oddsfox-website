@@ -18,11 +18,24 @@ const headline = {
   fees: "about $12.2M",
 };
 
-test("home card shows the fixture headline numbers", async ({ page }) => {
+test("home hero leads with the after-fee loss and the return by trade size", async ({ page }) => {
   await page.goto("/");
-  for (const [id, text] of Object.entries(headline)) {
-    await expect(page.getByTestId(id)).toHaveText(text);
-  }
+  // Literal expectations, computed from the fixture by hand.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("$21M lost on Kalshi's 2026 World Cup markets");
+  await expect(page.getByTestId("hero-scale")).toHaveText("$363.7M staked · 189K trades");
+  const figure = page.locator("figure");
+  // No size came out ahead in the fixture.
+  await expect(figure.locator("figcaption")).toHaveText("Every trade size lost money after fees");
+  // Result after fees divided by taker cost.
+  await expect(figure.locator("li")).toHaveText(["Under $10-45.2%", "$10-$100-20.6%", "$100-$1k-11.9%", "$1k-$10k-6%", "$10k and up-2.7%"]);
+  await expect(figure.getByRole("link", { name: "Methods" })).toHaveAttribute("href", "/world-cup-2026/methods");
+});
+
+test("at 360px the home hero does not scroll sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
 });
 
 test("report shows the fixture headline numbers and the revised heading", async ({ page }) => {
@@ -135,9 +148,9 @@ test("the skip link is the first tab stop", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
 });
 
-test("the home card links with its title alone", async ({ page }) => {
+test("the home hero links to the report", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "2026 FIFA World Cup", exact: true })).toHaveAttribute("href", "/world-cup-2026");
+  await expect(page.getByRole("link", { name: "Read the report", exact: true })).toHaveAttribute("href", "/world-cup-2026");
 });
 
 test("the CSP header is set and no page triggers a CSP violation", async ({ page }) => {
