@@ -37,6 +37,12 @@ The report leads with the result after estimated fees, then shows the loss break
 
 The header and footer follow the Trilemma Foundation design contract. `src/design/` is a vendored copy of contract 3.0.0 from `TrilemmaFoundation/website_v2`, with its checksums. Do not edit it. To update it, run `node scripts/sync-design.mjs --to ../oddsfox-website` from a `website_v2` checkout, then `npm run check:design`. `npm run lint` runs the same check.
 
+Deliberate departures from the brand guide, kept on purpose:
+
+- The word "lost" is coloured in the landing hero headline (danger on dark, `#FF8F85`) and in the report title (danger on light, `#C8372D`).
+- Charts colour each bar by sign with the brand's status colours (danger and success, dark and light pairs) instead of the chart series, so these pages have no gold highlight.
+- The Trilemma logo appears three times on the landing page: the header, the hero wordmark and the footer.
+
 ## Checks
 
 ```sh
