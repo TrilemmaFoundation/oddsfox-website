@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "check:design": "node scripts/check-design-contract.mjs"
+    "check:design": "node scripts/check-design-contract.mjs",
+    "check:brand": "node scripts/check-brand.mjs"
   },
   "dependencies": {
     "next": "16.5.1",

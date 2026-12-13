@@ -108,12 +108,33 @@ test("landing hero shows only the Foundation wordmark as its logo, with no stake
   const hero = page.locator("main section").first();
   const wordmark = hero.getByRole("link", { name: "Trilemma Foundation" });
   await expect(wordmark).toHaveAttribute("href", "https://www.trilemma.foundation/");
-  await expect(wordmark.locator("img")).toHaveAttribute("src", "/foundation/wordmark.webp");
+  await expect(wordmark.locator("img")).toHaveAttribute("src", "/foundation/logos/trilemma-foundation-logo-white.png");
   await expect(page.locator("main img")).toHaveCount(1);
   await expect(page.getByText("staked ·")).toHaveCount(0);
   await expect(page.getByText("Single trades, not people")).toHaveCount(0);
   await expect(page.getByText("by Trilemma Foundation")).toHaveCount(0);
   await expect(page.getByRole("main").getByRole("link", { name: "Methods", exact: true })).toHaveCount(0);
+});
+
+test("pages load the contract's Inter and Poppins faces, never Roboto, and the hero outline uses the secondary border", async ({ page }) => {
+  const fonts: string[] = [];
+  page.on("request", (request) => {
+    if (request.resourceType() === "font") fonts.push(new URL(request.url()).pathname);
+  });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  expect(fonts.length).toBeGreaterThan(0);
+  for (const font of fonts) expect(font).toMatch(/^\/foundation\/fonts\/(inter|poppins)-/);
+  expect(fonts.some((font) => /roboto/i.test(font))).toBe(false);
+  expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/^Inter\b/);
+  expect(await page.locator("h1").first().evaluate((h1) => getComputedStyle(h1).fontFamily)).toMatch(/^Poppins\b/);
+  const cta = page.getByRole("link", { name: "Read the report" });
+  const [border, secondary] = await cta.evaluate((link) => [
+    getComputedStyle(link).borderTopColor,
+    getComputedStyle(link).getPropertyValue("--tf-action-secondary-border").trim(),
+  ]);
+  expect(secondary).not.toBe("");
+  expect(border).toBe("rgb(246, 245, 240)");
 });
 
 for (const path of PAGES) {
