@@ -20,7 +20,20 @@
   --container-reading: 42.5rem;
   --color-danger-dark: #ff8f85;
   --color-success-dark: #5fd3a0;
-  --radius-button: 8px;
+  --radius-button: var(--tf-radius-button);
+  --radius-card: var(--tf-radius-card);
+  /* Flat: no shadows anywhere (brand v1.3). */
+  --shadow: none;
+  --shadow-2xs: none;
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-xl: none;
+  --shadow-2xl: none;
+  --inset-shadow-2xs: none;
+  --inset-shadow-xs: none;
+  --inset-shadow-sm: none;
   --font-sans: var(--tf-font-body);
 }
 

@@ -57,7 +57,7 @@ export default function Home() {
                 </h1>
                 <Link
                   href="/world-cup-2026"
-                  className="inline-flex min-h-11 items-center rounded-button border border-paper px-5 text-sm font-semibold text-paper no-underline hover:bg-ink-raised focus-visible:outline-gold"
+                  className="inline-flex min-h-11 items-center rounded-button border border-(--tf-action-secondary-border) px-5 text-sm font-semibold text-paper no-underline hover:bg-ink-raised focus-visible:outline-gold"
                 >
                   Read the report
                 </Link>
