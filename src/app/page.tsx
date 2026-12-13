@@ -1,18 +1,8 @@
 import Link from "next/link";
 import { currentEdition, WORLD_CUP_2026 } from "@/lib/editions";
-import { SizeBars } from "@/components/charts";
-import { formatCompactCount, formatMoney, formatMoneyWhole } from "@/lib/format";
-import { sizeSplit, type SizeSplit } from "@/lib/size-split";
-
-// The chart's title states its finding. Segment labels start with a capital ("Under $10"), so the first letter is lowered.
-function chartTitle(split: SizeSplit): string {
-  if (split.winner) {
-    const label = split.winner.label;
-    return `Only trades of ${label.charAt(0).toLowerCase()}${label.slice(1)} came out ahead`;
-  }
-  if (split.rows.every((row) => row.net < 0)) return "Every trade size lost money after fees";
-  return "Return after fees by trade size";
-}
+import { Bars } from "@/components/charts";
+import { formatCompactCount, formatMoney, formatMoneyWhole, formatSignedShare } from "@/lib/format";
+import { chartTitle, sizeSplit } from "@/lib/size-split";
 
 // Keeps a Figure-style line on one line: its size shrinks with the column (a container), up to the usual 1.5rem.
 // 0.56em is a safe average character width for Poppins 700; the measured average for these lines is about 0.53em.
@@ -68,7 +58,11 @@ export default function Home() {
               <figcaption className="figure-text whitespace-nowrap" style={oneLine(chartTitle(split))}>
                 {chartTitle(split)}
               </figcaption>
-              <SizeBars rows={split.rows} />
+              <Bars
+                tone="dark"
+                highlight={split.winner?.bucket}
+                rows={split.rows.map((row) => ({ key: row.bucket, label: row.label, value: row.rate, text: formatSignedShare(row.rate) }))}
+              />
               <p className="text-mist">
                 Return after fees · Single trades, not people ·{" "}
                 <Link href="/world-cup-2026/methods" className="text-periwinkle focus-visible:outline-gold">

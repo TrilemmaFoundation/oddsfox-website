@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { currentEdition, WORLD_CUP_2026 } from "@/lib/editions";
-import { formatDollars, formatMoney, formatMoneyRange } from "@/lib/format";
-import { DailyLine, DiffBars, SegmentBars } from "@/components/charts";
+import { formatCount, formatDate, formatDollars, formatMoney, formatMoneyRange } from "@/lib/format";
+import { ChartFigure, DailyLine, DiffBars, SegmentBars } from "@/components/charts";
+import { dailyFinding } from "@/lib/findings";
 import { EditionFiles, Headline, People, Pending, TopTable } from "@/components/report";
 
 export const metadata: Metadata = { title: "2026 FIFA World Cup report" };
@@ -15,7 +16,7 @@ function takerPhrase(value: number): string {
 export default function WorldCupReport() {
   const edition = currentEdition(WORLD_CUP_2026);
   if (!edition) return <Pending title="2026 FIFA World Cup" />;
-  const { summary, segments, daily, external_context: context } = edition;
+  const { summary, segments, external_context: context } = edition;
   const breakdowns = [
     { id: "market-class", title: "Market class", caption: "Taker P&L by market class, before fees.", rows: segments.market_class },
     { id: "stage", title: "Stage", caption: "Taker P&L by tournament stage, before fees.", rows: segments.stage },
@@ -23,6 +24,7 @@ export default function WorldCupReport() {
     { id: "price", title: "Entry price", caption: "Taker P&L by entry price (taker side, in cents), before fees.", rows: segments.price_bucket },
     { id: "size", title: "Trade size", caption: "Taker P&L by trade size (taker cost), before fees.", rows: segments.size_bucket },
   ];
+  const daily = dailyFinding(summary, edition.daily);
   const feeLow = summary.taker_fees_low + summary.maker_fees_low;
   const feeHigh = summary.taker_fees_high + summary.maker_fees_high;
   const flowRows = [
@@ -99,9 +101,27 @@ export default function WorldCupReport() {
 
         <section aria-labelledby="daily" className="space-y-4 rounded-card border border-line bg-white p-6">
           <h2 id="daily" className="label text-blue">
-            Cumulative taker P&amp;L by day
+            Cumulative result after fees by day
           </h2>
-          <DailyLine name="cumulative taker P&L by day" caption="Cumulative taker P&L by UTC trade date, before fees." rows={daily} />
+          <ChartFigure
+            caption={
+              daily.startsOn
+                ? `Cumulative result after fees by UTC trade date, from ${formatDate(daily.startsOn)}. Trades before then total under 1% of the amount staked.`
+                : "Cumulative result after fees by UTC trade date."
+            }
+            table={{
+              name: "cumulative result after fees by day",
+              head: ["Date (UTC)", "Trades", "Result after fees", "Cumulative after fees"],
+              rows: daily.days.map((r) => [
+                r.period_start === r.date ? r.date : `${r.period_start} to ${r.date}`,
+                formatCount(r.trades),
+                formatDollars(r.net),
+                formatDollars(r.cum),
+              ]),
+            }}
+          >
+            <DailyLine points={daily.active.map((r) => ({ date: r.date, cum: r.cum }))} worst={daily.worst?.date ?? null} />
+          </ChartFigure>
         </section>
 
         <section aria-labelledby="top" className="space-y-8 rounded-card border border-line bg-white p-6">

@@ -59,3 +59,10 @@ export function formatSignedShare(value: number): string {
 export function formatCount(value: number): string {
   return count.format(value);
 }
+
+const longDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+// A calendar date in UTC, e.g. 19 July 2026. Takes YYYY-MM-DD or an ISO timestamp; only the date part is used.
+export function formatDate(value: string): string {
+  return longDate.format(new Date(`${value.slice(0, 10)}T00:00:00Z`));
+}

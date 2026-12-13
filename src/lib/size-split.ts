@@ -22,3 +22,13 @@ export function sizeSplit(segments: Segment[]): SizeSplit {
   const ahead = rows.filter((r) => r.net > 0);
   return { rows, winner: ahead.length === 1 ? ahead[0] : null };
 }
+
+// The chart's title states its finding. Segment labels start with a capital ("Under $10"), so the first letter is lowered.
+export function chartTitle(split: SizeSplit): string {
+  if (split.winner) {
+    const label = split.winner.label;
+    return `Only trades of ${label.charAt(0).toLowerCase()}${label.slice(1)} came out ahead`;
+  }
+  if (split.rows.every((row) => row.net < 0)) return "Every trade size lost money after fees";
+  return "Return after fees by trade size";
+}
