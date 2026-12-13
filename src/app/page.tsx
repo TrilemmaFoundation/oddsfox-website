@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { currentEdition, WORLD_CUP_2026 } from "@/lib/editions";
-import { returnBars, Bars } from "@/components/charts";
+import { returnBars, Bars, GroupBars } from "@/components/charts";
 import { formatMoneyWhole } from "@/lib/format";
 import { chartTitle, sizeSplit } from "@/lib/size-split";
 import { afterFeesResult } from "@/lib/findings";
@@ -64,10 +64,17 @@ export default function Home() {
               </div>
               {split.rows.length > 0 ? (
                 <figure className="@container space-y-6">
-                  <figcaption className="figure-text whitespace-nowrap" style={fitLine(chartTitle(split), "1.5rem", 0.56)}>
-                    {chartTitle(split)}
+                  <figcaption className="figure-text whitespace-nowrap" style={fitLine(chartTitle(split, groups !== null), "1.5rem", 0.56)}>
+                    {chartTitle(split, groups !== null)}
                   </figcaption>
-                  <Bars tone="dark" rows={returnBars(groups ?? split.rows)} wide={groups !== null} />
+                  {groups ? (
+                    <>
+                      <GroupBars rows={groups} />
+                      <p className="text-sm text-mist">Return after fees, by trade size</p>
+                    </>
+                  ) : (
+                    <Bars tone="dark" rows={returnBars(split.rows)} />
+                  )}
                 </figure>
               ) : null}
             </div>

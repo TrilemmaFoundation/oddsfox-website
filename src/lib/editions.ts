@@ -194,6 +194,17 @@ function checkInvariants(edition: Edition, file: string) {
       fail(`daily periods overlap or are out of order at ${day.period_start}`);
     }
   });
+  // Size statistics: one row per size, the smallest has nothing below it, and each gap is the two returns it compares.
+  const stats = edition.size_stats?.rows ?? [];
+  if (new Set(stats.map((row) => row.sort)).size !== stats.length) fail("size_stats rows repeat a sort value");
+  const smallest = Math.min(...stats.map((row) => row.sort));
+  for (const row of stats) {
+    const compared = row.under_return !== null && row.gap !== null;
+    if (compared === (row.sort === smallest)) fail(`size_stats.${row.bucket} must have a gap unless it is the smallest size`);
+    if (compared && Math.abs(row.over_return - (row.under_return! + row.gap!)) > 2e-6) {
+      fail(`size_stats.${row.bucket} gap != over_return - under_return`);
+    }
+  }
   const last = edition.daily[edition.daily.length - 1];
   if (last && !near(last.cum_taker_pnl, edition.summary.taker_pnl)) fail("last daily cum_taker_pnl != summary.taker_pnl");
 }

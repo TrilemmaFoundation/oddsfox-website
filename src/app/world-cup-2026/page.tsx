@@ -36,7 +36,7 @@ export default function WorldCupReport() {
   }
   const { summary, segments } = edition;
   const money = moneySplitFinding(summary);
-  const sizes = sizeFinding(segments.size_bucket);
+  const sizes = sizeFinding(segments.size_bucket, edition.size_stats);
   const price = priceFinding(segments.price_bucket);
   const statRows = edition.size_stats ? sizeStatRows(edition.size_stats) : [];
   return (

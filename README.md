@@ -10,7 +10,7 @@ Pages: `/` (intro and latest report), `/world-cup-2026` (report), and `/world-cu
 - Each edition is `<competition id>/<edition id>.json` with an adjacent `<edition id>.sha256` holding the lowercase SHA-256 of the JSON bytes and a newline.
 - The data contract is the [loss edition schema](https://github.com/TrilemmaFoundation/oddsfox/blob/main/kalshi-sports/docs/loss-edition-v1.md).
 - The build verifies every edition listed in the catalog against its digest and schema, and fails on any mismatch.
-- Publish an edition by pull request: add the JSON and digest, then update the catalog. The catalog ships empty, so production shows "first edition pending" until an edition lands.
+- Publish an edition by pull request: add the JSON and digest, then update the catalog. A competition with no current edition shows "first edition pending".
 
 ## Develop
 
@@ -39,7 +39,7 @@ The page body, charts and icon follow the Trilemma Foundation brand (ink, paper,
 npm run lint
 npm run typecheck
 npm test         # Vitest: edition loader, digests, formatting
-npm run test:e2e # Playwright: pages, fixture headline numbers, accessibility, broken-digest build
+npm run test:e2e # Playwright: pages, fixture headline numbers, size statistics, accessibility, broken-digest build
 ```
 
 ## License
