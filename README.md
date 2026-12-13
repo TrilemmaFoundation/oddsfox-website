@@ -31,7 +31,7 @@ The fixture is synthetic and does not describe real Kalshi data.
 
 ## Design
 
-The look and the header and footer follow the Trilemma Foundation design contract. `src/design/` is a vendored copy of contract 2.0.6 from `TrilemmaFoundation/website_v2`, with its checksums. Do not edit it. To update it, run `node scripts/sync-design.mjs --to ../oddsfox-website` from a `website_v2` checkout, then `npm run check:design`. `npm run lint` runs the same check.
+The page body, charts and icon follow the Trilemma Foundation brand (ink, paper, blue labels, one gold highlight; Poppins and Inter). Its colours and text styles are defined in `src/app/globals.css`. The header and footer follow the Trilemma Foundation design contract. `src/design/` is a vendored copy of contract 2.0.6 from `TrilemmaFoundation/website_v2`, with its checksums. Do not edit it. To update it, run `node scripts/sync-design.mjs --to ../oddsfox-website` from a `website_v2` checkout, then `npm run check:design`. `npm run lint` runs the same check.
 
 ## Checks
 

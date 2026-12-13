@@ -5,14 +5,14 @@ import { formatCount, formatDollars, formatMoney, formatShare } from "@/lib/form
 // Table for a chart. The summary names the chart so each toggle is distinct for screen reader users.
 export function DataTable({ name, head, rows }: { name: string; head: string[]; rows: ReactNode[][] }) {
   return (
-    <details className="text-sm">
-      <summary className="min-h-11 cursor-pointer content-center font-medium text-azure underline underline-offset-4">Show data table: {name}</summary>
+    <details>
+      <summary className="min-h-11 cursor-pointer content-center text-blue underline underline-offset-[3px]">Show data table: {name}</summary>
       <div className="mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label={`Data table: ${name}`}>
         <table className="w-full border-collapse text-left tabular-nums">
           <thead>
             <tr>
-              {head.map((h) => (
-                <th key={h} scope="col" className="border-b border-periwinkle py-1 pr-4 font-semibold text-navy">
+              {head.map((h, j) => (
+                <th key={h} scope="col" className={`label border-b border-line py-2 text-slate ${j === 0 ? "pr-4" : "pl-4 text-right"}`}>
                   {h}
                 </th>
               ))}
@@ -22,7 +22,7 @@ export function DataTable({ name, head, rows }: { name: string; head: string[]; 
             {rows.map((cells, i) => (
               <tr key={i}>
                 {cells.map((cell, j) => (
-                  <td key={j} className="border-b border-periwinkle py-1 pr-4 align-top">
+                  <td key={j} className={`border-b border-line py-2 align-top ${j === 0 ? "pr-4" : "pl-4 text-right"}`}>
                     {cell}
                   </td>
                 ))}
@@ -37,7 +37,7 @@ export function DataTable({ name, head, rows }: { name: string; head: string[]; 
 
 export type DiffRow = { label: string; value: number; text: string };
 
-// Diverging bars around a visible zero line: negative values extend left in the loss accent, positive values right in azure.
+// Diverging bars around a visible zero line: negative values extend left in gold, positive values right in blue.
 export function DiffBars({
   name,
   caption,
@@ -56,7 +56,7 @@ export function DiffBars({
   const max = Math.max(...rows.map((r) => Math.abs(r.value)), 1);
   return (
     <figure className="space-y-3">
-      <figcaption className="text-sm text-navy">
+      <figcaption className="text-slate">
         {caption} <span>{legend}</span>
       </figcaption>
       <ul className="space-y-2">
@@ -64,15 +64,15 @@ export function DiffBars({
           const width = `${(Math.abs(row.value) / max) * 50}%`;
           const negative = row.value < 0;
           return (
-            <li key={row.label} className="grid grid-cols-[8.5rem_1fr_auto] items-center gap-x-3 text-sm">
-              <span className="min-w-0 break-words" data-chart-text>
+            <li key={row.label} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[8.5rem_1fr_auto]">
+              <span className="col-span-2 min-w-0 break-words sm:col-span-1" data-chart-text>
                 {row.label}
               </span>
-              <div className="relative h-5 bg-periwinkle/20">
-                <span className="absolute inset-y-0 left-1/2 w-px bg-navy" aria-hidden="true" />
+              <div className="relative h-5">
+                <span className="absolute inset-y-0 left-1/2 w-px bg-slate" aria-hidden="true" />
                 <span
                   aria-hidden="true"
-                  className={`absolute inset-y-0 ${negative ? "bg-loss" : "bg-azure"}`}
+                  className={`absolute inset-y-0 ${negative ? "bg-gold" : "bg-blue"}`}
                   style={negative ? { right: "50%", width } : { left: "50%", width }}
                 />
               </div>
@@ -94,7 +94,7 @@ export function SegmentBars({ name, caption, rows }: { name: string; caption: st
     <DiffBars
       name={name}
       caption={caption}
-      legend="Red bars: takers lost. Blue bars: takers gained. The line at the center is $0."
+      legend="Gold bars: takers lost. Blue bars: takers gained. The line at the center is $0."
       rows={sorted.map((r) => ({ label: r.label, value: r.taker_pnl, text: formatMoney(r.taker_pnl) }))}
       head={["Segment", "Trades", "Taker cost", "Taker P&L", "Trades that lost (%)"]}
       tableRows={sorted.map((r) => [
@@ -128,16 +128,16 @@ export function DailyLine({ name, caption, rows }: { name: string; caption: stri
   const points = rows.map((r) => `${x(r.date).toFixed(1)},${y(r.cum_taker_pnl).toFixed(1)}`).join(" ");
   return (
     <figure className="space-y-3">
-      <figcaption className="text-sm text-navy">{caption}</figcaption>
+      <figcaption className="text-slate">{caption}</figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={caption} className="h-auto w-full">
-        <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} className="stroke-azure" strokeDasharray="4 4" />
-        <polyline points={points} fill="none" strokeWidth={2.5} strokeLinejoin="round" className="stroke-navy" />
+        <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} className="stroke-slate" strokeDasharray="4 4" />
+        <polyline points={points} fill="none" strokeWidth={2.5} strokeLinejoin="round" className="stroke-blue" />
       </svg>
-      <p className="flex justify-between text-sm tabular-nums text-navy">
+      <p className="flex justify-between tabular-nums text-slate">
         <span>{rows[0].date}</span>
         <span>{rows[rows.length - 1].date}</span>
       </p>
-      <p className="text-sm text-navy">
+      <p className="text-slate">
         Cumulative taker P&amp;L runs from {formatMoney(lo)} to {formatMoney(hi)}. The dashed line is $0.
       </p>
       <DataTable

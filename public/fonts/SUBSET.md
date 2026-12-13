@@ -1,4 +1,15 @@
-# Roboto latin subset
+# Fonts
+
+## Inter and Poppins
+
+The page body uses the Trilemma Foundation brand fonts: Inter 400 and 600, Poppins 600 and 700. The four
+`*-latin-*-normal.woff2` files are the Fontsource latin subsets, unchanged. Both are SIL OFL 1.1; the licences
+are in `OFL-Inter.txt` and `OFL-Poppins.txt`.
+
+## Roboto latin subset
+
+Roboto is used by the Foundation header and footer only.
+
 
 `Roboto-latin-wght.woff2` is a dev-time subset of Roboto 3.015 (variable TTF from
 github.com/googlefonts/roboto-classic). The licence is SIL OFL 1.1, kept in `OFL.txt`. The subset is not a runtime dependency.
