@@ -35,31 +35,39 @@ describe("moneySplitFinding", () => {
       taker_pnl: -209_430_331.2,
       taker_fees_low: 130_531_756.29,
       taker_pnl_after_fees_high: -339_962_087.5,
-    } as Edition["summary"]);
+    } as Edition["summary"], "kalshi");
     // The stored figures round to the cent, so the parts agree with the total to within a cent.
     expect((parts?.otherSide ?? 0) + (parts?.fees ?? 0)).toBeCloseTo(339_962_087.5, 1);
     expect(title).toBe("$209.4M went to the other side of the trade, $130.5M to Kalshi in fees");
   });
 
   it("gives no split when takers did not lose money after fees", () => {
-    const { parts, title } = moneySplitFinding({ taker_pnl: 100, taker_fees_low: 10, taker_pnl_after_fees_high: 90 } as Edition["summary"]);
+    const { parts, title } = moneySplitFinding({ taker_pnl: 100, taker_fees_low: 10, taker_pnl_after_fees_high: 90 } as Edition["summary"], "kalshi");
     expect(parts).toBeNull();
     expect(title).toBe("Takers did not lose money after fees");
   });
 
   it("gives no split when takers gained before fees and lost after them", () => {
-    const { parts, title } = moneySplitFinding({ taker_pnl: 5, taker_fees_low: 10, taker_pnl_after_fees_high: -5 } as Edition["summary"]);
+    const { parts, title } = moneySplitFinding({ taker_pnl: 5, taker_fees_low: 10, taker_pnl_after_fees_high: -5 } as Edition["summary"], "kalshi");
     expect(parts).toBeNull();
     expect(title).toBe("Takers gained before fees and lost after them");
   });
 
   it("explains a single source of loss without drawing an empty second segment", () => {
-    const feesOnly = moneySplitFinding({ taker_pnl: 0, taker_fees_low: 10, taker_pnl_after_fees_high: -10 } as Edition["summary"]);
+    const feesOnly = moneySplitFinding({ taker_pnl: 0, taker_fees_low: 10, taker_pnl_after_fees_high: -10 } as Edition["summary"], "kalshi");
     expect(feesOnly.parts).toBeNull();
     expect(feesOnly.title).toContain("broke even before fees");
-    const noFees = moneySplitFinding({ taker_pnl: -10, taker_fees_low: 0, taker_pnl_after_fees_high: -10 } as Edition["summary"]);
+    const noFees = moneySplitFinding({ taker_pnl: -10, taker_fees_low: 0, taker_pnl_after_fees_high: -10 } as Edition["summary"], "kalshi");
     expect(noFees.parts).toBeNull();
     expect(noFees.title).toContain("Estimated fees were zero");
+  });
+
+  it("names the venue and calls Polymarket's computed fees fees, not estimates", () => {
+    const split = { taker_pnl: -8_400_000, taker_fees_low: 12_200_000, taker_pnl_after_fees_high: -20_600_000 } as Edition["summary"];
+    expect(moneySplitFinding(split, "polymarket").title).toBe("$8.4M went to the other side of the trade, $12.2M to Polymarket in fees");
+    const feesOnly = { taker_pnl: 0, taker_fees_low: 10, taker_pnl_after_fees_high: -10 } as Edition["summary"];
+    expect(moneySplitFinding(feesOnly, "polymarket").title).toBe("Takers broke even before fees. Fees account for the entire loss");
+    expect(moneySplitFinding(feesOnly, "kalshi").title).toBe("Takers broke even before fees. Estimated fees account for the entire loss");
   });
 });
 
@@ -176,7 +184,7 @@ describe("findings on the fixture edition", () => {
   it("reads the fixture's titles and labels", () => {
     expect(edition).not.toBeNull();
     if (!edition) return;
-    expect(moneySplitFinding(edition.summary).title).toBe("$8.4M went to the other side of the trade, $12.2M to Kalshi in fees");
+    expect(moneySplitFinding(edition.summary, "kalshi").title).toBe("$8.4M went to the other side of the trade, $12.2M to Kalshi in fees");
     expect(sizeFinding(edition.segments.size_bucket).title).toBe("Every trade size lost money after fees");
     expect(priceFinding(edition.segments.price_bucket).title).toBe("Longshots lost the most. Contracts at 1 to 5 cents returned -103.3%");
   });

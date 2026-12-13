@@ -5,6 +5,8 @@ import { z } from "zod";
 
 // Competition ID from the pipeline manifest (data_reference/world_cup_2026.json). The public route stays /world-cup-2026.
 export const WORLD_CUP_2026 = "fifa_world_cup_2026";
+// Polymarket's edition of the same tournament is a separate catalogue key, so Kalshi's ID and URL stay as they are.
+export const WORLD_CUP_2026_POLYMARKET = "fifa_world_cup_2026_polymarket";
 
 const COMPETITION_ID = /^[a-z0-9_]+$/;
 const EDITION_ID = /^[a-z0-9_]+-\d{4}-\d{2}-\d{2}$/;
@@ -66,8 +68,30 @@ const SizeStats = z.strictObject({
   ),
 });
 
+const KalshiFees = z.strictObject({
+  taker_rate: z.number(),
+  maker_rate: z.number(),
+  maker_fee_series: count,
+  fee_series: count,
+  source_url: httpUrl,
+  source_title: z.string(),
+  fee_changes_source_url: httpUrl,
+});
+// Polymarket publishes a fee schedule per market, so fees are computed and have no low and high ends.
+const PolymarketFees = z.strictObject({
+  model: z.literal("polymarket"),
+  schedules: z.array(
+    z.strictObject({ fee_type: z.string(), rate: z.number().nonnegative(), exponent: z.number().nonnegative(), markets: count }),
+  ).min(1),
+  builder_fee_share: z.strictObject({ estimate: share, sample_trades: count }),
+  source_url: httpUrl,
+  source_title: z.string(),
+});
+
 const EditionSchema = z.strictObject({
   schema_version: z.literal(1),
+  // Absent means Kalshi: editions written before the second venue have no venue.
+  venue: z.enum(["kalshi", "polymarket"]).optional(),
   edition_id: z.string().regex(EDITION_ID),
   generated_at: z.iso.datetime(),
   competition: z.strictObject({ id: z.string().regex(COMPETITION_ID), name: z.string(), year: z.number().int() }),
@@ -81,15 +105,11 @@ const EditionSchema = z.strictObject({
     reported_contracts: z.number(),
     coverage_ratio: share,
   }),
-  fees: z.strictObject({
-    taker_rate: z.number(),
-    maker_rate: z.number(),
-    maker_fee_series: count,
-    fee_series: count,
-    source_url: httpUrl,
-    source_title: z.string(),
-    fee_changes_source_url: httpUrl,
-  }),
+  fees: z.union([KalshiFees, PolymarketFees]),
+  // Aggregate wallet counts. A wallet is not a person, and only taker trades held to settlement are counted.
+  traders: z
+    .strictObject({ taker_wallets: z.number().int().positive(), losing_taker_wallets: count, losing_share: share, basis: z.string() })
+    .optional(),
   summary: Measures,
   segments: z.strictObject({
     market_class: Dimension,
@@ -150,6 +170,12 @@ const CatalogSchema = z.strictObject({
 });
 
 export type Edition = z.infer<typeof EditionSchema>;
+export type Venue = NonNullable<Edition["venue"]>;
+export type PolymarketFees = z.infer<typeof PolymarketFees>;
+
+export function editionVenue(edition: Edition): Venue {
+  return edition.venue ?? "kalshi";
+}
 export type Segment = z.infer<typeof Segment>;
 type Catalog = z.infer<typeof CatalogSchema>;
 
@@ -196,9 +222,27 @@ function checkInvariants(edition: Edition, file: string) {
     if (!near(m.taker_payout - m.taker_cost, m.taker_pnl)) fail(`${label} taker_payout - taker_cost != taker_pnl`);
     if (!near(m.maker_pnl, -m.taker_pnl)) fail(`${label} maker_pnl != -taker_pnl`);
   };
+  // A computed fee has one value, so a Polymarket range would mean the pipeline exported the wrong thing.
+  const polymarket = editionVenue(edition) === "polymarket";
+  if (polymarket !== "model" in edition.fees) fail("fees shape does not match the venue");
+  const checkFees = (label: string, m: Pick<Edition["summary"], "taker_fees_low" | "taker_fees_high">) => {
+    if (polymarket && m.taker_fees_low !== m.taker_fees_high) fail(`${label} taker_fees_low != taker_fees_high on Polymarket`);
+  };
   check("summary", edition.summary);
+  checkFees("summary", edition.summary);
   for (const [dimension, rows] of Object.entries(edition.segments)) {
-    for (const row of rows) check(`segments.${dimension}.${row.bucket}`, row);
+    for (const row of rows) {
+      check(`segments.${dimension}.${row.bucket}`, row);
+      checkFees(`segments.${dimension}.${row.bucket}`, row);
+    }
+  }
+  edition.daily.forEach((day) => checkFees(`daily.${day.date}`, day));
+  const traders = edition.traders;
+  if (traders) {
+    if (traders.losing_taker_wallets > traders.taker_wallets) fail("traders losing_taker_wallets exceeds taker_wallets");
+    if (Math.abs(traders.losing_share - traders.losing_taker_wallets / traders.taker_wallets) > 1e-6) {
+      fail("traders losing_share != losing_taker_wallets / taker_wallets");
+    }
   }
   // A row covers period_start through date. Periods must be ascending and must not overlap.
   edition.daily.forEach((day, i) => {

@@ -1,16 +1,16 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { editionDownload, type Edition } from "@/lib/editions";
+import { editionDownload, type Edition, type Venue } from "@/lib/editions";
 import { formatDate } from "@/lib/format";
+import { VENUES } from "@/lib/venues";
 import styles from "./page.module.css";
 
-export const REPORT = "/world-cup-2026";
-export const METHODS = REPORT + "/methods";
+type EditionLinksProps = { edition: Edition | null; venue: Venue; methods?: boolean };
 
-export function EditionLinks({ edition, methods = false }: { edition: Edition | null; methods?: boolean }) {
+export function EditionLinks({ edition, venue, methods = false }: EditionLinksProps) {
   return (
     <div className={styles.actions}>
-      <Link href={methods ? REPORT : METHODS}>{methods ? "Back to report" : "Methods"}</Link>
+      <Link href={methods ? VENUES[venue].report : VENUES[venue].methods}>{methods ? "Back to report" : "Methods"}</Link>
       {edition && (
         <a {...editionDownload(edition, "json")}>
           <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
@@ -26,11 +26,12 @@ export function EditionLinks({ edition, methods = false }: { edition: Edition | 
 type PageProps = {
   title: ReactNode;
   edition: Edition | null;
+  venue: Venue;
   methods?: boolean;
   children: ReactNode;
 };
 
-export function Page({ title, edition, methods = false, children }: PageProps) {
+export function Page({ title, edition, venue, methods = false, children }: PageProps) {
   return (
     <article className={`foundation-container ${styles.page}`}>
       <div className="mx-auto max-w-7xl">
@@ -43,7 +44,7 @@ export function Page({ title, edition, methods = false, children }: PageProps) {
                 <span>Trades from {formatDate(edition.data.first_trade_at)} to {formatDate(edition.data.last_trade_at)} (UTC)</span>
               </p>
             )}
-            <EditionLinks edition={edition} methods={methods} />
+            <EditionLinks edition={edition} venue={venue} methods={methods} />
           </div>
         </header>
         {children}

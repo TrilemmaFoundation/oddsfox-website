@@ -16,7 +16,7 @@ async function checkDownload(page: Page, link: Locator, extension: "json" | "sha
   expect(readFileSync(await download.path()).equals(readFileSync(join(fixtureDir, filename)))).toBe(true);
 }
 
-const PAGES = ["/", "/world-cup-2026", "/world-cup-2026/methods"];
+const PAGES = ["/", "/world-cup-2026", "/world-cup-2026/methods", "/world-cup-2026/polymarket", "/world-cup-2026/polymarket/methods"];
 const REPORT_TITLE = "Who lost money on Kalshi's 2026 World Cup markets";
 
 // Colours, from the brand's status tokens (light and dark surfaces) and the gold token.
@@ -206,8 +206,10 @@ test("report leads with the loss and retains the edition figures", async ({ page
 });
 
 for (const [path, ids] of [
-  ["/world-cup-2026", ["money", "size", "price"]],
+  ["/world-cup-2026", ["money", "size", "price", "venues"]],
   ["/world-cup-2026/methods", ["terms", "coverage", "fees", "limitations", "people", "data"]],
+  ["/world-cup-2026/polymarket", ["money", "wallets", "size", "price"]],
+  ["/world-cup-2026/polymarket/methods", ["terms", "coverage", "fees", "limitations", "people", "data"]],
 ] as const) {
   test(`${path} index links to visible sections in reading order without JavaScript`, async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
@@ -418,7 +420,7 @@ for (const path of PAGES) {
   });
 }
 
-for (const path of ["/world-cup-2026", "/world-cup-2026/methods"]) {
+for (const path of PAGES.slice(1)) {
   test(`${path} reflows at 320px with double-sized text`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto(path);

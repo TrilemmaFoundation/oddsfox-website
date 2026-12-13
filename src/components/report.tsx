@@ -1,21 +1,22 @@
 import type { CSSProperties } from "react";
 import { barColour } from "@/lib/bar-colour";
-import type { Edition } from "@/lib/editions";
+import type { Edition, Venue } from "@/lib/editions";
 import { afterFeesResult } from "@/lib/findings";
 import { compactTradeSize, formatMoney, formatMoneyWhole, formatShare, formatSignedShare } from "@/lib/format";
 import type { DrawnRow } from "@/lib/returns";
 import { lowerEdge } from "@/lib/size-split";
 import type { Cutoff } from "@/lib/size-stats";
+import { VENUES } from "@/lib/venues";
 import styles from "./report.module.css";
 
-export function Stats({ summary }: { summary: Edition["summary"] }) {
+export function Stats({ summary, venue }: { summary: Edition["summary"]; venue: Venue }) {
   const result = afterFeesResult(summary);
   const verb = result.amount === 0 ? "Broke even" : result.lost ? "Lost" : "Gained";
   return (
     <>
       <dl className={styles.stats}>
         <div>
-          <dt>{verb} after estimated fees</dt>
+          <dt>{verb} after {VENUES[venue].fees}</dt>
           <dd data-testid="stat-lost">{formatMoneyWhole(result.amount)}</dd>
         </div>
         <div>
@@ -34,10 +35,10 @@ export function Stats({ summary }: { summary: Edition["summary"] }) {
   );
 }
 
-export function LossBreakdown({ otherSide, fees }: { otherSide: number; fees: number }) {
+export function LossBreakdown({ otherSide, fees, venue }: { otherSide: number; fees: number; venue: Venue }) {
   return (
     <figure className={styles.split}>
-      <figcaption>Taker losses after estimated fees</figcaption>
+      <figcaption>Taker losses after {VENUES[venue].fees}</figcaption>
       <div className={styles.splitBar} aria-hidden="true">
         <span className="bg-danger" style={{ flexGrow: otherSide }} />
         <span className={styles.fees} style={{ flexGrow: fees }} />
@@ -48,7 +49,7 @@ export function LossBreakdown({ otherSide, fees }: { otherSide: number; fees: nu
           <dd data-chart-text>{formatMoney(otherSide)}</dd>
         </div>
         <div>
-          <dt data-chart-text>Estimated Kalshi fees</dt>
+          <dt data-chart-text>{VENUES[venue].venueFees}</dt>
           <dd data-chart-text>{formatMoney(fees)}</dd>
         </div>
       </dl>
@@ -58,7 +59,7 @@ export function LossBreakdown({ otherSide, fees }: { otherSide: number; fees: nu
 
 const fills = { danger: "bg-danger", success: "bg-success", neutral: "bg-slate" };
 
-type ChartProps = { rows: DrawnRow[] } & (
+type ChartProps = { rows: DrawnRow[]; venue: Venue } & (
   | { dimension: "size"; cutoff: Cutoff | null }
   | { dimension: "price"; worstBucket?: string }
 );
@@ -77,7 +78,7 @@ export function ReturnChart(props: ChartProps) {
   const scale = { "--zero": `${(down / range) * 100}%` } as CSSProperties;
   return (
     <figure className={styles.chart} data-dimension={dimension} style={scale}>
-      <figcaption>Return after estimated fees by {dimension === "size" ? "trade size" : "entry price"}</figcaption>
+      <figcaption>Return after {VENUES[props.venue].fees} by {dimension === "size" ? "trade size" : "entry price"}</figcaption>
       <div className={styles.axis} aria-hidden="true">
         <span>{dimension === "size" ? "Trade size" : "Entry price"}</span>
         <div><span>0%</span></div>

@@ -1,11 +1,12 @@
 // Pure helpers behind the report's findings. Figures are after fees on the lower fee estimate (taker_pnl_after_fees_high), the
 // same end as the landing headline. Each title states its finding from the edition's data, so it stays true for later editions
 // and for the test fixture. No JSX here, so these are unit tested.
-import type { Edition, Segment } from "./editions";
+import type { Edition, Segment, Venue } from "./editions";
 import { formatMoney, formatSignedShare } from "./format";
 import { drawnRows, type DrawnRow } from "./returns";
 import { chartTitle, sizeSplit } from "./size-split";
 import { whalesBeatRetail } from "./size-stats";
+import { VENUES } from "./venues";
 
 type Summary = Edition["summary"];
 
@@ -16,19 +17,21 @@ export function afterFeesResult(summary: Summary): { lost: boolean; amount: numb
 }
 
 // Where the after-fee loss went. The gross loss before fees goes to the other side of the trade, and the taker fees (low
-// estimate) go to Kalshi. The two add up to the after-fee loss (to the cent, before rounding for display). When takers did not
+// estimate) go to the venue. The two add up to the after-fee loss (to the cent, before rounding for display). When takers did not
 // lose on both counts, there is no split to show.
-export function moneySplitFinding(summary: Summary) {
+export function moneySplitFinding(summary: Summary, venue: Venue) {
+  const { name, fees: feeWord } = VENUES[venue];
+  const Fees = feeWord[0].toUpperCase() + feeWord.slice(1);
   const total = -summary.taker_pnl_after_fees_high;
   const otherSide = -summary.taker_pnl;
   const fees = summary.taker_fees_low;
   if (total <= 0) return { parts: null, title: "Takers did not lose money after fees" };
   if (otherSide < 0) return { parts: null, title: "Takers gained before fees and lost after them" };
-  if (otherSide === 0) return { parts: null, title: "Takers broke even before fees. Estimated fees account for the entire loss" };
-  if (fees === 0) return { parts: null, title: "The entire loss went to traders on the other side. Estimated fees were zero" };
+  if (otherSide === 0) return { parts: null, title: `Takers broke even before fees. ${Fees} account for the entire loss` };
+  if (fees === 0) return { parts: null, title: `The entire loss went to traders on the other side. ${Fees} were zero` };
   return {
     parts: { otherSide, fees },
-    title: `${formatMoney(otherSide)} went to the other side of the trade, ${formatMoney(fees)} to Kalshi in fees`,
+    title: `${formatMoney(otherSide)} went to the other side of the trade, ${formatMoney(fees)} to ${name} in fees`,
   };
 }
 

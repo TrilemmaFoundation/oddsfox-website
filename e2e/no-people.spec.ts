@@ -10,3 +10,15 @@ test("with people null, methods explains that no account IDs exist and shows no 
   await expect(page.getByText("This group average cannot tell us how many people lost money.")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Synthetic source (test fixture)" })).toBeVisible();
 });
+
+// This project's catalogue has no Polymarket edition, as the published one has none yet.
+test("without a Polymarket edition there is no comparison, no header item, and its page says pending", async ({ page }) => {
+  await page.goto("/world-cup-2026");
+  await expect(page.locator("#venues")).toHaveCount(0);
+  await expect(page.getByText("Polymarket")).toHaveCount(0);
+  await page.goto("/");
+  await expect(page.getByText("Polymarket")).toHaveCount(0);
+  await page.goto("/world-cup-2026/polymarket");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Who lost money on Polymarket's 2026 World Cup markets");
+  await expect(page.getByText("First edition pending.")).toBeVisible();
+});

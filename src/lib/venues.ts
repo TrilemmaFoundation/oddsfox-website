@@ -1,0 +1,63 @@
+// Per-venue copy and routes. Everything a page says about a venue by name comes from here; figures come from the edition.
+import { currentEdition, editionVenue, WORLD_CUP_2026, WORLD_CUP_2026_POLYMARKET, type Edition, type Venue } from "./editions";
+
+// Both venues publish in one contract. Polymarket's additions are optional fields of the same schema version.
+const SCHEMA_URL = "https://github.com/TrilemmaFoundation/oddsfox/blob/main/kalshi-sports/docs/loss-edition-v1.md";
+
+type VenueCopy = {
+  name: string;
+  competition: string;
+  report: string;
+  methods: string;
+  // How fee totals are described: Kalshi's are an estimated range, Polymarket's are computed from a published schedule.
+  fees: "estimated fees" | "fees";
+  // The fees line of the loss breakdown.
+  venueFees: string;
+  // The report's note on the fee basis, as text around a link to the methods page.
+  feeNote: [before: string, link: string, after: string];
+  // What the venue's public data says about who traded: on the report, and in the methods.
+  accounts: string;
+  records: string;
+  // Why the edition cannot say how many people lost money.
+  noPeopleCount: string;
+  schemaUrl: string;
+};
+
+export const VENUES: Record<Venue, VenueCopy> = {
+  kalshi: {
+    name: "Kalshi",
+    competition: WORLD_CUP_2026,
+    report: "/world-cup-2026",
+    methods: "/world-cup-2026/methods",
+    fees: "estimated fees",
+    venueFees: "Estimated Kalshi fees",
+    feeNote: ["We use the lower end of the ", "estimated fee range", "."],
+    accounts: "Kalshi publishes no account IDs.",
+    records: "Public records do not identify accounts.",
+    noPeopleCount: "Kalshi's public data has no account IDs, so the number of people who lost money cannot be counted.",
+    schemaUrl: SCHEMA_URL,
+  },
+  polymarket: {
+    name: "Polymarket",
+    competition: WORLD_CUP_2026_POLYMARKET,
+    report: "/world-cup-2026/polymarket",
+    methods: "/world-cup-2026/polymarket/methods",
+    fees: "fees",
+    venueFees: "Polymarket fees",
+    feeNote: ["Fees are ", "calculated from Polymarket's published fee schedule", ", so there is no range."],
+    accounts: "Polymarket trades carry wallet addresses, but a wallet is not a person.",
+    records: "Public records identify wallets, not people.",
+    noPeopleCount:
+      "Polymarket's public data identifies wallets, not people. One person can use several wallets, so the number of people who lost money cannot be counted.",
+    schemaUrl: SCHEMA_URL,
+  },
+};
+
+// The venue's current edition. A file under one venue's catalogue key that names the other venue stops the build.
+export function venueEdition(venue: Venue): Edition | null {
+  const edition = currentEdition(VENUES[venue].competition);
+  if (edition && editionVenue(edition) !== venue) {
+    throw new Error(`Edition ${edition.edition_id} is listed under ${VENUES[venue].competition} but its venue is ${editionVenue(edition)}`);
+  }
+  return edition;
+}
