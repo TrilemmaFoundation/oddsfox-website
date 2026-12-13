@@ -3,6 +3,8 @@ const money = new Intl.NumberFormat("en-US", {
   currency: "USD",
   notation: "compact",
   maximumFractionDigits: 1,
+  // ICU versions disagree on whether a compact value keeps a trailing ".0" (ICU 78 prints -$340.0M), so say it.
+  trailingZeroDisplay: "stripIfInteger",
 });
 // Both ends of a range keep one decimal, so -$340.3M to -$340.0M reads consistently.
 const rangeEnd = new Intl.NumberFormat("en-US", {
