@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Edition } from "../src/lib/editions";
-import { certaintyNote, estimate, formatCorrelation, formatPoints, headlineCutoff, institutionsBeatRetail, retailInstitutionBars, sizeStatRows, statsTitle } from "../src/lib/size-stats";
+import { certaintyNote, estimate, formatCorrelation, formatPoints, headlineCutoff, whalesBeatRetail, retailWhaleBars, sizeStatRows, statsTitle } from "../src/lib/size-stats";
 
 type Stats = NonNullable<Edition["size_stats"]>;
 
@@ -54,16 +54,16 @@ describe("statsTitle and headlineCutoff", () => {
     expect(statsTitle(rows)).toBe("Trades of $25,000 and over beat smaller trades by 12.2 points");
   });
 
-  it("draws retail under the cutoff and institutions at or over it, or nothing without a cutoff", () => {
-    const bars = retailInstitutionBars(stats([small, mid, top]));
+  it("draws retail under the cutoff and whales at or over it, or nothing without a cutoff", () => {
+    const bars = retailWhaleBars(stats([small, mid, top]));
     expect(bars?.map((b) => `${b.label}: ${b.detail}`)).toEqual([
       "Retail lost: Trades under $25,000",
-      "Institutions won: Trades of $25,000 and over",
+      "Whales won: Trades of $25,000 and over",
     ]);
     expect(bars?.[0].rate).toBeCloseTo(-0.07);
     expect(bars?.[1].rate).toBeCloseTo(0.03);
-    expect(retailInstitutionBars(stats([small]))).toBeNull();
-    expect(retailInstitutionBars(undefined)).toBeNull();
+    expect(retailWhaleBars(stats([small]))).toBeNull();
+    expect(retailWhaleBars(undefined)).toBeNull();
   });
 
   it("does not repeat 'and over' or 'and up' for the top size", () => {
@@ -78,12 +78,12 @@ describe("statsTitle and headlineCutoff", () => {
     for (const unclear of [top, { ...top, gap: -0.15, gap_std_error: 0.02 }, { ...top, gap_std_error: 0.02, over_clusters: 29 }]) {
       const block = stats([small, unclear]);
       expect(headlineCutoff(sizeStatRows(block))).toBeNull();
-      expect(retailInstitutionBars(block)).toBeNull();
-      expect(institutionsBeatRetail(block)).toBe(false);
+      expect(retailWhaleBars(block)).toBeNull();
+      expect(whalesBeatRetail(block)).toBe(false);
       expect(statsTitle(sizeStatRows(block))).toBe(NEUTRAL);
     }
-    expect(institutionsBeatRetail(stats([small, mid, top]))).toBe(true);
-    expect(institutionsBeatRetail(undefined)).toBe(false);
+    expect(whalesBeatRetail(stats([small, mid, top]))).toBe(true);
+    expect(whalesBeatRetail(undefined)).toBe(false);
   });
 
   it("stays neutral when the sizes that came out ahead are not all the largest, or there is one size", () => {

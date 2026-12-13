@@ -84,5 +84,5 @@ it("keeps the observations but drops the group interpretation when there are too
   const report = renderToStaticMarkup(WorldCupReport());
   expect(report).toContain("Too few events");
   expect(report).toContain("Individual trade sizes");
-  expect(report).not.toMatch(/retail|institutions|statistically clear/i);
+  expect(report).not.toMatch(/retail|whales|statistically clear/i);
 });

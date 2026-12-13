@@ -75,7 +75,7 @@ export default function WorldCupReport() {
               </p>
               <p className="text-slate">
                 Kalshi publishes no account IDs. We use <Link href={`${METHODS}#trade-size`}>trade size as a proxy</Link>{" "}
-                for retail activity below the cutoff and for institutions at or above it. Individuals can also place large trades.
+                for retail activity below the cutoff and for whales at or above it. One large order can also produce many small fills.
               </p>
             </>
           ) : (

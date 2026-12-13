@@ -138,15 +138,15 @@ function EditionMethods({ edition }: { edition: Edition }) {
         <Section id="trade-size">
           <p>
             Trade size is the amount the taker paid for a single fill. Public records do not identify accounts.
-            We use smaller trades as a proxy for retail activity and trades at or above the cutoff as a proxy for institutions.
-            Individuals can place large trades, and one large order can produce many small fills.
+            We use smaller trades as a proxy for retail activity and trades at or above the cutoff as a proxy for whales.
+            One large order can also produce many small fills.
           </p>
           <h3>Choosing the cutoff</h3>
           <p>
             We start with the smallest size group that earned a positive return after fees. Every larger group must
             also be profitable, and there must be smaller trades to compare it with.
             We compare the combined return at or above that cutoff with the return below it.
-            We use the retail and institutional labels only when the entire 95% confidence interval for that gap is above zero.
+            We use the retail and whale labels only when the entire 95% confidence interval for that gap is above zero.
           </p>
           <h3>Measuring uncertainty</h3>
           <p>

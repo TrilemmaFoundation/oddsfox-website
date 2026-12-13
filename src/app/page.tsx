@@ -4,7 +4,7 @@ import { returnBars, Bars, GroupBars } from "@/components/charts";
 import { formatMoneyWhole } from "@/lib/format";
 import { chartTitle, sizeSplit } from "@/lib/size-split";
 import { afterFeesResult } from "@/lib/findings";
-import { retailInstitutionBars } from "@/lib/size-stats";
+import { retailWhaleBars } from "@/lib/size-stats";
 
 // Sizes a line to the column: its font size is the smaller of the given maximum and the largest size at which its characters
 // fit the container (cqi is 1% of the container). perChar is the average character width in em for Poppins 700 at this tracking.
@@ -30,7 +30,7 @@ const HERO_HEIGHT = "min-h-[calc(100svh_-_var(--foundation-shell-height,var(--tf
 export default function Home() {
   const edition = currentEdition(WORLD_CUP_2026);
   const split = edition ? sizeSplit(edition.segments.size_bucket) : null;
-  const groups = edition ? retailInstitutionBars(edition.size_stats) : null;
+  const groups = edition ? retailWhaleBars(edition.size_stats) : null;
   const result = edition ? afterFeesResult(edition.summary) : null;
   const verb = result?.lost === false ? "gained" : "lost";
   const figure = formatMoneyWhole(result?.amount ?? 0);

@@ -20,11 +20,11 @@ export function lowerEdge(label: string): string {
 }
 
 // The chart's title states its finding. Segment labels start with a capital ("Under $10"), so the first letter is lowered.
-// institutionsBeatRetail is true only when the edition's statistics show large trades beat small ones by a gap whose 95%
-// interval is clear of zero. The edition has trade sizes, not who traded, so size stands in for retail and institutions.
-export function chartTitle(split: SizeSplit, institutionsBeatRetail = false): string {
+// whalesBeatRetail is true only when the edition's statistics show large trades beat small ones by a gap whose 95%
+// interval is clear of zero. The edition has trade sizes, not who traded, so size stands in for retail and whales.
+export function chartTitle(split: SizeSplit, whalesBeatRetail = false): string {
   if (split.rows.length === 0) return "Return after fees by trade size";
-  if (institutionsBeatRetail) return "Retail loses, institutions win";
+  if (whalesBeatRetail) return "Retail loses, whales win";
   if (split.winner) {
     const label = split.winner.label;
     return `Only trades of ${label.charAt(0).toLowerCase()}${label.slice(1)} came out ahead`;

@@ -95,8 +95,8 @@ describe("sizeFinding", () => {
     expect(sizeFinding(ahead).title).toBe("Only trades of $25,000 and over came out ahead");
   });
 
-  it("says retail loses and institutions win only when the gap is statistically clear", () => {
-    expect(sizeFinding(ahead, statsWithGap(0.02)).title).toBe("Retail loses, institutions win");
+  it("says retail loses and whales win only when the gap is statistically clear", () => {
+    expect(sizeFinding(ahead, statsWithGap(0.02)).title).toBe("Retail loses, whales win");
     expect(sizeFinding(ahead, statsWithGap(0.09)).title).toBe("Only trades of $25,000 and over came out ahead");
   });
 
