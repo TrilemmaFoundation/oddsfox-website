@@ -93,9 +93,13 @@ function named(group: string, rate: number): string {
 export function retailWhaleBars(stats: SizeStats | undefined): GroupRow[] | null {
   const cutoff = stats ? headlineCutoff(sizeStatRows(stats)) : null;
   if (!cutoff) return null;
+  return groupBars(cutoff.edge, cutoff.under, cutoff.over);
+}
+
+export function groupBars(edge: string, under: number, over: number): GroupRow[] {
   return [
-    { bucket: "retail", label: named("Retail", cutoff.under), detail: `Trades under ${cutoff.edge}`, rate: cutoff.under },
-    { bucket: "whales", label: named("Whales", cutoff.over), detail: `Trades of ${cutoff.label}`, rate: cutoff.over },
+    { bucket: "retail", label: named("Retail", under), detail: `Trades under ${edge}`, rate: under },
+    { bucket: "whales", label: named("Whales", over), detail: `Trades of ${edge} and over`, rate: over },
   ];
 }
 

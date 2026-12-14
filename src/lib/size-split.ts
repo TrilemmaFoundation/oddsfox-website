@@ -1,5 +1,4 @@
-import { drawnRows, type DrawnRow } from "./returns";
-import type { Segment } from "./editions";
+import { drawnRows, type DrawnRow, type SizeRow } from "./returns";
 
 type SizeSplit = {
   rows: DrawnRow[];
@@ -8,7 +7,7 @@ type SizeSplit = {
 };
 
 // Result after fees for each trade size, using the lower fee estimate (the same end the report's headline loss uses).
-export function sizeSplit(segments: Segment[]): SizeSplit {
+export function sizeSplit(segments: SizeRow[]): SizeSplit {
   const rows = drawnRows(segments);
   const ahead = rows.filter((row) => row.rate > 0);
   return { rows, winner: ahead.length === 1 ? ahead[0] : null };

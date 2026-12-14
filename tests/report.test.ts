@@ -148,9 +148,12 @@ it("compares the venues side by side only when both have an edition, and never s
   // Rows in order: contracts, staked, result after fees, return on stake, fees. Kalshi first.
   const cells = [...report.matchAll(/data-testid="compare-(kalshi|polymarket)">([^<]*)</g)].map((m) => m[2]);
   expect(cells).toEqual(["756,973,481", "1,513,946,962", "$363.7M", "$727.4M", "-$20.6M", "-$28.9M", "-5.7%", "-4%", "$12.2M", "$12.2M"]);
-  // $20.6M + $28.9M: no combined figure anywhere on the report or the landing page.
-  expect(report + renderToStaticMarkup(Home())).not.toMatch(/\$49(\.5)?M|\$50M|\$1\.1B/);
-  expect(renderToStaticMarkup(Home())).toContain('href="/world-cup-2026#polymarket"');
+  // $20.6M + $28.9M: the report shows no combined figure. Only the landing hero adds the venues.
+  expect(report).not.toMatch(/\$49(\.5)?M|\$50M|\$1\.1B/);
+  const home = renderToStaticMarkup(Home());
+  expect(home).toContain(">$49M<");
+  expect(home).toContain("on 2026 World Cup prediction markets");
+  expect(home).toContain("Kalshi and Polymarket combined, after fees");
 
   serve(fixture);
   const alone = renderToStaticMarkup(Report());

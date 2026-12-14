@@ -11,7 +11,7 @@ import { VENUES } from "./venues";
 type Summary = Edition["summary"];
 
 // Whether takers lost after fees, and by how much (the amount is always positive).
-export function afterFeesResult(summary: Summary): { lost: boolean; amount: number } {
+export function afterFeesResult(summary: Pick<Summary, "taker_pnl_after_fees_high">): { lost: boolean; amount: number } {
   const result = summary.taker_pnl_after_fees_high;
   return { lost: result < 0, amount: Math.abs(result) };
 }

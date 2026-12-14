@@ -52,12 +52,12 @@ async function countPainted(page: Page, colour: string): Promise<number> {
 
 test("landing hero leads with the after-fee loss and the return by trade size", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("$21M lost on Kalshi's 2026 World Cup markets");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("$49M lost on 2026 World Cup prediction markets");
   const figure = page.locator("figure");
   // No size came out ahead in the fixture.
   await expect(figure.locator("figcaption")).toHaveText("Every trade size lost money after fees");
-  // Result after fees divided by taker cost.
-  await expect(figure.locator("li")).toHaveText(["Under $10-45.2%", "$10-$100-20.6%", "$100-$1k-11.9%", "$1k-$10k-6%", "$10k and up-2.7%"]);
+  // Both venues' result after fees divided by both venues' taker cost.
+  await expect(figure.locator("li")).toHaveText(["Under $10-43.9%", "$10-$100-19.3%", "$100-$1k-10.7%", "$1k-$10k-4.9%", "$10k and up-1.7%"]);
   await expect(page.getByRole("link", { name: "Read the report", exact: true })).toHaveAttribute("href", "/world-cup-2026");
 });
 
