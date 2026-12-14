@@ -15,6 +15,13 @@ const config: NextConfig = {
   poweredByHeader: false,
   // Lets the e2e suite build fixture variants without overwriting the served build.
   distDir: process.env.ODDSFOX_DIST_DIR ?? ".next",
+  // The Polymarket pages were merged into the shared World Cup pages. These URLs were public, so they redirect.
+  async redirects() {
+    return [
+      { source: "/world-cup-2026/polymarket", destination: "/world-cup-2026#polymarket", permanent: true },
+      { source: "/world-cup-2026/polymarket/methods", destination: "/world-cup-2026/methods#polymarket", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

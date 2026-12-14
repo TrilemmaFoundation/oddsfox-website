@@ -25,12 +25,15 @@ type VenueCopy = {
   schemaUrl: string;
 };
 
+// The two shared pages. Each venue has a section on both, with the id of its venue key, and its parts are prefixed by it (kalshi-fees).
+export const ROUTES = { report: "/world-cup-2026", methods: "/world-cup-2026/methods" } as const;
+
 export const VENUES: Record<Venue, VenueCopy> = {
   kalshi: {
     name: "Kalshi",
     competition: WORLD_CUP_2026,
-    report: "/world-cup-2026",
-    methods: "/world-cup-2026/methods",
+    report: ROUTES.report,
+    methods: ROUTES.methods,
     fees: "estimated fees",
     venueFees: "Estimated Kalshi fees",
     feeNote: ["We use the lower end of the ", "estimated fee range", "."],
@@ -42,8 +45,8 @@ export const VENUES: Record<Venue, VenueCopy> = {
   polymarket: {
     name: "Polymarket",
     competition: WORLD_CUP_2026_POLYMARKET,
-    report: "/world-cup-2026/polymarket",
-    methods: "/world-cup-2026/polymarket/methods",
+    report: `${ROUTES.report}#polymarket`,
+    methods: `${ROUTES.methods}#polymarket`,
     fees: "fees",
     venueFees: "Polymarket fees",
     feeNote: ["Fees are ", "calculated from fee rates measured on chain", "."],

@@ -26,7 +26,7 @@
 }
 
 .scroller caption,
-.notes h3 {
+.notes h4 {
   font: 600 1.125rem/1.35 var(--font-poppins), sans-serif;
   text-align: left;
 }
@@ -91,7 +91,7 @@
   font-size: 1rem;
 }
 
-.notes h3 {
+.notes h4 {
   @apply text-ink;
   margin-bottom: 0.75rem;
 }

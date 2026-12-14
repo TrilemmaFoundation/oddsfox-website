@@ -29,24 +29,22 @@ for (const width of [360, 700, 1280]) {
 
 test("report compares groups with an immediate proxy caveat and linked evidence", async ({ page }) => {
   await page.goto("/world-cup-2026");
-  const ids = await page.locator("main h2[id]").evaluateAll((nodes) => nodes.map((node) => node.id));
-  expect(ids).toEqual(["money", "size", "price", "size-stats"]);
-  const nav = page.getByRole("navigation", { name: "On this page" });
-  await expect(nav.locator('a[href="#size-stats"]')).toBeVisible();
-  const comparison = page.locator("section[aria-labelledby=size]");
+  const ids = await page.locator("main :is(h2, h3)[id]").evaluateAll((nodes) => nodes.map((node) => node.id));
+  expect(ids).toEqual(["kalshi", "kalshi-money", "kalshi-size", "kalshi-price", "kalshi-size-stats"]);
+  const comparison = page.locator("section[aria-labelledby=kalshi-size]");
   await expect(comparison).toContainText("-7.1%");
   await expect(comparison).toContainText("+1.8%");
   await expect(comparison).toContainText(/retail/i);
   await expect(comparison).toContainText(/whales/i);
   const caveat = comparison.locator("p").filter({ hasText: /account IDs/i });
   await expect(caveat).toContainText("trade size as a proxy");
-  await expect(caveat.getByRole("link")).toHaveAttribute("href", "/world-cup-2026/methods#trade-size");
+  await expect(caveat.getByRole("link")).toHaveAttribute("href", "/world-cup-2026/methods#kalshi-trade-size");
   await expect(caveat).toBeVisible();
-  const evidence = comparison.locator('a[href="#size-stats"]');
+  const evidence = comparison.locator('a[href="#kalshi-size-stats"]');
   await expect(evidence).toBeVisible();
   await evidence.click();
-  await expect(page).toHaveURL(/#size-stats$/);
-  const section = page.locator("section[aria-labelledby=size-stats]");
+  await expect(page).toHaveURL(/#kalshi-size-stats$/);
+  const section = page.locator("section[aria-labelledby=kalshi-size-stats]");
   await expect(section).toContainText("8.9");
   await expect(section).toContainText("+5.0 pts to +12.9 pts");
   const tables = section.locator("table");
@@ -73,7 +71,7 @@ test("at 360px tables scroll internally with their first column pinned", async (
   await page.goto("/world-cup-2026");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  for (const table of await page.locator("section[aria-labelledby=size-stats] table").all()) {
+  for (const table of await page.locator("section[aria-labelledby=kalshi-size-stats] table").all()) {
     const result = await table.evaluate((element) => {
       const container = element.parentElement!;
       const caption = element.querySelector("caption span")!;
@@ -124,9 +122,9 @@ test("methods explains that trade size stands in for retail and whales", async (
   await expect(section).toContainText(/whales/i);
   await expect(section).toContainText(/(?:account|identit)/i);
   const nav = page.getByRole("navigation", { name: "On this page" });
-  await expect(nav.locator('a[href="#trade-size"]')).toBeVisible();
-  expect(await page.locator("main h2[id]").evaluateAll((nodes) => nodes.map((node) => node.id))).toEqual([
-    "terms", "coverage", "fees", "trade-size", "limitations", "people", "data",
+  await expect(nav.locator('a[href="#kalshi-trade-size"]')).toBeVisible();
+  expect(await page.locator("main :is(h2, h3)[id]").evaluateAll((nodes) => nodes.map((node) => node.id))).toEqual([
+    "kalshi", "kalshi-terms", "kalshi-coverage", "kalshi-fees", "kalshi-trade-size", "kalshi-limitations", "kalshi-people", "kalshi-data",
   ]);
 });
 

@@ -13,22 +13,19 @@ function RouterLink(props: FoundationLinkProps) {
 }
 
 // Routes are repeated from src/lib/venues.ts, which reads edition files and cannot load in a client component.
-const KALSHI = "/world-cup-2026";
-const POLYMARKET = "/world-cup-2026/polymarket";
+const REPORT = "/world-cup-2026";
+const METHODS = "/world-cup-2026/methods";
 const INERT_TARGETS = ["#main", "#site-footer"];
 
-// The Polymarket item appears once that venue has an edition. Methods follows the report being read.
-export function SiteHeader({ polymarket }: { polymarket: boolean }) {
+export function SiteHeader() {
   const pathname = usePathname();
-  // Prefix matching would also light a report's item on its methods page and on the other venue's pages, so match exactly.
+  // Prefix matching would also light the report on its methods page, so match exactly.
   const report = (id: string, label: string, href: string): FoundationHeaderItem => ({
     type: "link", id, label, href, activePaths: pathname === href ? [href] : [], placement: "left",
   });
-  const methods = `${pathname.startsWith(POLYMARKET) ? POLYMARKET : KALSHI}/methods`;
   const items: FoundationHeaderItem[] = [
-    report("world-cup-2026", "2026 World Cup", KALSHI),
-    ...(polymarket ? [report("world-cup-2026-polymarket", "Polymarket", POLYMARKET)] : []),
-    { type: "link", id: "methods", label: "Methods", href: methods, placement: "right" },
+    report("world-cup-2026", "2026 World Cup", REPORT),
+    { type: "link", id: "methods", label: "Methods", href: METHODS, placement: "right" },
   ];
   return (
     <FoundationHeader

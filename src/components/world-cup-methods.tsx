@@ -1,14 +1,12 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Page } from "@/components/page";
+import { Page, VenueHeader } from "@/components/page";
 import { editionDownload, type Edition, type Venue } from "@/lib/editions";
 import { afterFeesResult } from "@/lib/findings";
 import { formatCount, formatDate, formatMoney, formatMoneyRange, formatShare, formatShareTwo } from "@/lib/format";
 import { MIN_CLUSTERS } from "@/lib/size-stats";
-import { VENUES } from "@/lib/venues";
+import { ROUTES, VENUES } from "@/lib/venues";
 import styles from "@/app/world-cup-2026/methods/methods.module.css";
-
-type Props = { edition: Edition; venue: Venue };
 
 const sections = {
   terms: { link: "Key terms", title: "How to read the figures" },
@@ -17,35 +15,37 @@ const sections = {
   "fees-computed": { link: "Fees", title: "How fees are calculated" },
   "trade-size": { link: "Trade size", title: "How trade size is used" },
   limitations: { link: "Limitations", title: "Limits of the data" },
-  people: { link: "Trader counts", title: "What we know about people" },
+  people: { link: "Who is counted", title: "What we know about people" },
   data: { link: "Data files", title: "Download and verify the data" },
 };
 
 type SectionId = keyof typeof sections;
-// Both fee sections answer #fees, so links from the report do not depend on the venue's fee model.
-const anchor = (id: SectionId) => (id === "fees-computed" ? "fees" : id);
+// Both fee sections answer the fees part, so links from the report do not depend on the venue's fee model.
+const part = (id: SectionId) => (id === "fees-computed" ? "fees" : id);
+// Each part is prefixed by its venue, since both venues share the page: kalshi-fees, polymarket-people.
+const anchor = (venue: Venue, id: SectionId) => `${venue}-${part(id)}`;
 
-function Section({ id, children }: { id: SectionId; children: ReactNode }) {
+function Section({ id, venue, children }: { id: SectionId; venue: Venue; children: ReactNode }) {
   return (
-    <section className={styles.section} aria-labelledby={anchor(id)}>
-      <h2 id={anchor(id)}>{sections[id].title}</h2>
+    <section className={styles.section} aria-labelledby={anchor(venue, id)}>
+      <h3 id={anchor(venue, id)}>{sections[id].title}</h3>
       {children}
     </section>
   );
 }
 
 // Editions supply free text. Keep every statement verbatim, including unfamiliar subjects.
-function Limitations({ items }: { items: string[] }) {
+function Limitations({ items, venue }: { items: string[]; venue: Venue }) {
   const groups = Object.groupBy(items, (item) => {
     if (/\bfees?\b/i.test(item)) return "Fees and rounding";
     if (/\b(accounts?|makers?|takers?|traders?|wallets?)\b/i.test(item)) return "Who traded";
     return "Scope and interpretation";
   });
   return (
-    <Section id="limitations">
+    <Section id="limitations" venue={venue}>
       {Object.entries(groups).map(([topic, notes]) => (
         <div key={topic} className="mt-6">
-          <h3>{topic}</h3>
+          <h4>{topic}</h4>
           <ul className={styles.list}>{notes.map((item, index) => <li key={index}>{item}</li>)}</ul>
         </div>
       ))}
@@ -53,12 +53,14 @@ function Limitations({ items }: { items: string[] }) {
   );
 }
 
+type Props = { edition: Edition; venue: Venue };
+
 function People({ edition, venue }: Props) {
   const { people, notes } = edition.external_context;
   const { traders } = edition;
   const result = afterFeesResult(edition.summary);
   return (
-    <Section id="people">
+    <Section id="people" venue={venue}>
       {people ? (
         <p>
           <a href={people.source_url}>{people.source_title || "The cited source"}</a> reported {formatCount(people.traders)} traders.
@@ -72,7 +74,7 @@ function People({ edition, venue }: Props) {
       )}
       {traders && (
         <>
-          <h3>Wallet counts</h3>
+          <h4>Wallet counts</h4>
           <p>
             {formatCount(traders.taker_wallets)} wallets made at least one taker trade in these markets.{" "}
             <strong data-testid="wallets-lost">{formatCount(traders.losing_taker_wallets)}</strong> of them
@@ -85,7 +87,7 @@ function People({ edition, venue }: Props) {
       )}
       {notes.length > 0 && (
         <>
-          <h3>Other cited figures</h3>
+          <h4>Other cited figures</h4>
           <ul className={styles.list}>
             {notes.map((note, i) => <li key={i}>{note.text} <a href={note.source_url}>{note.source_title}</a></li>)}
           </ul>
@@ -98,7 +100,7 @@ function People({ edition, venue }: Props) {
 function EditionFiles({ edition, venue }: Props) {
   const file = editionDownload(edition, "json");
   return (
-    <Section id="data">
+    <Section id="data" venue={venue}>
       <p>The report uses a JSON file in the <a href={VENUES[venue].schemaUrl}>loss edition schema</a>. Download both files to verify your copy.</p>
       <ul className={styles.downloads}>
         <li><a {...file}>{file.download}</a></li>
@@ -114,11 +116,11 @@ echo "$h  $file.json" |
   );
 }
 
-function Fees({ edition }: { edition: Edition }) {
+function Fees({ edition, venue }: Props) {
   const { fees, summary } = edition;
   if ("model" in fees) {
     return (
-      <Section id="fees-computed">
+      <Section id="fees-computed" venue={venue}>
         <p>
           A fill is the part of an order that trades at a given price. Polymarket&apos;s API publishes only the current fee rate
           for a market, so we measured the rates charged during the tournament from on-chain trade receipts and apply them
@@ -152,7 +154,7 @@ function Fees({ edition }: { edition: Edition }) {
     );
   }
   return (
-    <Section id="fees">
+    <Section id="fees" venue={venue}>
       <p>
         A fill is the part of an order that trades at a given price. We apply the fee rules in effect at the time of each fill.
         In this formula, P is the price of a Yes contract in dollars.
@@ -172,11 +174,11 @@ function Fees({ edition }: { edition: Edition }) {
 
 function EditionMethods({ edition, venue }: Props) {
   const { data, size_stats: stats } = edition;
-  const { report, records } = VENUES[venue];
+  const { records } = VENUES[venue];
   const hasSizes = edition.segments.size_bucket.some((row) => row.taker_cost > 0);
   return (
     <>
-      <Section id="coverage">
+      <Section id="coverage" venue={venue}>
         <p>{data.source}</p>
         <dl className={styles.facts}>
           <div><dt>Trades</dt><dd>{formatCount(data.trades)}</dd></div>
@@ -186,23 +188,23 @@ function EditionMethods({ edition, venue }: Props) {
         </dl>
       </Section>
 
-      <Fees edition={edition} />
+      <Fees edition={edition} venue={venue} />
 
       {stats && stats.rows.length > 0 && (
-        <Section id="trade-size">
+        <Section id="trade-size" venue={venue}>
           <p>
             Trade size is the amount the taker paid for a single fill. {records}{" "}
             We use smaller trades as a proxy for retail activity and trades at or above the cutoff as a proxy for whales.
             One large order can also produce many small fills.
           </p>
-          <h3>Choosing the cutoff</h3>
+          <h4>Choosing the cutoff</h4>
           <p>
             We start with the smallest size group that earned a positive return after fees. Every larger group must
             also be profitable, and there must be smaller trades to compare it with.
             We compare the combined return at or above that cutoff with the return below it.
             We use the retail and whale labels only when the entire 95% confidence interval for that gap is above zero.
           </p>
-          <h3>Measuring uncertainty</h3>
+          <h4>Measuring uncertainty</h4>
           <p>
             Trades on the same event are related. We group them by the {formatCount(stats.clusters)} matches and tournament
             events when calculating standard errors. Each 95% interval extends 1.96 standard errors either side of the estimate.
@@ -213,23 +215,23 @@ function EditionMethods({ edition, venue }: Props) {
             actual return shows how much the mix of entry prices leaves unexplained.
           </p>
           <div className="mt-4 flex flex-wrap gap-x-6 text-base">
-            {hasSizes && <Link className="inline-flex min-h-11 items-center" href={`${report}#size`}>See trade sizes</Link>}
-            <Link className="inline-flex min-h-11 items-center" href={`${report}#size-stats`}>See statistical evidence</Link>
+            {hasSizes && <Link className="inline-flex min-h-11 items-center" href={`${ROUTES.report}#${venue}-size`}>See trade sizes</Link>}
+            <Link className="inline-flex min-h-11 items-center" href={`${ROUTES.report}#${venue}-size-stats`}>See statistical evidence</Link>
           </div>
         </Section>
       )}
 
-      {edition.limitations.length > 0 && <Limitations items={edition.limitations} />}
+      {edition.limitations.length > 0 && <Limitations items={edition.limitations} venue={venue} />}
       <People edition={edition} venue={venue} />
       <EditionFiles edition={edition} venue={venue} />
     </>
   );
 }
 
-export function WorldCupMethods({ edition, venue }: { edition: Edition | null; venue: Venue }) {
-  const { name, report, fees } = VENUES[venue];
+// The parts a venue's methods list, in order. Its fee part is the one its edition's fee model calls for.
+function listedSections(edition: Edition | null): [SectionId, (typeof sections)[SectionId]][] {
   const computed = !!edition && "model" in edition.fees;
-  const links = (Object.entries(sections) as [SectionId, (typeof sections)[SectionId]][]).filter(([id]) => {
+  return (Object.entries(sections) as [SectionId, (typeof sections)[SectionId]][]).filter(([id]) => {
     if (!edition) return id === "terms";
     if (id === "fees") return !computed;
     if (id === "fees-computed") return computed;
@@ -237,32 +239,47 @@ export function WorldCupMethods({ edition, venue }: { edition: Edition | null; v
     if (id === "limitations") return edition.limitations.length > 0;
     return true;
   });
+}
+
+// One page for both venues. Polymarket's section exists only once it has an edition.
+export function WorldCupMethods({ kalshi, polymarket }: { kalshi: Edition | null; polymarket: Edition | null }) {
+  const venues: [Venue, Edition | null][] = polymarket ? [["kalshi", kalshi], ["polymarket", polymarket]] : [["kalshi", kalshi]];
   return (
-    <Page title={venue === "kalshi" ? "Methods" : `${name} methods`} edition={edition} venue={venue} methods>
+    <Page title="Methods">
       <div className={styles.layout}>
         <nav className={styles.index} aria-label="On this page">
           <p>On this page</p>
-          <ul>
-            {links.map(([id, section]) => <li key={id}><a href={`#${anchor(id)}`}>{section.link}</a></li>)}
-          </ul>
+          {venues.map(([venue, edition]) => (
+            <div key={venue}>
+              <a href={`#${venue}`}>{VENUES[venue].name}</a>
+              <ul>
+                {listedSections(edition).map(([id, section]) => <li key={id}><a href={`#${anchor(venue, id)}`}>{section.link}</a></li>)}
+              </ul>
+            </div>
+          ))}
         </nav>
 
         <div className={styles.reading}>
-          <Section id="terms">
-            <p>
-              The World Cup report follows the taker&apos;s side of every trade on {name}. We assume each contract is held to
-              settlement and subtract the amount paid from the final payout to calculate the result before fees.
-            </p>
-            <dl className={styles.glossary}>
-              <div><dt>Taker</dt><dd>The trader who accepts a posted price.</dd></div>
-              <div><dt>Maker</dt><dd>The trader whose order was already available at that price.</dd></div>
-              <div><dt>Staked</dt><dd>The amount takers paid for their contracts.</dd></div>
-              <div><dt>Result after fees</dt><dd>The settlement payout minus the amount staked and {fees.replace("fees", "taker fees")}.</dd></div>
-              <div><dt>Return after fees</dt><dd>The result after fees divided by the amount staked, expressed as a percentage.</dd></div>
-            </dl>
-            {edition && <Link className="mt-3 inline-flex min-h-11 items-center" href={`${report}#money`}>See the result after fees</Link>}
-          </Section>
-          {edition ? <EditionMethods edition={edition} venue={venue} /> : <p>Coverage, fees and other details will appear with the first edition.</p>}
+          {venues.map(([venue, edition]) => (
+            <section key={venue} aria-labelledby={venue}>
+              <VenueHeader edition={edition} venue={venue} methods />
+              <Section id="terms" venue={venue}>
+                <p>
+                  The World Cup report follows the taker&apos;s side of every trade on {VENUES[venue].name}. We assume each contract is held to
+                  settlement and subtract the amount paid from the final payout to calculate the result before fees.
+                </p>
+                <dl className={styles.glossary}>
+                  <div><dt>Taker</dt><dd>The trader who accepts a posted price.</dd></div>
+                  <div><dt>Maker</dt><dd>The trader whose order was already available at that price.</dd></div>
+                  <div><dt>Staked</dt><dd>The amount takers paid for their contracts.</dd></div>
+                  <div><dt>Result after fees</dt><dd>The settlement payout minus the amount staked and {VENUES[venue].fees.replace("fees", "taker fees")}.</dd></div>
+                  <div><dt>Return after fees</dt><dd>The result after fees divided by the amount staked, expressed as a percentage.</dd></div>
+                </dl>
+                {edition && <Link className="mt-3 inline-flex min-h-11 items-center" href={`${ROUTES.report}#${venue}-money`}>See the result after fees</Link>}
+              </Section>
+              {edition ? <EditionMethods edition={edition} venue={venue} /> : <p>Coverage, fees and other details will appear with the first edition.</p>}
+            </section>
+          ))}
         </div>
       </div>
     </Page>

@@ -69,7 +69,7 @@ export default function Home() {
                   <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
                     {readReport}
                     <Link href={VENUES.polymarket.report} className="inline-flex min-h-11 items-center text-sm font-semibold text-paper focus-visible:outline-gold">
-                      Polymarket report
+                      Polymarket results
                     </Link>
                   </div>
                 ) : readReport}

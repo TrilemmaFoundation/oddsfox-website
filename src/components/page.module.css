@@ -11,6 +11,10 @@
   padding-block: clamp(2rem, 4vw, 4rem) clamp(3rem, 6vw, 5rem);
 }
 
+.pageHeader {
+  margin-bottom: clamp(1.75rem, 3vw, 3rem);
+}
+
 .header {
   @apply border-b border-line;
   padding-bottom: 1.25rem;
@@ -23,7 +27,16 @@
   text-wrap: balance;
 }
 
+/* A venue's heading. */
 .page h2 {
+  font: 700 clamp(1.75rem, 3vw, 2.5rem)/1.15 var(--font-poppins), sans-serif;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  scroll-margin-top: 1.5rem;
+}
+
+/* A section within a venue. */
+.page h3 {
   font: 700 clamp(1.5rem, 2.45vw, 2rem)/1.2 var(--font-poppins), sans-serif;
   letter-spacing: -0.025em;
   text-wrap: balance;
