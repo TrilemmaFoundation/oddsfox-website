@@ -30,16 +30,16 @@ function Wordmark() {
 const HERO_HEIGHT = "min-h-[calc(100svh_-_var(--foundation-shell-height,var(--tf-header-height)))]";
 
 export default function Home() {
-  // The hero adds the venues together once Polymarket has an edition. Until then it is Kalshi's alone.
-  const edition = venueEdition("kalshi");
-  const polymarket = venueEdition("polymarket");
-  const both = edition && polymarket ? [edition, polymarket] : null;
+  // The hero adds the venues together once both have an edition. With one, it is that venue's alone.
+  const editions = (["kalshi", "polymarket"] as const).map(venueEdition).filter((e) => e !== null);
+  const edition = editions[0] ?? null;
+  const both = editions.length > 1 ? editions : null;
   const split = edition ? sizeSplit(both ? combinedSizes(both) : edition.segments.size_bucket) : null;
   const groups = both ? combinedGroups(both) : edition ? retailWhaleBars(edition.size_stats) : null;
   const result = edition ? afterFeesResult(both ? combinedSummary(both) : edition.summary) : null;
   const verb = result?.lost === false ? "gained" : "lost";
   const figure = formatMoneyWhole(result?.amount ?? 0);
-  const line2 = both ? "on 2026 World Cup prediction markets" : `on ${VENUES.kalshi.name}'s 2026 World Cup markets`;
+  const line2 = both ? "on 2026 World Cup prediction markets" : `on ${edition ? VENUES[editionVenue(edition)].name : ""}'s 2026 World Cup markets`;
   const readReport = (
     <Link
       href={VENUES.kalshi.report}

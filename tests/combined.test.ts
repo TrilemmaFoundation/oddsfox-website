@@ -4,19 +4,22 @@ import type { Edition } from "@/lib/editions";
 
 type Size = [bucket: string, label: string, cost: number, result: number];
 
-// Only the fields the combined figures read. The cutoff row of the statistics is the size named by cutoffBucket.
-function edition(result: number, sizes: Size[], cutoffBucket?: string): Edition {
+// Only the fields the combined figures read. With statistics, every size's gap to the sizes below it is clear of zero, so
+// the headline cutoff is the smallest size from which every size came out ahead.
+function edition(result: number, sizes: Size[], withStats = false): Edition {
   const size_bucket = sizes.map(([bucket, label, taker_cost, taker_pnl_after_fees_high], i) => ({ bucket, label, sort: i + 1, taker_cost, taker_pnl_after_fees_high }));
   const rows = sizes.map(([bucket, label, cost, pnl], i) => ({
     bucket, label, sort: i + 1, clusters: 100, return: pnl / cost, std_error: 0.01, price_mix_return: 0,
     over_clusters: 100, over_return: 0.05, over_std_error: 0.01,
     under_return: i === 0 ? null : -0.05, gap: i === 0 ? null : 0.1, gap_std_error: i === 0 ? null : 0.01,
   }));
-  return { summary: { taker_pnl_after_fees_high: result }, segments: { size_bucket }, size_stats: cutoffBucket ? { rows } : undefined } as unknown as Edition;
+  return { summary: { taker_pnl_after_fees_high: result }, segments: { size_bucket }, size_stats: withStats ? { rows } : undefined } as unknown as Edition;
 }
 
-const kalshi = edition(-300, [["lt_10", "Under $10", 1000, -200], ["10_25k", "$10 to $25,000", 2000, -150], ["ge_25k", "$25,000 and over", 1000, 50]], "ge_25k");
-const polymarket = edition(-20, [["lt_10", "Under $10", 500, -40], ["10_25k", "$10 to $25,000", 1500, -30], ["ge_25k", "$25,000 and over", 3000, 50]]);
+const KALSHI: Size[] = [["lt_10", "Under $10", 1000, -200], ["10_25k", "$10 to $25,000", 2000, -150], ["ge_25k", "$25,000 and over", 1000, 50]];
+const POLYMARKET: Size[] = [["lt_10", "Under $10", 500, -40], ["10_25k", "$10 to $25,000", 1500, -30], ["ge_25k", "$25,000 and over", 3000, 50]];
+const kalshi = edition(-300, KALSHI, true);
+const polymarket = edition(-20, POLYMARKET, true);
 
 describe("combined landing figures", () => {
   it("adds the venues' results", () => {
@@ -37,20 +40,36 @@ describe("combined landing figures", () => {
     expect(combinedGroups([kalshi, other])).toBeNull();
   });
 
-  it("splits retail and whales at the cutoff one venue's statistics support", () => {
+  it("does not add sizes that share a key but not an edge", () => {
+    const other = edition(-20, [["lt_10", "Under $10", 500, -40], ["10_25k", "$10 to $50,000", 1500, -30], ["ge_25k", "$50,000 and over", 3000, 50]], true);
+    expect(combinedSizes([kalshi, other])).toEqual([]);
+  });
+
+  it("splits retail and whales at the cutoff every venue's statistics support", () => {
     const groups = combinedGroups([kalshi, polymarket])!;
     expect(groups.map((g) => [g.label, g.detail])).toEqual([["Retail lost", "Trades under $25,000"], ["Whales won", "Trades of $25,000 and over"]]);
     expect(groups[0].rate).toBeCloseTo(-420 / 5000);
     expect(groups[1].rate).toBeCloseTo(100 / 4000);
   });
 
-  it("draws no groups when no venue's statistics support the cutoff", () => {
-    const plain = edition(-300, [["lt_10", "Under $10", 1000, -200], ["10_25k", "$10 to $25,000", 2000, -150], ["ge_25k", "$25,000 and over", 1000, 50]]);
-    expect(combinedGroups([plain, polymarket])).toBeNull();
+  it("draws no groups when one venue has no statistics", () => {
+    expect(combinedGroups([kalshi, edition(-20, POLYMARKET)])).toBeNull();
+    expect(combinedGroups([edition(-300, KALSHI), polymarket])).toBeNull();
   });
 
-  it("draws no groups when one venue's large trades lost", () => {
-    const against = edition(-80, [["lt_10", "Under $10", 500, -40], ["10_25k", "$10 to $25,000", 1500, -30], ["ge_25k", "$25,000 and over", 3000, -10]]);
-    expect(combinedGroups([kalshi, against])).toBeNull();
+  it("draws no groups when one venue's statistics put the cutoff at a different size", () => {
+    // This venue came out ahead from $10, so its own cutoff is $10, while the combined sizes turn positive at $25,000.
+    const lower = edition(40, [["lt_10", "Under $10", 500, -40], ["10_25k", "$10 to $25,000", 1500, 30], ["ge_25k", "$25,000 and over", 3000, 50]], true);
+    expect(combinedSizes([kalshi, lower])[1].taker_pnl_after_fees_high).toBe(-120);
+    expect(combinedGroups([kalshi, lower])).toBeNull();
+  });
+
+  it("draws no groups when the combined sizes do not split cleanly", () => {
+    // Combined results by size: ahead, behind, ahead.
+    const mixed = edition(300, [["lt_10", "Under $10", 500, 300], ["10_25k", "$10 to $25,000", 1500, -30], ["ge_25k", "$25,000 and over", 3000, 50]], true);
+    expect(combinedGroups([kalshi, mixed])).toBeNull();
+    // Every combined size ahead: there is no retail side.
+    const ahead = edition(600, [["lt_10", "Under $10", 500, 300], ["10_25k", "$10 to $25,000", 1500, 250], ["ge_25k", "$25,000 and over", 3000, 50]], true);
+    expect(combinedGroups([kalshi, ahead])).toBeNull();
   });
 });
