@@ -115,12 +115,13 @@ test("the report compares the venues side by side without adding them up, and li
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("the landing page keeps the Kalshi headline and links to both reports", async ({ page }) => {
+test("the landing hero adds the two venues and says so", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("$21M lost on Kalshi's 2026 World Cup markets");
+  // $20.6M on Kalshi and $28.9M on Polymarket.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("$49M lost on 2026 World Cup prediction markets");
   const main = page.getByRole("main");
+  await expect(main.getByText("Kalshi and Polymarket combined, after fees")).toBeVisible();
   await expect(main.getByRole("link", { name: "Read the report", exact: true })).toHaveAttribute("href", "/world-cup-2026");
-  await expect(main.getByRole("link", { name: "Polymarket results", exact: true })).toHaveAttribute("href", `${REPORT}#polymarket`);
 });
 
 test("the header lists the report and Methods only, and Methods is the same page for both venues", async ({ page }) => {

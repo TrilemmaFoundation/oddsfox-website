@@ -36,7 +36,7 @@ Install Chromium with `npx playwright install chromium` before the first e2e run
 
 - **Tests.** New logic in `src/lib` gets a Vitest test. A change a reader can see gets an e2e assertion, and pages must keep passing the axe accessibility checks.
 - **Wording that the data supports.** Titles and sentences are computed from the edition, and a claim appears only when its condition holds (for example, a comparison is stated only when its 95% interval is clear of zero). Do not hard-code a conclusion. Kalshi's public data has no account IDs, and Polymarket's identifies wallets, not people, so say what the data shows and state the limit. Never call a wallet a person, trader or user.
-- **Venue copy in one place.** Anything a page says about Kalshi or Polymarket by name comes from `src/lib/venues.ts`, so both venues share one set of components. Do not add the two venues' figures together.
+- **Venue copy in one place.** Anything a page says about Kalshi or Polymarket by name comes from `src/lib/venues.ts`, so both venues share one set of components. Do not add the two venues' figures together, except in the landing hero, which combines them through `src/lib/combined.ts`.
 - **Small screens.** Pages must not scroll sideways at 360px.
 - **Leave `src/design/` alone.** It is a vendored copy of the Trilemma Foundation design contract, checked by checksum. `npm run lint` fails if it is edited.
 - **Leave published editions alone.** Files under `public/data/editions` are verified against their SHA-256 digests at build time, and maintainers publish them from the pipeline. To try a data shape, edit or add a fixture under `tests/fixtures`.

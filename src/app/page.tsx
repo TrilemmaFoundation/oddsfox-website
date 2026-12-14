@@ -4,6 +4,8 @@ import { formatMoneyWhole } from "@/lib/format";
 import { chartTitle, sizeSplit } from "@/lib/size-split";
 import { afterFeesResult } from "@/lib/findings";
 import { retailWhaleBars } from "@/lib/size-stats";
+import { combinedGroups, combinedSizes, combinedSummary } from "@/lib/combined";
+import { editionVenue } from "@/lib/editions";
 import { VENUES, venueEdition } from "@/lib/venues";
 
 // Sizes a line to the column: its font size is the smaller of the given maximum and the largest size at which its characters
@@ -28,15 +30,16 @@ function Wordmark() {
 const HERO_HEIGHT = "min-h-[calc(100svh_-_var(--foundation-shell-height,var(--tf-header-height)))]";
 
 export default function Home() {
-  // The headline is Kalshi's. Polymarket's figure is never added to it: its report gets a link once an edition exists.
+  // The hero adds the venues together once Polymarket has an edition. Until then it is Kalshi's alone.
   const edition = venueEdition("kalshi");
-  const polymarket = venueEdition("polymarket") !== null;
-  const split = edition ? sizeSplit(edition.segments.size_bucket) : null;
-  const groups = edition ? retailWhaleBars(edition.size_stats) : null;
-  const result = edition ? afterFeesResult(edition.summary) : null;
+  const polymarket = venueEdition("polymarket");
+  const both = edition && polymarket ? [edition, polymarket] : null;
+  const split = edition ? sizeSplit(both ? combinedSizes(both) : edition.segments.size_bucket) : null;
+  const groups = both ? combinedGroups(both) : edition ? retailWhaleBars(edition.size_stats) : null;
+  const result = edition ? afterFeesResult(both ? combinedSummary(both) : edition.summary) : null;
   const verb = result?.lost === false ? "gained" : "lost";
   const figure = formatMoneyWhole(result?.amount ?? 0);
-  const line2 = "on Kalshi's 2026 World Cup markets";
+  const line2 = both ? "on 2026 World Cup prediction markets" : `on ${VENUES.kalshi.name}'s 2026 World Cup markets`;
   const readReport = (
     <Link
       href={VENUES.kalshi.report}
@@ -65,14 +68,8 @@ export default function Home() {
                     {line2}
                   </span>
                 </h1>
-                {polymarket ? (
-                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                    {readReport}
-                    <Link href={VENUES.polymarket.report} className="inline-flex min-h-11 items-center text-sm font-semibold text-paper focus-visible:outline-gold">
-                      Polymarket results
-                    </Link>
-                  </div>
-                ) : readReport}
+                {both && <p className="text-sm text-mist">{both.map((e) => VENUES[editionVenue(e)].name).join(" and ")} combined, after fees</p>}
+                {readReport}
               </div>
               {split.rows.length > 0 ? (
                 <figure className="@container space-y-6">
