@@ -9,10 +9,10 @@ export function returnAfterFees(row: Pick<Segment, "taker_cost" | "taker_pnl_aft
   return row.taker_cost > 0 ? row.taker_pnl_after_fees_high / row.taker_cost : null;
 }
 
-// Segments that have a return, in dimension order. These are the rows a chart draws.
 // The fields a return chart reads. An edition's segments have them, and so do rows summed across venues.
 export type SizeRow = Pick<Segment, "bucket" | "label" | "sort" | "taker_cost" | "taker_pnl_after_fees_high">;
 
+// Segments that have a return, in dimension order. These are the rows a chart draws.
 export function drawnRows(segments: SizeRow[]): DrawnRow[] {
   return [...segments]
     .sort((a, b) => a.sort - b.sort)

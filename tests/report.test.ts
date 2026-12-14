@@ -141,7 +141,7 @@ it("shows one Polymarket fee figure when the bounds are equal and a range when t
   expect(wideReport).toContain("We use the lower end of the fee range.");
 });
 
-it("compares the venues side by side only when both have an edition, and never sums them", () => {
+it("compares the venues side by side only when both have an edition, and sums them only in the landing hero", () => {
   vi.stubEnv("ODDSFOX_EDITIONS_DIR", both);
   const report = renderToStaticMarkup(Report());
   expect(report).toContain("They differ in users, fee models and market lists");
