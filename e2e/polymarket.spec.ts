@@ -96,7 +96,7 @@ test("the report compares the venues side by side without adding them up, and li
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto(REPORT);
   const section = page.locator("section[aria-labelledby=venues]");
-  await expect(section).toContainText("They differ in users, fee models and market lists");
+  await expect(section).toContainText("The platforms differ in users, markets and fees");
   await expect(section.locator("thead th")).toHaveText(["Kalshi", "Polymarket"]);
   await expect(section.locator("tbody tr")).toHaveText([
     "Contracts756,973,4811,513,946,962",
@@ -106,7 +106,7 @@ test("the report compares the venues side by side without adding them up, and li
     "Taker fees$12.2M$12.2M",
   ]);
   const nav = page.getByRole("navigation", { name: "On this page" });
-  await expect(nav.getByRole("link", { name: "Venues", exact: true })).toHaveAttribute("href", "#venues");
+  await expect(nav.getByRole("link", { name: "Overview", exact: true })).toHaveAttribute("href", "#venues");
   await expect(nav.getByRole("link", { name: "Kalshi", exact: true })).toHaveAttribute("href", "#kalshi");
   await expect(nav.getByRole("link", { name: "Polymarket", exact: true })).toHaveAttribute("href", "#polymarket");
   // $20.6M and $28.9M would sum to $49.5M.
@@ -139,24 +139,87 @@ test("narrow comparisons keep numbers intact and link to the combined calculatio
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto(REPORT);
   const comparison = page.getByRole("region", { name: "Compare venues" });
-  await expect(page.getByText("Scroll sideways to compare both platforms.")).toBeVisible();
-  const geometry = await comparison.evaluate((el) => {
-    const row = el.querySelector("tbody tr")!;
-    const label = row.querySelector("th")!;
-    const left = label.getBoundingClientRect().left;
-    el.scrollLeft = el.scrollWidth;
-    const value = row.lastElementChild!.getBoundingClientRect();
-    return {
-      moved: el.scrollLeft,
-      pinned: label.getBoundingClientRect().left === left,
-      visible: value.left >= label.getBoundingClientRect().right - 1 && value.right <= el.getBoundingClientRect().right + 1,
-    };
-  });
-  expect(geometry.moved).toBeGreaterThan(0);
-  expect(geometry.pinned && geometry.visible).toBe(true);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(comparison.getByRole("columnheader")).toHaveCount(2);
+  await expect(comparison.getByRole("rowheader")).toHaveCount(5);
+  await expect(page.getByText("Scroll sideways to compare both platforms.")).toBeHidden();
+  expect(await comparison.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  const cells = comparison.locator("tbody tr").first().getByRole("cell");
+  await expect(cells).toHaveCount(2);
+  const [first, second] = await cells.evaluateAll((nodes) => nodes.map((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return range.getBoundingClientRect();
+  }));
+  expect(first.right).toBeLessThan(second.left);
+  expect(first.y).toBeCloseTo(second.y);
+  expect(second.right).toBeLessThanOrEqual(320);
   await page.getByRole("link", { name: "How the homepage total is calculated" }).click();
   await expect(page).toHaveURL(/methods#combined$/);
   const heading = page.getByRole("heading", { name: "How the homepage combines both platforms" });
   await expect(heading).toBeInViewport({ ratio: 1 });
   expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual((await page.locator(".foundation-header").boundingBox())!.height);
+  await page.getByRole("link", { name: "Back to the comparison" }).click();
+  await expect(page).toHaveURL(/world-cup-2026#venues$/);
+  await expect(page.locator("#venues")).toBeInViewport({ ratio: 1 });
+});
+
+for (const venue of ["kalshi", "polymarket"]) {
+  test(`${venue} links keep the selected venue on mobile`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(REPORT);
+    const section = page.locator(`section[aria-labelledby="${venue}"]`);
+    await section.getByRole("link", { name: "Methods", exact: true }).first().click();
+    await expect(page).toHaveURL(`${METHODS}#${venue}`);
+    await expect(page.locator(`#${venue}`)).toBeInViewport({ ratio: 1 });
+    await section.getByRole("link", { name: "Back to report" }).click();
+    await expect(page).toHaveURL(`${REPORT}#${venue}`);
+    await expect(page.locator(`#${venue}`)).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test("at double text size the comparison scrolls inside the page", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(REPORT);
+  await page.addStyleTag({ content: "html { font-size: 200% !important }" });
+  await expect(page.getByText("Scroll sideways to compare both platforms.")).toBeVisible();
+  const comparison = page.getByRole("region", { name: "Compare venues" });
+  await comparison.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => comparison.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  await expect(comparison.getByRole("rowheader")).toHaveCount(5);
+  const clippedLabels = await comparison.evaluate((el) => {
+    el.scrollLeft = el.scrollWidth;
+    const viewport = el.getBoundingClientRect();
+    return [...el.querySelectorAll("tbody th")].flatMap((label) => {
+      const box = label.getBoundingClientRect();
+      return box.left < viewport.left - 1 || box.right > viewport.right + 1
+        ? [label.textContent]
+        : [];
+    });
+  });
+  expect(clippedLabels).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("the overview shows proportional venue results above the fold", async ({ page }) => {
+  await page.setViewportSize({ width: 1470, height: 774 });
+  await page.goto(REPORT);
+  await page.evaluate(() => document.fonts.ready);
+  const overview = page.getByRole("region", { name: "Results after fees" });
+  const results = overview.getByRole("listitem");
+  await expect(results).toHaveText(["Kalshi-$20.6M", "Polymarket-$28.9M"]);
+  const widths = await results.locator('[aria-hidden="true"] span:last-child').evaluateAll((bars) =>
+    bars.map((bar) => bar.getBoundingClientRect().width),
+  );
+  expect(widths[0] / widths[1]).toBeCloseTo(20.6 / 28.9, 2);
+  const table = overview.getByRole("table");
+  await expect(table).toBeInViewport({ ratio: 1 });
+  for (const result of await results.all()) await expect(result).toBeInViewport({ ratio: 1 });
+  const chartBox = (await results.first().boundingBox())!;
+  expect(chartBox.x + chartBox.width).toBeLessThan((await table.boundingBox())!.x);
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  await expect(results.last()).toBeInViewport({ ratio: 1 });
+  expect((await results.last().boundingBox())!.y).toBeLessThan((await table.boundingBox())!.y);
 });

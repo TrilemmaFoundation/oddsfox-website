@@ -286,7 +286,7 @@ test("report figures have readable annotations and signed bars match their value
 test("each venue's report has methods and data links before and after its findings", async ({ page }) => {
   await page.goto("/world-cup-2026");
   await expect(page.locator("details")).toHaveCount(0);
-  const methodsHrefs = { kalshi: "/world-cup-2026/methods", polymarket: "/world-cup-2026/methods#polymarket" };
+  const methodsHrefs = { kalshi: "/world-cup-2026/methods#kalshi", polymarket: "/world-cup-2026/methods#polymarket" };
   for (const venue of ["kalshi", "polymarket"] as const) {
     const section = page.locator(`section[aria-labelledby=${venue}]`);
     const methods = section.getByRole("link", { name: "Methods", exact: true });

@@ -279,6 +279,7 @@ export function WorldCupMethods({ kalshi, polymarket }: { kalshi: Edition | null
                       For each matching trade size, we divide the combined result after fees by the combined amount staked.
                       We calculate confidence intervals separately for each platform.
                     </p>
+                    <Link className="mt-3 inline-flex min-h-11 items-center" href={`${ROUTES.report}#venues`}>Back to the comparison</Link>
                   </div>
                 )}
                 <dl className={styles.glossary}>

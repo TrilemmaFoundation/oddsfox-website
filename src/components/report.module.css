@@ -39,12 +39,11 @@
 }
 
 .contents {
-  @apply border-y border-line;
+  @apply border-b border-line;
   display: flex;
   flex-wrap: wrap;
   gap: 0 clamp(1rem, 3vw, 2.5rem);
-  margin-top: 2rem;
-  padding-block: 0.5rem;
+  padding-bottom: 0.75rem;
   font-size: 0.9375rem;
   font-weight: 600;
 }
@@ -53,6 +52,22 @@
   display: flex;
   align-items: center;
   min-height: 2.75rem;
+  gap: 0.5rem;
+  text-decoration: none;
+}
+
+.contents a::after {
+  content: "↓" / "";
+}
+
+@container edition (max-width: 20rem) {
+  .contents a::after {
+    content: none;
+  }
+}
+
+.contents a:hover {
+  text-decoration: underline;
 }
 
 .split figcaption,
@@ -220,15 +235,81 @@
   }
 }
 
-/* Keep the comparison aligned with the explanation above it. */
 .venues {
   @apply border-b border-line;
-  padding-block: var(--section-space);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+  padding-block: clamp(1.75rem, 3vw, 2.75rem);
 }
 
-.venues > p {
+.overview > p:first-of-type {
+  margin-block: 0.75rem 1.5rem;
+  max-width: 48ch;
+}
+
+.overview ul {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.overview li {
+  margin: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 0.5rem;
+}
+
+.overview li > span:first-child {
+  font-weight: 600;
+  white-space: normal;
+}
+
+.overview li > span:nth-child(2) {
+  order: 0;
+  font: 700 min(9cqi, 1.75rem)/1.2 var(--tf-font-display);
+  letter-spacing: -0.02em;
+}
+
+.overview li > div {
+  @apply bg-line;
+  grid-column: 1 / -1;
+  height: 0.875rem;
+}
+
+@container edition (max-width: 16rem) {
+  .overview li {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.25rem;
+  }
+
+  .overview li > span:nth-child(2) {
+    font-size: 1rem;
+    text-align: left;
+  }
+}
+
+.breakdown {
+  min-width: 0;
+}
+
+.feeNote,
+.explanation {
+  @apply text-slate;
+  font-size: 0.9375rem;
+  line-height: 1.5;
   margin-top: 1rem;
-  max-width: 68ch;
+}
+
+.explanation a {
+  display: inline-block;
+  font-weight: 600;
+}
+
+@container edition (min-width: 56rem) {
+  .venues {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: clamp(3rem, 6vw, 6rem);
+  }
 }
 
 .comparisonHint {
@@ -238,8 +319,6 @@
 }
 
 .comparison {
-  max-width: 68ch;
-  margin-block: 1.5rem;
   overflow-x: auto;
 }
 
@@ -252,16 +331,10 @@
   line-height: 1.4;
 }
 
-.venues caption {
-  font: 600 1.125rem/1.35 var(--tf-font-display);
-  text-align: left;
-  padding-bottom: 0.75rem;
-}
-
 .venues :is(td, th) {
   @apply border-b border-line;
   text-align: right;
-  padding: 0.875rem 0.5rem;
+  padding: 0.75rem 0.5rem;
 }
 
 .venues th {
@@ -270,14 +343,11 @@
 
 .venues thead th {
   @apply text-slate;
-  font-size: 0.875rem;
+  font: 600 1rem/1.5 var(--tf-font-display);
   vertical-align: bottom;
 }
 
 .venues tr > :first-child {
-  @apply bg-paper;
-  position: sticky;
-  left: 0;
   text-align: left;
   padding-left: 0;
 }
@@ -291,41 +361,63 @@
   white-space: nowrap;
 }
 
-.venues caption span {
-  position: sticky;
-  left: 0;
-  display: block;
-  max-width: 100cqi;
-}
-
-@container edition (max-width: 20.99rem) {
-  .comparisonHint {
+/* On phones, give each metric its own line so the two full counts fit underneath. */
+@container edition (max-width: 26rem) {
+  .venues table,
+  .venues thead,
+  .venues tbody {
     display: block;
   }
 
-  .comparison {
-    margin-top: 0.75rem;
-  }
-
   .venues table {
-    min-width: 21rem;
+    min-width: 17rem;
   }
-}
 
-/* At high zoom a pinned label would obscure the values. */
-@container edition (max-width: 16.99rem) {
-  .venues tr > :first-child {
-    position: static;
+  .venues tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1rem;
   }
-}
 
-@container edition (max-width: 26rem) {
-  .venues :is(td, th) {
-    padding-inline: 0.25rem;
+  /* Preserve the empty corner cell so the venue headers keep their column indices. */
+  .venues thead td {
+    grid-column: 1 / -1;
+    border: 0;
+    padding: 0;
   }
 
   .venues tbody th {
-    min-width: min(6rem, 35cqi);
-    overflow-wrap: normal;
+    @apply text-slate;
+    grid-column: 1 / -1;
+    border-bottom: 0;
+    padding: 0.75rem 0 0;
+  }
+
+  .venues tr > :nth-child(2) {
+    padding-left: 0;
+    text-align: left;
+  }
+
+  .venues tbody td {
+    padding: 0.25rem 0 0.75rem;
+    font-size: 1rem;
+  }
+
+  .venues tbody tr:first-child td {
+    font-size: 0.875rem;
+  }
+}
+
+@container edition (max-width: 16.99rem) {
+  /* Keep the metric visible above either venue, even at the far end of the scroll. */
+  .venues tbody th {
+    position: sticky;
+    left: 0;
+    width: 100cqi;
+  }
+
+  .comparisonHint {
+    display: block;
+    margin-bottom: 0.75rem;
   }
 }

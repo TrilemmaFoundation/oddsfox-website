@@ -16,6 +16,10 @@
   margin-bottom: clamp(1.75rem, 3vw, 3rem);
 }
 
+.pageHeader:has(+ nav) {
+  margin-bottom: 1rem;
+}
+
 .page section + section:has(> .header),
 .page nav + section:has(> .header) {
   margin-top: var(--section-space);

@@ -32,8 +32,8 @@ export const VENUES: Record<Venue, VenueCopy> = {
   kalshi: {
     name: "Kalshi",
     competition: WORLD_CUP_2026,
-    report: ROUTES.report,
-    methods: ROUTES.methods,
+    report: `${ROUTES.report}#kalshi`,
+    methods: `${ROUTES.methods}#kalshi`,
     fees: "estimated fees",
     venueFees: "Estimated Kalshi fees",
     feeNote: ["We use the lower end of the ", "estimated fee range", "."],

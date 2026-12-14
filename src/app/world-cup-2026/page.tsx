@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Bars } from "@/components/charts";
 import { Page } from "@/components/page";
 import { WorldCupReport } from "@/components/world-cup-report";
 import type { Edition, Venue } from "@/lib/editions";
 import { formatCount, formatMoney, formatSignedShare } from "@/lib/format";
 import { returnAfterFees } from "@/lib/returns";
-import Link from "next/link";
 import { ROUTES, VENUES, venueEdition } from "@/lib/venues";
 import styles from "@/components/report.module.css";
 
@@ -21,6 +22,10 @@ const VENUE_ORDER: Venue[] = ["kalshi", "polymarket"];
 
 // Each venue's own figures, side by side. Nothing is summed: the venues have different users, fee models and market lists.
 function Comparison({ editions }: { editions: Record<Venue, Edition> }) {
+  const results = VENUE_ORDER.map((venue) => {
+    const value = editions[venue].summary.taker_pnl_after_fees_high;
+    return { key: venue, label: VENUES[venue].name, value, text: value > 0 ? `+${formatMoney(value)}` : formatMoney(value) };
+  });
   const rows: [string, (summary: Edition["summary"]) => string][] = [
     ["Contracts", (s) => formatCount(Math.round(s.contracts))],
     ["Amount staked", (s) => formatMoney(s.taker_cost)],
@@ -30,35 +35,40 @@ function Comparison({ editions }: { editions: Record<Venue, Edition> }) {
   ];
   return (
     <section aria-labelledby="venues" className={styles.venues}>
-      <h2 id="venues">Kalshi and Polymarket</h2>
-      <p>
-        The homepage adds up the results after fees for traders who accepted a posted price (takers).
-        Here we show each platform separately. They differ in users, fee models and market lists.
-      </p>
-      <p className={styles.comparisonHint}>Scroll sideways to compare both platforms.</p>
-      <div className={styles.comparison} role="region" aria-label="Compare venues" tabIndex={0}>
-        <table>
-          <caption><span>Taker results by venue</span></caption>
-          <thead>
-            <tr>
-              <td />
-              {VENUE_ORDER.map((venue) => <th scope="col" key={venue}>{VENUES[venue].name}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([label, value]) => (
-              <tr key={label}>
-                <th scope="row">{label}</th>
-                {VENUE_ORDER.map((venue) => <td key={venue} data-testid={`compare-${venue}`}>{value(editions[venue].summary)}</td>)}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className={styles.overview}>
+        <h2 id="venues">Results after fees</h2>
+        <p>Takers accept a posted price. We calculate their results as if they held each trade to settlement.</p>
+        <Bars rows={results} tone="light" />
+        <p className={styles.explanation}>
+          The homepage adds up the results after fees.{" "}
+          <Link href={`${ROUTES.methods}#combined`}>How the homepage total is calculated</Link>
+        </p>
       </div>
-      <p className="text-slate">
-        Each fee figure is the lower end of that venue’s range. Kalshi’s range is estimated. Polymarket’s comes from fee rates measured on chain.{" "}
-        <Link href={`${ROUTES.methods}#combined`}>How the homepage total is calculated</Link>
-      </p>
+      <div className={styles.breakdown}>
+        <p className={styles.comparisonHint}>Scroll sideways to compare both platforms.</p>
+        <div className={styles.comparison} role="region" aria-label="Compare venues" tabIndex={0}>
+          <table>
+            <caption className="sr-only">Taker results by venue</caption>
+            <thead>
+              <tr>
+                <td />
+                {VENUE_ORDER.map((venue) => <th scope="col" key={venue}>{VENUES[venue].name}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(([label, value]) => (
+                <tr key={label}>
+                  <th scope="row">{label}</th>
+                  {VENUE_ORDER.map((venue) => <td key={venue} data-testid={`compare-${venue}`}>{value(editions[venue].summary)}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className={styles.feeNote}>
+          The platforms differ in users, markets and fees. We use the lower end of each fee range, based on Kalshi estimates and measured on-chain rates for Polymarket.
+        </p>
+      </div>
     </section>
   );
 }
@@ -67,11 +77,11 @@ export default function WorldCupReportPage() {
   const kalshi = venueEdition("kalshi");
   const polymarket = venueEdition("polymarket");
   return (
-    <Page title={<>Who <span className="text-danger">lost</span> money on 2026 World Cup prediction markets</>}>
+    <Page title={<>Who <span className="text-danger">lost</span> money on <span className="sm:whitespace-nowrap">2026 World Cup</span> prediction markets</>}>
       {/* Polymarket's section only exists once it has an edition, so the links to it do too. */}
       {polymarket && (
         <nav className={styles.contents} aria-label="On this page">
-          {kalshi && <a href="#venues">Venues</a>}
+          {kalshi && <a href="#venues">Overview</a>}
           <a href="#kalshi">Kalshi</a>
           <a href="#polymarket">Polymarket</a>
         </nav>

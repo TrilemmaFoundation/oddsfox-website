@@ -151,7 +151,7 @@ it("shows one Polymarket fee figure when the bounds are equal and a range when t
 it("compares the venues side by side only when both have an edition, and sums them only in the landing hero", () => {
   vi.stubEnv("ODDSFOX_EDITIONS_DIR", both);
   const report = renderToStaticMarkup(Report());
-  expect(report).toContain("They differ in users, fee models and market lists");
+  expect(report).toContain("The platforms differ in users, markets and fees");
   expect(report).toContain("The homepage adds up the results after fees");
   const methods = renderToStaticMarkup(Methods());
   expect(methods).toContain("lower end of each platform’s fee range");
@@ -171,6 +171,17 @@ it("compares the venues side by side only when both have an edition, and sums th
   expect(renderToStaticMarkup(Methods())).not.toContain('id="combined"');
   expect(alone).not.toMatch(/Polymarket|id="venues"|#venues|id="polymarket"/);
   expect(renderToStaticMarkup(Home())).not.toContain("Polymarket");
+});
+
+it.each([[500, "+$500"], [0, "$0"]] as const)("labels a venue result of %d alongside a loss", (net, label) => {
+  const other = structuredClone(polymarket);
+  other.summary.taker_pnl_after_fees_high = net;
+  other.summary.taker_pnl = net + other.summary.taker_fees_low;
+  serve(editions.currentEdition(editions.WORLD_CUP_2026, both), other);
+  const report = renderToStaticMarkup(Report());
+  const chart = report.slice(report.indexOf('id="venues"'), report.indexOf("<table"));
+  expect(chart).toContain(">-$20.6M</span>");
+  expect(chart).toContain(`>${label}</span>`);
 });
 
 it("keeps the combined headline but omits the chart when venue size ranges differ", () => {

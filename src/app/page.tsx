@@ -6,7 +6,7 @@ import { afterFeesResult } from "@/lib/findings";
 import { retailWhaleBars } from "@/lib/size-stats";
 import { combinedGroups, combinedSizes, combinedSummary } from "@/lib/combined";
 import { editionVenue } from "@/lib/editions";
-import { VENUES, venueEdition } from "@/lib/venues";
+import { ROUTES, VENUES, venueEdition } from "@/lib/venues";
 
 // Sizes a line to the column: its font size is the smaller of the given maximum and the largest size at which its characters
 // fit the container (cqi is 1% of the container). perChar is the average character width in em for Poppins 700 at this tracking.
@@ -43,7 +43,7 @@ export default function Home() {
   const line2 = both ? "on 2026 World Cup prediction markets" : `on ${edition ? VENUES[editionVenue(edition)].name : ""}'s 2026 World Cup markets`;
   const readReport = (
     <Link
-      href={VENUES.kalshi.report}
+      href={ROUTES.report}
       className="inline-flex min-h-11 items-center rounded-button bg-gold px-5 text-sm font-semibold text-indigo no-underline hover:bg-gold-hover focus-visible:outline-gold"
     >
       Read the report
