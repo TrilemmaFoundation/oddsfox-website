@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { combinedGroups, combinedSizes, combinedSummary } from "@/lib/combined";
+import { sizeFinding } from "@/lib/findings";
 import type { Edition } from "@/lib/editions";
 
 type Size = [bucket: string, label: string, cost: number, result: number];
@@ -45,9 +46,14 @@ describe("combined landing figures", () => {
     expect(combinedSizes([kalshi, other])).toEqual([]);
   });
 
-  it("splits retail and whales at the cutoff every venue's statistics support", () => {
+  it("weights each venue by stake when expressing the combined result per $100", () => {
+    // -$240 on $1,500 is -16%. Averaging the two rates of -20% and -8% would give -14%.
+    expect(sizeFinding(combinedSizes([kalshi, polymarket])).example?.headline).toBe("About $16 lost for every $100 staked");
+  });
+
+  it("uses the cutoff every venue's statistics support", () => {
     const groups = combinedGroups([kalshi, polymarket])!;
-    expect(groups.map((g) => [g.label, g.detail])).toEqual([["Retail lost", "Trades under $25,000"], ["Whales won", "Trades of $25,000 and over"]]);
+    expect(groups.map((g) => g.label)).toEqual(["Under $25,000", "$25,000 and over"]);
     expect(groups[0].rate).toBeCloseTo(-420 / 5000);
     expect(groups[1].rate).toBeCloseTo(100 / 4000);
   });
@@ -68,7 +74,7 @@ describe("combined landing figures", () => {
     // Combined results by size: ahead, behind, ahead.
     const mixed = edition(300, [["lt_10", "Under $10", 500, 300], ["10_25k", "$10 to $25,000", 1500, -30], ["ge_25k", "$25,000 and over", 3000, 50]], true);
     expect(combinedGroups([kalshi, mixed])).toBeNull();
-    // Every combined size ahead: there is no retail side.
+    // Every combined size ahead: there is no losing group.
     const ahead = edition(600, [["lt_10", "Under $10", 500, 300], ["10_25k", "$10 to $25,000", 1500, 250], ["ge_25k", "$25,000 and over", 3000, 50]], true);
     expect(combinedGroups([kalshi, ahead])).toBeNull();
   });

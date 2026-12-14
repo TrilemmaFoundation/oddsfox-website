@@ -24,12 +24,13 @@ export function EditionLinks({ edition, venue, methods = false }: EditionLinksPr
 }
 
 // The page's title. Each venue's byline and links sit in its own section, since the editions have different dates.
-export function Page({ title, children }: { title: ReactNode; children: ReactNode }) {
+export function Page({ title, intro, children }: { title: ReactNode; intro?: ReactNode; children: ReactNode }) {
   return (
     <article className={`foundation-container ${styles.page}`}>
       <div className="mx-auto max-w-7xl">
         <header className={styles.pageHeader}>
           <h1 className="title">{title}</h1>
+          {intro && <p className="mt-4 max-w-reading text-pretty">{intro}</p>}
         </header>
         {children}
       </div>
@@ -60,10 +61,11 @@ type FindingProps = {
   title: string;
   children: ReactNode;
   chart?: ReactNode;
+  actions?: ReactNode;
 };
 
 // A finding sits under its venue's heading, so it is an h3.
-export function Finding({ id, title, children, chart }: FindingProps) {
+export function Finding({ id, title, children, chart, actions }: FindingProps) {
   return (
     <section className={styles.finding} aria-labelledby={id}>
       <div className="space-y-4">
@@ -71,6 +73,7 @@ export function Finding({ id, title, children, chart }: FindingProps) {
         {children}
       </div>
       {chart}
+      {actions && <div className={styles.actions}>{actions}</div>}
     </section>
   );
 }

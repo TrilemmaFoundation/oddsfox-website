@@ -79,10 +79,11 @@ it.each([[0, "Broke even"], [500, "Gained"]] as const)("handles a net result of 
   const report = renderToStaticMarkup(Report());
   const home = renderToStaticMarkup(Home());
   expect(home).toContain(net === 0 ? "Takers broke even" : ">gained<");
-  expect(home).toContain(">After fees<");
+  expect(home).toContain("After fees. We measure results");
   if (net === 0) expect(home).not.toMatch(/>gained<|>lost</);
   expect(report).toContain(description + " after estimated fees");
   expect(report).not.toContain("Where the money went");
+  expect(report).not.toContain("Fees turned a profit into a loss");
   expect(report).not.toContain("Taker losses after estimated fees");
 });
 
@@ -130,6 +131,18 @@ it("renders the Polymarket section and methods from venue copy, with the wallet 
   // Fees are computed, so nothing calls them an estimate, and no sentence in the Polymarket section names the other venue.
   expect(fromPolymarket(report) + fromPolymarket(methods)).not.toMatch(/Kalshi|estimated fees|fee range|\bpeople lost\b/);
   expect(fromPolymarket(report)).not.toMatch(/traders? lost|users? lost/i);
+});
+
+it("explains a fee reversal using this edition’s figures only when takers start ahead and finish behind", () => {
+  const other = structuredClone(polymarket);
+  Object.assign(other.summary, { taker_pnl: 14_841_337.85, taker_fees_low: 34_147_743.18, taker_fees_high: 34_559_045.70, taker_pnl_after_fees_high: -19_306_405.33 });
+  serve(fixture, other);
+  const report = renderToStaticMarkup(Report());
+  expect(report.match(/Fees turned a profit into a loss/g)).toHaveLength(1);
+  expect(fromPolymarket(report)).toContain("Before fees, Polymarket takers were ahead by $14.8M. After $34.1M in fees, they were down $19.3M.");
+  other.summary.taker_pnl = 0;
+  other.summary.taker_pnl_after_fees_high = -other.summary.taker_fees_low;
+  expect(renderToStaticMarkup(Report())).not.toContain("Fees turned a profit into a loss");
 });
 
 it("shows one Polymarket fee figure when the bounds are equal and a range when they differ at display precision", () => {
@@ -192,7 +205,7 @@ it("keeps the combined headline but omits the chart when venue size ranges diffe
   const home = renderToStaticMarkup(Home());
   expect(home).toContain(">$49M<");
   expect(home).not.toContain("<figure");
-  expect(home).not.toContain("Return on stake after fees, by trade size");
+  expect(home).not.toContain("for every $100 staked");
 });
 
 it("keeps every id unique on the shared pages, with both venues present", () => {

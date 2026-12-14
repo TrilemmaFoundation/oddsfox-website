@@ -17,6 +17,7 @@ const rangeEnd = new Intl.NumberFormat("en-US", {
 const share = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
 const shareTwo = new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const signedShare = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
+const tinyShare = new Intl.NumberFormat("en-US", { style: "percent", maximumSignificantDigits: 1, signDisplay: "exceptZero" });
 const moneyWhole = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 0 });
 const count = new Intl.NumberFormat("en-US");
 
@@ -58,6 +59,8 @@ export function compactTradeSize(label: string): string {
 
 // A rate that can be a gain or a loss, e.g. +1.8% or -18.5%.
 export function formatSignedShare(value: number): string {
+  // Keep the sign when rounding to one decimal place would imply a break-even result.
+  if (value !== 0 && Math.abs(value) < 0.0005) return tinyShare.format(value);
   return signedShare.format(value);
 }
 

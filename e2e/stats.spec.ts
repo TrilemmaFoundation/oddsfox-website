@@ -3,15 +3,13 @@ import { expect, test } from "@playwright/test";
 
 // This project serves an edition with size statistics in which the largest size came out ahead and the gap between it and the
 // smaller sizes is statistically clear: -7.1% under $10k against +1.8% at $10k and up, a gap of 8.9 points.
-test("landing hero draws retail against whales, named by what each did", async ({ page }) => {
+test("landing hero shows a small-trade example above two supported size ranges", async ({ page }) => {
   await page.goto("/");
   const figure = page.locator("figure");
-  await expect(figure.locator("figcaption")).toHaveText("Retail loses, whales win");
-  await expect(figure.getByText("Return on stake after fees, by trade size")).toBeVisible();
-  await expect(figure.locator("li")).toHaveText([
-    "Retail lost-7.1%Trades under $10k",
-    "Whales won+1.8%Trades of $10k and over",
-  ]);
+  await expect(figure.getByText("About $45 lost for every $100 staked")).toBeVisible();
+  await expect(figure.locator("figcaption")).toContainText("Across trades under $10, the return after fees was -45.2%.");
+  await expect(figure).not.toContainText(/retail|whales|came out ahead/i);
+  await expect(figure.locator("li")).toHaveText(["Under $10k-7.1%", "$10k and over+1.8%"]);
 });
 
 for (const width of [360, 700, 1280]) {
@@ -27,18 +25,18 @@ for (const width of [360, 700, 1280]) {
   });
 }
 
-test("report compares groups with an immediate proxy caveat and linked evidence", async ({ page }) => {
+test("report compares ranges with an immediate caution and linked evidence", async ({ page }) => {
   await page.goto("/world-cup-2026");
   const ids = await page.locator("main :is(h2, h3)[id]").evaluateAll((nodes) => nodes.map((node) => node.id));
   expect(ids).toEqual(["kalshi", "kalshi-money", "kalshi-size", "kalshi-price", "kalshi-size-stats"]);
   const comparison = page.locator("section[aria-labelledby=kalshi-size]");
   await expect(comparison).toContainText("-7.1%");
   await expect(comparison).toContainText("+1.8%");
-  await expect(comparison).toContainText(/retail/i);
-  await expect(comparison).toContainText(/whales/i);
+  await expect(comparison).not.toContainText(/retail|whales/i);
+  await expect(comparison).toContainText("don’t show that betting more improves your chances");
   const caveat = comparison.locator("p").filter({ hasText: /account IDs/i });
-  await expect(caveat).toContainText("trade size as a proxy");
-  await expect(caveat.getByRole("link")).toHaveAttribute("href", "/world-cup-2026/methods#kalshi-trade-size");
+  await expect(caveat).toContainText("One large order can produce many small trades");
+  await expect(comparison.getByRole("link", { name: /result per/ })).toHaveAttribute("href", "/world-cup-2026/methods#kalshi-per-100");
   await expect(caveat).toBeVisible();
   const evidence = comparison.locator('a[href="#kalshi-size-stats"]');
   await expect(evidence).toBeVisible();

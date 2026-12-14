@@ -3,9 +3,8 @@
 // and for the test fixture. No JSX here, so these are unit tested.
 import type { Edition, Segment, Venue } from "./editions";
 import { formatMoney, formatSignedShare } from "./format";
-import { drawnRows, type DrawnRow } from "./returns";
-import { chartTitle, sizeSplit } from "./size-split";
-import { whalesBeatRetail } from "./size-stats";
+import { drawnRows, type DrawnRow, type SizeRow } from "./returns";
+import { perHundred } from "./size-split";
 import { VENUES } from "./venues";
 
 type Summary = Edition["summary"];
@@ -26,7 +25,12 @@ export function moneySplitFinding(summary: Summary, venue: Venue) {
   const otherSide = -summary.taker_pnl;
   const fees = summary.taker_fees_low;
   if (total <= 0) return { parts: null, title: "Takers did not lose money after fees" };
-  if (otherSide < 0) return { parts: null, title: "Takers gained before fees and lost after them" };
+  if (otherSide < 0) {
+    return {
+      parts: null,
+      title: `Before fees, ${name} takers were ahead by ${formatMoney(-otherSide)}. After ${formatMoney(fees)} in ${feeWord}, they were down ${formatMoney(total)}`,
+    };
+  }
   if (otherSide === 0) return { parts: null, title: `Takers broke even before fees. ${Fees} account for the entire loss` };
   if (fees === 0) return { parts: null, title: `The entire loss went to traders on the other side. ${Fees} were zero` };
   return {
@@ -35,9 +39,15 @@ export function moneySplitFinding(summary: Summary, venue: Venue) {
   };
 }
 
-export function sizeFinding(segments: Segment[], stats?: Edition["size_stats"]) {
-  const split = sizeSplit(segments);
-  return { rows: split.rows, title: chartTitle(split, whalesBeatRetail(stats)) };
+// Use the same unrounded, stake-weighted rate as the chart, even when it displays two larger groups.
+export function sizeFinding(segments: SizeRow[]) {
+  const rows = drawnRows(segments);
+  const small = rows.find((row) => row.bucket === "lt_10");
+  const example = small ? {
+    headline: perHundred(small.rate),
+    detail: `Across trades under $10, the return after fees was ${formatSignedShare(small.rate)}.`,
+  } : null;
+  return { rows, example };
 }
 
 // "01-05" becomes "1 to 5 cents". A bucket key that is not two numbers falls back to its label.

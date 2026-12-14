@@ -1,6 +1,6 @@
 # OddsFox website
 
-Static site for [oddsfox.io](https://oddsfox.io). OddsFox analyzes prediction markets and publishes dated **editions**: aggregate reports on who lost money trading Kalshi and Polymarket markets. The first editions cover the 2026 FIFA World Cup, one per venue.
+Static site for [oddsfox.io](https://oddsfox.io). OddsFox is a public education initiative by the Trilemma Foundation. It uses real trades to help everyday investors, especially young adults and first-time traders, understand the financial risks of sports betting on prediction markets. The first **editions** cover the 2026 FIFA World Cup on Kalshi and Polymarket.
 
 Pages: `/` (intro and latest report), `/world-cup-2026` (the report, with a section for each venue) and `/world-cup-2026/methods` (the methods for both venues). The old `/world-cup-2026/polymarket` pages redirect to the Polymarket sections of these two. The output is fully static, with no runtime secrets and no analytics.
 
@@ -13,6 +13,9 @@ Pages: `/` (intro and latest report), `/world-cup-2026` (the report, with a sect
 - Venue names, routes and venue-specific sentences live in `src/lib/venues.ts`. If Kalshi has no current edition, its report section shows “First edition pending.” Polymarket appears only once it has a current edition.
 - With both editions available, the homepage adds the unrounded taker results using the lower fee bounds. The report compares the venues side by side and keeps each venue’s statistical evidence separate.
 - The homepage chart shows return on stake for each trade-size range or group. It divides the total result after fees by the total amount staked. Combining venues requires matching trade-size ranges. If the ranges differ, the headline remains visible and the chart is omitted.
+- The example above the chart scales the return on trades under $10 (`lt_10`) to $100 staked across those trades. It uses the published dollar totals before rounding for display. The report repeats the calculation separately for each platform. Links below the trade-size charts lead to the calculation in Methods and back to the same platform. A missing bucket or zero total stake means no example.
+- Results describe taker trades valued at settlement. The data cannot establish a trader's age, experience or overall financial outcome. A difference between trade sizes does not establish that betting more improves returns. Methods explains the limits of using size as a proxy for who traded.
+- The report shows a fee reversal when takers had a positive result before fees and a negative result after applying the lower fee amount.
 - The build verifies every edition listed in the catalog against its digest and schema, and fails on any mismatch.
 - Publish an edition by pull request: add the JSON and digest, then update the catalog. With no current editions, the homepage shows “First edition pending.”
 

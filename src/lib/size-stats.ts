@@ -66,9 +66,8 @@ export function sizeStatRows(stats: SizeStats): SizeStatRow[] {
     }));
 }
 
-// The cutoff between retail and whales: the smallest size from which every size came out ahead, when no smaller size
-// did. It counts only when large trades beat small ones by a gap whose 95% interval is clear of zero. The landing title, its
-// two bars and the statistics title all use this one test.
+// The cutoff between smaller and larger trades: the smallest size from which every size came out ahead, when no smaller size
+// did. It counts only when large trades beat small ones by a gap whose 95% interval is clear of zero. The landing bars and the statistics title all use this one test.
 export function headlineCutoff(rows: SizeStatRow[]): Cutoff | null {
   const first = rows.findIndex((row) => row.own.rate > 0);
   if (first <= 0 || !rows.slice(first).every((row) => row.own.rate > 0)) return null;
@@ -76,30 +75,16 @@ export function headlineCutoff(rows: SizeStatRow[]): Cutoff | null {
   return cutoff && cutoff.gap.clear && cutoff.gap.rate > 0 ? cutoff : null;
 }
 
-// Whether the edition supports the retail and whale reading. False for an edition with no statistics.
-export function whalesBeatRetail(stats: SizeStats | undefined): boolean {
-  return stats !== undefined && headlineCutoff(sizeStatRows(stats)) !== null;
-}
-
-// The landing chart's two bars: every trade under the headline cutoff as retail, every trade at or over it as whales.
-// Null when the edition has no statistics or no such cutoff, and the landing page then draws one bar per size.
-export type GroupRow = DrawnRow & { detail: string };
-
-// A group's name with what its trades did after fees: "Retail lost", "Whales won".
-function named(group: string, rate: number): string {
-  return `${group} ${rate < 0 ? "lost" : rate > 0 ? "won" : "broke even"}`;
-}
-
-export function retailWhaleBars(stats: SizeStats | undefined): GroupRow[] | null {
+// Use dollar ranges. The trade records do not identify the type of trader.
+export function sizeGroups(stats: SizeStats | undefined): DrawnRow[] | null {
   const cutoff = stats ? headlineCutoff(sizeStatRows(stats)) : null;
-  if (!cutoff) return null;
-  return groupBars(cutoff.edge, cutoff.under, cutoff.over);
+  return cutoff ? groupBars(cutoff.edge, cutoff.under, cutoff.over) : null;
 }
 
-export function groupBars(edge: string, under: number, over: number): GroupRow[] {
+export function groupBars(edge: string, under: number, over: number): DrawnRow[] {
   return [
-    { bucket: "retail", label: named("Retail", under), detail: `Trades under ${edge}`, rate: under },
-    { bucket: "whales", label: named("Whales", over), detail: `Trades of ${edge} and over`, rate: over },
+    { bucket: "under", label: `Under ${edge}`, rate: under },
+    { bucket: "at-or-above", label: `${edge} and over`, rate: over },
   ];
 }
 
@@ -114,7 +99,7 @@ export function formatPoints(value: number): string {
 // The title states the gap between large and small trades only when its interval is clear of zero.
 export function statsTitle(rows: SizeStatRow[]): string {
   const cutoff = headlineCutoff(rows);
-  if (cutoff) return `Trades of ${cutoff.label} beat smaller trades by ${points.format(cutoff.gap.rate * 100)} points`;
+  if (cutoff) return `The return on trades of ${cutoff.label} was ${points.format(cutoff.gap.rate * 100)} percentage points higher than on smaller trades`;
   return "Return by trade size, with margins of error";
 }
 

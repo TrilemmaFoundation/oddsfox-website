@@ -129,7 +129,7 @@ function Fees({ edition, venue }: Props) {
         <p className={styles.formula}>Fee rate × contracts × (P × (1 − P))<sup>exponent</sup></p>
         <ul className={`${styles.list} my-4`}>
           {fees.schedules.map((schedule) => (
-            <li key={schedule.fee_type}>
+            <li key={JSON.stringify([schedule.fee_type, schedule.rate, schedule.exponent])}>
               <code>{schedule.fee_type}</code>: fee rate {schedule.rate}, exponent {schedule.exponent},{" "}
               {formatCount(schedule.markets)} markets
             </li>
@@ -194,15 +194,17 @@ function EditionMethods({ edition, venue }: Props) {
         <Section id="trade-size" venue={venue}>
           <p>
             Trade size is the amount the taker paid for a single fill. {records}{" "}
-            We use smaller trades as a proxy for retail activity and trades at or above the cutoff as a proxy for whales.
-            One large order can also produce many small fills.
+            Smaller trades can reflect the smaller budgets of everyday investors, sometimes called retail traders.
+            Traders who deal in large amounts are sometimes called whales. Trade size is an imperfect proxy for these
+            groups because one large order can produce many small fills.
           </p>
           <h4>Choosing the cutoff</h4>
           <p>
             We start with the smallest size group that earned a positive return after fees. Every larger group must
             also be profitable, and there must be smaller trades to compare it with.
             We compare the combined return at or above that cutoff with the return below it.
-            We use the retail and whale labels only when the entire 95% confidence interval for that gap is above zero.
+            We highlight the comparison only when the entire 95% confidence interval for that gap is above zero.
+            A difference between groups cannot tell us whether increasing a bet would improve the result.
           </p>
           <h4>Measuring uncertainty</h4>
           <p>
@@ -265,9 +267,27 @@ export function WorldCupMethods({ kalshi, polymarket }: { kalshi: Edition | null
               <VenueHeader edition={edition} venue={venue} methods />
               <Section id="terms" venue={venue}>
                 <p>
-                  The World Cup report follows the taker&apos;s side of every trade on {VENUES[venue].name}. We assume each contract is held to
-                  settlement and subtract the amount paid from the final payout to calculate the result before fees.
+                  The World Cup report follows the taker’s side of each trade on {VENUES[venue].name}.
+                  We assume the taker holds each contract until the outcome is settled, even if they sold it earlier.
+                  The records don’t tell us traders’ ages, experience or personal financial circumstances.
                 </p>
+                <h4 id={`${venue}-per-100`} className={styles.calculation}>What the result per $100 means</h4>
+                <p>
+                  Trade size is the amount paid for one trade, also called a fill. For trades under $10, we divide
+                  the total gain or loss after fees by the total amount staked, then multiply by 100. We calculate
+                  this from the published totals before rounding the result for display.
+                  {edition && edition.summary.taker_fees_low !== edition.summary.taker_fees_high &&
+                    " When the data gives two possible fee amounts, we use the smaller one."}
+                </p>
+                <p>
+                  The $100 represents money spread across many small trades. This figure can’t tell you what one person
+                  lost or predict your own result.
+                </p>
+                {edition?.segments.size_bucket.some((row) => row.taker_cost > 0) && (
+                  <Link className="mt-2 inline-flex min-h-11 items-center" href={`${ROUTES.report}#${venue}-size`}>
+                    Back to {VENUES[venue].name} returns by trade size
+                  </Link>
+                )}
                 {venue === "kalshi" && kalshi && polymarket && (
                   <div id="combined" className={styles.combined}>
                     <h4>How the homepage combines both platforms</h4>
@@ -277,6 +297,7 @@ export function WorldCupMethods({ kalshi, polymarket }: { kalshi: Edition | null
                     </p>
                     <p>
                       For each matching trade size, we divide the combined result after fees by the combined amount staked.
+                      This gives more weight to the platform with more money staked in that range.
                       We calculate confidence intervals separately for each platform.
                     </p>
                     <Link className="mt-3 inline-flex min-h-11 items-center" href={`${ROUTES.report}#venues`}>Back to the comparison</Link>
@@ -285,8 +306,9 @@ export function WorldCupMethods({ kalshi, polymarket }: { kalshi: Edition | null
                 <dl className={styles.glossary}>
                   <div><dt>Taker</dt><dd>The trader who accepts a posted price.</dd></div>
                   <div><dt>Maker</dt><dd>The trader whose order was already available at that price.</dd></div>
-                  <div><dt>Staked</dt><dd>The amount takers paid for their contracts.</dd></div>
-                  <div><dt>Result after fees</dt><dd>The settlement payout minus the amount staked and {VENUES[venue].fees.replace("fees", "taker fees")}.</dd></div>
+                  <div><dt>Stake</dt><dd>The amount a trader pays for a contract or group of contracts, before fees.</dd></div>
+                  <div><dt>Settlement</dt><dd>When the market resolves and the final payout for each contract is determined.</dd></div>
+                  <div><dt>Result after fees</dt><dd>The final payout minus the amount staked and {VENUES[venue].fees.replace("fees", "taker fees")}.</dd></div>
                   <div><dt>Return after fees</dt><dd>The result after fees divided by the amount staked, expressed as a percentage.</dd></div>
                 </dl>
                 {edition && <Link className="mt-3 inline-flex min-h-11 items-center" href={`${ROUTES.report}#${venue}-money`}>See the result after fees</Link>}

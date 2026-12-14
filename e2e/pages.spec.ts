@@ -54,13 +54,31 @@ test("landing hero leads with the after-fee loss and the return by trade size", 
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("$49M lost on 2026 World Cup prediction markets");
   const figure = page.locator("figure");
-  await expect(figure.getByText("Return on stake after fees, by trade size")).toBeVisible();
-  // No size came out ahead in the fixture.
-  await expect(figure.locator("figcaption")).toHaveText("Every trade size lost money after fees");
+  await expect(figure.getByText("About $44 lost for every $100 staked")).toBeVisible();
+  await expect(figure.locator("figcaption")).toContainText("Across trades under $10, the return after fees was -43.9%.");
+  await expect(figure).toContainText("Individual results vary");
+  await expect(figure).toContainText("doesn’t show that betting more improves your chances");
+  await expect(page.locator("main")).not.toContainText(/whales|retail|came out ahead/i);
   // Both venues' result after fees divided by both venues' taker cost.
   await expect(figure.locator("li")).toHaveText(["Under $10-43.9%", "$10-$100-19.3%", "$100-$1k-10.7%", "$1k-$10k-4.9%", "$10k and up-1.7%"]);
   await expect(page.getByRole("link", { name: "Read the report", exact: true })).toHaveAttribute("href", "/world-cup-2026");
 });
+
+for (const width of [320, 390, 768, 1280, 1440]) {
+  test(`at ${width}px the risk message is visible on arrival and the mission follows the chart`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 800 });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    const warning = page.getByText("Making money consistently from sports betting is difficult. Even small bets can add up to substantial losses.");
+    await expect(warning).toBeInViewport({ ratio: 1 });
+    const mission = page.getByRole("region", { name: "Why OddsFox exists" });
+    await expect(mission).toContainText("public education initiative by the Trilemma Foundation");
+    await expect(mission).toContainText("young adults and first-time traders");
+    const chart = (await page.locator("figure").boundingBox())!;
+    expect((await mission.boundingBox())!.y).toBeGreaterThanOrEqual(chart.y + chart.height);
+    await noSidewaysScroll(page);
+  });
+}
 
 test("landing hero colours the word lost in the result colour, the same size and line as the figure", async ({ page }) => {
   await page.goto("/");
@@ -108,7 +126,7 @@ test("landing hero bars are coloured by sign, and only the landing's primary act
   }
 });
 
-test("landing hero shows only the Foundation wordmark as its logo, with no staked line and no caveat", async ({ page }) => {
+test("landing hero retains the Foundation wordmark and explains the basis of the figures", async ({ page }) => {
   await page.goto("/");
   const hero = page.locator("main section").first();
   const wordmark = hero.getByRole("link", { name: "Trilemma Foundation" });
@@ -116,7 +134,8 @@ test("landing hero shows only the Foundation wordmark as its logo, with no stake
   await expect(wordmark.locator("img")).toHaveAttribute("src", "/foundation/logos/trilemma-foundation-logo-white.png");
   await expect(page.locator("main img")).toHaveCount(1);
   await expect(page.getByText("staked ·")).toHaveCount(0);
-  await expect(page.getByText("Single trades, not people")).toHaveCount(0);
+  await expect(hero).toContainText("traders who accepted a posted price");
+  await expect(hero).toContainText("held each contract until the outcome was settled");
   await expect(page.getByText("by Trilemma Foundation")).toHaveCount(0);
   await expect(page.getByRole("main").getByRole("link", { name: "Methods", exact: true })).toHaveCount(0);
 });
@@ -203,10 +222,30 @@ test("report leads with the loss and retains the edition figures", async ({ page
   const money = page.locator("section[aria-labelledby=kalshi-money]");
   await expect(money).toContainText("$8.4M");
   await expect(money).toContainText("$12.2M");
-  await expect(page.locator("section[aria-labelledby=kalshi-size]")).toContainText("Every trade size lost money after fees");
+  await expect(page.getByText(/What happens when people bet on sports/)).toBeVisible();
+  await expect(page.locator("section[aria-labelledby=kalshi-size]")).toContainText("About $45 lost for every $100 staked");
+  await expect(page.locator("section[aria-labelledby=polymarket-size]")).toContainText("About $43 lost for every $100 staked");
+  await expect(page.locator("section[aria-labelledby=kalshi-size] a")).toHaveAttribute("href", "/world-cup-2026/methods#kalshi-per-100");
+  await expect(page.locator("section[aria-labelledby=kalshi-price]")).toContainText("pick several winners and still lose money overall");
   await expect(page.locator("section[aria-labelledby=kalshi-price]")).toContainText("-103.3%");
   await expect(page.locator("section[aria-labelledby=kalshi-price]")).toContainText("1 to 5 cents");
 });
+
+for (const venue of ["kalshi", "polymarket"]) {
+  test(`the ${venue} chart links directly to the calculation and back on mobile`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/world-cup-2026#${venue}-size`);
+    const section = page.locator(`section[aria-labelledby="${venue}-size"]`);
+    const link = section.getByRole("link", { name: "How we calculate the result per $100" });
+    const chart = (await section.locator("figure").boundingBox())!;
+    expect((await link.boundingBox())!.y).toBeGreaterThanOrEqual(chart.y + chart.height);
+    await link.press("Enter");
+    await expect(page).toHaveURL(`/world-cup-2026/methods#${venue}-per-100`);
+    await expect(page.locator(`#${venue}-per-100`)).toBeInViewport({ ratio: 1 });
+    await page.locator(`a[href="/world-cup-2026#${venue}-size"]`).filter({ hasText: "Back to" }).click();
+    await expect(page.locator(`#${venue}-size`)).toBeInViewport({ ratio: 1 });
+  });
+}
 
 // Each page's index, and every heading on it in reading order. The report's index lists the venues; the methods index lists every part.
 const METHODS_PARTS = ["terms", "coverage", "fees", "limitations", "people", "data"];
@@ -331,7 +370,11 @@ test("methods defines the terms, states the fee basis and coverage, and keeps li
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Methods");
   const kalshi = page.locator("section[aria-labelledby=kalshi]");
   await expect(kalshi.getByRole("heading", { level: 3, name: "How to read the figures" })).toBeVisible();
-  await expect(kalshi.getByText("each contract is held to settlement")).toBeVisible();
+  await expect(kalshi.getByText("holds each contract until the outcome is settled")).toBeVisible();
+  await expect(kalshi.getByText("multiply by 100")).toBeVisible();
+  await expect(kalshi.getByText("The $100 represents money spread across many small trades")).toBeVisible();
+  await expect(kalshi.getByText("ages, experience or personal financial circumstances")).toBeVisible();
+  await expect(kalshi.locator("dt")).toContainText(["Taker", "Stake", "Settlement", "Return after fees"]);
   await expect(kalshi.getByText("The trader who accepts a posted price.")).toBeVisible();
   await expect(kalshi.getByText("The result after fees divided by the amount staked, expressed as a percentage.")).toBeVisible();
   // Low and high taker fee estimates both round to $12.2M.
@@ -435,7 +478,7 @@ for (const path of PAGES) {
   });
 }
 
-for (const path of PAGES.slice(1)) {
+for (const path of PAGES) {
   test(`${path} reflows at 320px with double-sized text`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto(path);

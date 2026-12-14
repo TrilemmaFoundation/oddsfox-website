@@ -14,7 +14,7 @@ export function generateMetadata(): Metadata {
   const venues = venueEdition("polymarket") ? "Kalshi’s and Polymarket’s" : "Kalshi’s";
   return {
     title: "2026 FIFA World Cup report",
-    description: `Where the money went on ${venues} 2026 World Cup markets, with returns by trade size and entry price.`,
+    description: `Explore the risks of betting on ${venues} 2026 World Cup markets, including how fees affected returns and how smaller trades performed.`,
   };
 }
 
@@ -76,8 +76,17 @@ function Comparison({ editions }: { editions: Record<Venue, Edition> }) {
 export default function WorldCupReportPage() {
   const kalshi = venueEdition("kalshi");
   const polymarket = venueEdition("polymarket");
+  const trades = (kalshi?.data.trades ?? 0) + (polymarket?.data.trades ?? 0);
   return (
-    <Page title={<>Who <span className="text-danger">lost</span> money on <span className="sm:whitespace-nowrap">2026 World Cup</span> prediction markets</>}>
+    <Page
+      title={<>Who <span className="text-danger">lost</span> money on <span className="sm:whitespace-nowrap">2026 World Cup</span> prediction markets</>}
+      intro={trades > 0 && (
+        <>
+          What happens when people bet on sports through prediction markets? We examined {trades >= 2_000_000 && "millions of "}
+          World Cup trades to see where the money went, how fees affected returns and how smaller trades performed.
+        </>
+      )}
+    >
       {/* Polymarket's section only exists once it has an edition, so the links to it do too. */}
       {polymarket && (
         <nav className={styles.contents} aria-label="On this page">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Edition } from "../src/lib/editions";
-import { certaintyNote, estimate, formatCorrelation, formatPoints, headlineCutoff, whalesBeatRetail, retailWhaleBars, sizeStatRows, statsTitle } from "../src/lib/size-stats";
+import { certaintyNote, estimate, formatCorrelation, formatPoints, headlineCutoff, sizeGroups, sizeStatRows, statsTitle } from "../src/lib/size-stats";
 
 type Stats = NonNullable<Edition["size_stats"]>;
 
@@ -51,19 +51,16 @@ describe("statsTitle and headlineCutoff", () => {
   it("states the gap at the smallest size from which every size came out ahead, when it is clear of zero", () => {
     const rows = sizeStatRows(stats([small, mid, top]));
     expect(headlineCutoff(rows)?.label).toBe("$25,000 and over");
-    expect(statsTitle(rows)).toBe("Trades of $25,000 and over beat smaller trades by 12.2 points");
+    expect(statsTitle(rows)).toBe("The return on trades of $25,000 and over was 12.2 percentage points higher than on smaller trades");
   });
 
-  it("draws retail under the cutoff and whales at or over it, or nothing without a cutoff", () => {
-    const bars = retailWhaleBars(stats([small, mid, top]));
-    expect(bars?.map((b) => `${b.label}: ${b.detail}`)).toEqual([
-      "Retail lost: Trades under $25,000",
-      "Whales won: Trades of $25,000 and over",
-    ]);
+  it("labels both sides of the cutoff by dollar range and skips unsupported comparisons", () => {
+    const bars = sizeGroups(stats([small, mid, top]));
+    expect(bars?.map((b) => b.label)).toEqual(["Under $25,000", "$25,000 and over"]);
     expect(bars?.[0].rate).toBeCloseTo(-0.07);
     expect(bars?.[1].rate).toBeCloseTo(0.03);
-    expect(retailWhaleBars(stats([small]))).toBeNull();
-    expect(retailWhaleBars(undefined)).toBeNull();
+    expect(sizeGroups(stats([small]))).toBeNull();
+    expect(sizeGroups(undefined)).toBeNull();
   });
 
   it("does not repeat 'and over' or 'and up' for the top size", () => {
@@ -78,12 +75,9 @@ describe("statsTitle and headlineCutoff", () => {
     for (const unclear of [top, { ...top, gap: -0.15, gap_std_error: 0.02 }, { ...top, gap_std_error: 0.02, over_clusters: 29 }]) {
       const block = stats([small, unclear]);
       expect(headlineCutoff(sizeStatRows(block))).toBeNull();
-      expect(retailWhaleBars(block)).toBeNull();
-      expect(whalesBeatRetail(block)).toBe(false);
+      expect(sizeGroups(block)).toBeNull();
       expect(statsTitle(sizeStatRows(block))).toBe(NEUTRAL);
     }
-    expect(whalesBeatRetail(stats([small, mid, top]))).toBe(true);
-    expect(whalesBeatRetail(undefined)).toBe(false);
   });
 
   it("stays neutral when the sizes that came out ahead are not all the largest, or there is one size", () => {

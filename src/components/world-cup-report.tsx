@@ -29,6 +29,7 @@ export function WorldCupReport({ edition, venue }: Props) {
 
   const { summary, segments, size_stats: stats, traders } = edition;
   const money = moneySplitFinding(summary, venue);
+  const feesReversedGain = summary.taker_pnl > 0 && summary.taker_pnl_after_fees_high < 0;
   const sizes = sizeFinding(segments.size_bucket);
   const price = priceFinding(segments.price_bucket);
   const statRows = stats ? sizeStatRows(stats) : [];
@@ -41,7 +42,7 @@ export function WorldCupReport({ edition, venue }: Props) {
 
       <Finding
         id={id("money")}
-        title={money.parts ? "Where the money went" : "Result after fees"}
+        title={money.parts ? "Where the money went" : feesReversedGain ? "Fees turned a profit into a loss" : "Result after fees"}
         chart={money.parts && <LossBreakdown {...money.parts} venue={venue} />}
       >
         <p>
@@ -74,22 +75,28 @@ export function WorldCupReport({ edition, venue }: Props) {
           id={id("size")}
           title="Returns by trade size"
           chart={<ReturnChart rows={sizes.rows} dimension="size" cutoff={cutoff} venue={venue} />}
-        >
-          {cutoff ? (
+          actions={
             <>
-              <p>
-                Trades under {cutoff.edge} returned <strong>{formatSignedShare(cutoff.under)}</strong> after fees.
-                Trades of {cutoff.label} returned <strong>{formatSignedShare(cutoff.over)}</strong>.
-              </p>
-              <p className="text-slate">
-                {copy.accounts} We use <Link href={`${ROUTES.methods}#${id("trade-size")}`}>trade size as a proxy</Link>{" "}
-                for retail activity below the cutoff and for whales at or above it. One large order can also produce many small fills.
-              </p>
+              {sizes.example ? (
+                <Link href={`${ROUTES.methods}#${id("per-100")}`}>How we calculate the result per $100</Link>
+              ) : (
+                <Link href={`${ROUTES.methods}#${id(hasEvidence ? "trade-size" : "terms")}`}>How we measure trade size</Link>
+              )}
+              {hasEvidence && <a href={`#${id("size-stats")}`}>See the statistical evidence</a>}
             </>
-          ) : (
-            <p>{sizes.title}. Trade size is the amount the taker paid for a single trade.</p>
+          }
+        >
+          {sizes.example && (
+            <p><strong className="block text-pretty">{sizes.example.headline}</strong> {sizes.example.detail}</p>
           )}
-          {hasEvidence && <a className="inline-flex min-h-11 items-center" href={`#${id("size-stats")}`}>See the statistical evidence</a>}
+          {cutoff && (
+            <p>
+              Trades under {cutoff.edge} returned <strong>{formatSignedShare(cutoff.under)}</strong> after fees.
+              Trades of {cutoff.label} returned <strong>{formatSignedShare(cutoff.over)}</strong>.
+            </p>
+          )}
+          <p>These results describe groups of trades. They don’t show that betting more improves your chances.</p>
+          <p className="text-slate">{copy.accounts} One large order can produce many small trades.</p>
         </Finding>
       )}
 
@@ -100,6 +107,10 @@ export function WorldCupReport({ edition, venue }: Props) {
           chart={<ReturnChart rows={price.rows} dimension="price" worstBucket={price.worstBucket} venue={venue} />}
         >
           <p>{price.title}.</p>
+          <p>
+            You can pick several winners and still lose money overall. The price you pay determines how much you stand
+            to gain if you’re right, and fees reduce that gain. If you’re wrong, you can lose your entire stake.
+          </p>
           <p className="text-slate">
             Entry price is the cost of one contract in cents. The chart groups trades by that price and shows the return on the amount staked.
           </p>

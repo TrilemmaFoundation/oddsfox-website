@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Segment } from "../src/lib/editions";
-import { chartTitle, lowerEdge, sizeSplit } from "../src/lib/size-split";
-
-// Only the fields sizeSplit reads; the rest of a Segment does not affect it.
-function segment(bucket: string, sort: number, trades: number, taker_cost: number, net: number): Segment {
-  return { bucket, label: bucket, sort, trades, taker_cost, taker_pnl_after_fees_high: net } as Segment;
-}
+import { lowerEdge, perHundred } from "../src/lib/size-split";
 
 describe("lowerEdge", () => {
   it.each([
@@ -20,39 +14,18 @@ describe("lowerEdge", () => {
   });
 });
 
-describe("sizeSplit", () => {
-  it("orders rows by sort and divides the result after fees by taker cost", () => {
-    const split = sizeSplit([segment("big", 1, 10, 1_000, 20), segment("small", 0, 90, 200, -50)]);
-    expect(split.rows.map((r) => r.bucket)).toEqual(["small", "big"]);
-    expect(split.rows[0].rate).toBeCloseTo(-0.25);
-    expect(split.rows[1].rate).toBeCloseTo(0.02);
-  });
-
-  it("names the single size that came out ahead", () => {
-    const split = sizeSplit([segment("a", 0, 90, 200, -50), segment("b", 1, 30, 400, -10), segment("c", 2, 10, 1_000, 20)]);
-    expect(split.winner?.bucket).toBe("c");
-  });
-
-  it("names no winner when none or several sizes came out ahead", () => {
-    expect(sizeSplit([segment("a", 0, 90, 200, -50), segment("b", 1, 10, 100, -1)]).winner).toBeNull();
-    expect(sizeSplit([segment("a", 0, 90, 200, 5), segment("b", 1, 10, 100, 1)]).winner).toBeNull();
-  });
-
-  it("does not count a return of exactly zero as ahead", () => {
-    expect(sizeSplit([segment("a", 0, 10, 100, 0), segment("b", 1, 10, 100, -5)]).winner).toBeNull();
-  });
-
-  it("leaves out a size with nothing staked, so it has no row", () => {
-    expect(sizeSplit([segment("a", 0, 10, 0, 0)]).rows).toEqual([]);
-  });
-
-  it("has no rows when there are no segments", () => {
-    expect(sizeSplit([])).toEqual({ rows: [], winner: null });
-  });
-});
-
-describe("chartTitle", () => {
-  it("gives the neutral title for no rows, rather than claiming every size lost", () => {
-    expect(chartTitle(sizeSplit([]))).toBe("Return after fees by trade size");
+describe("perHundred", () => {
+  it.each([
+    [-0.1685849, "About $17 lost for every $100 staked"],
+    [-0.16499, "About $16 lost for every $100 staked"],
+    [-0.145, "About $15 lost for every $100 staked"],
+    [0.285, "About $29 gained for every $100 staked"],
+    [0.28499999, "About $28 gained for every $100 staked"],
+    [0.025, "About $3 gained for every $100 staked"],
+    [0, "Trades under $10 broke even"],
+    [-0.001, "Less than $1 lost for every $100 staked"],
+    [0.002, "Less than $1 gained for every $100 staked"],
+  ] as const)("describes a rate of %d without rounding it first", (rate, expected) => {
+    expect(perHundred(rate)).toBe(expected);
   });
 });

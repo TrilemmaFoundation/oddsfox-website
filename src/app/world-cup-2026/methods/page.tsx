@@ -6,7 +6,7 @@ export function generateMetadata(): Metadata {
   const venues = venueEdition("polymarket") ? "Kalshi and Polymarket" : "Kalshi";
   return {
     title: "Methods: 2026 FIFA World Cup",
-    description: `How OddsFox calculates trading results and fees and compares trade sizes for the 2026 World Cup on ${venues}.`,
+    description: `How OddsFox measures returns per $100 staked, estimates the impact of fees and compares trade sizes on ${venues} for the 2026 World Cup.`,
   };
 }
 

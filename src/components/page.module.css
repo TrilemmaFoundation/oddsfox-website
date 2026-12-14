@@ -114,7 +114,7 @@
   padding-block: var(--section-space);
 }
 
-.finding > div {
+.finding > div:first-child {
   max-width: 65ch;
 }
 
@@ -122,5 +122,18 @@
   .finding:has(> figure) {
     grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
     gap: clamp(3rem, 5vw, 5rem);
+  }
+}
+
+.finding > .actions {
+  grid-column: 1 / -1;
+  margin-top: -1rem;
+  font-size: 1rem;
+}
+
+@container edition (max-width: 32rem) {
+  nav.actions {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }

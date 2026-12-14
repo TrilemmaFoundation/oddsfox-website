@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "OddsFox by Trilemma Foundation", template: "%s | OddsFox by Trilemma Foundation" },
-  description: "OddsFox, by the Trilemma Foundation, analyzes prediction markets and publishes dated editions on who lost money on them.",
+  description: "OddsFox uses real trading data to help everyday investors, especially young adults and first-time traders, understand the risks of sports betting on prediction markets.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

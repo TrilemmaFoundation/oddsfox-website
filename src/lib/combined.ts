@@ -1,9 +1,9 @@
 // The landing hero's figures for every venue together. Results and stakes are added across venues and returns are recomputed
 // from the totals. Only the landing hero does this: the report keeps each venue's figures apart.
 import type { Edition } from "./editions";
-import { returnAfterFees, type SizeRow } from "./returns";
+import { returnAfterFees, type DrawnRow, type SizeRow } from "./returns";
 import { lowerEdge } from "./size-split";
-import { groupBars, headlineCutoff, sizeStatRows, type GroupRow } from "./size-stats";
+import { groupBars, headlineCutoff, sizeStatRows } from "./size-stats";
 
 type Money = Pick<SizeRow, "taker_cost" | "taker_pnl_after_fees_high">;
 
@@ -29,10 +29,10 @@ export function combinedSizes(editions: Edition[]): SizeRow[] {
   return first.map((row, i) => ({ bucket: row.bucket, label: row.label, sort: row.sort, ...total([row, ...rest.map((rows) => rows[i])]) }));
 }
 
-// Retail against whales across venues, split at the smallest size from which every combined size came out ahead. Drawn only
+// Two size groups across venues, split at the smallest size from which every combined size came out ahead. Drawn only
 // when every venue's own statistics support that same cutoff (a gap whose 95% interval is clear of zero) and every venue on
 // its own lost below it and won at or above it. There is no combined interval, because the venues' events are not one sample.
-export function combinedGroups(editions: Edition[]): GroupRow[] | null {
+export function combinedGroups(editions: Edition[]): DrawnRow[] | null {
   const sizes = combinedSizes(editions);
   const rates = sizes.map(returnAfterFees);
   const cut = rates.findIndex((rate) => rate !== null && rate > 0);
