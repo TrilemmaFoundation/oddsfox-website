@@ -1,14 +1,16 @@
 # OddsFox website
 
-Static site for [oddsfox.io](https://oddsfox.io). OddsFox analyzes prediction markets and publishes dated **editions**: aggregate reports on who lost money trading Kalshi markets. The first edition covers the 2026 FIFA World Cup.
+Static site for [oddsfox.io](https://oddsfox.io). OddsFox analyzes prediction markets and publishes dated **editions**: aggregate reports on who lost money trading Kalshi and Polymarket markets. The first editions cover the 2026 FIFA World Cup, one per venue.
 
-Pages: `/` (intro and latest report), `/world-cup-2026` (report), and `/world-cup-2026/methods`. The output is fully static, with no runtime secrets and no analytics.
+Pages: `/` (intro and latest report), `/world-cup-2026` (Kalshi report) and `/world-cup-2026/methods`, and `/world-cup-2026/polymarket` (Polymarket report) and `/world-cup-2026/polymarket/methods`. The output is fully static, with no runtime secrets and no analytics.
 
 ## Editions
 
 - `public/data/editions/catalog.json` lists editions per competition and names each competition's `current_edition_id`.
 - Each edition is `<competition id>/<edition id>.json` with an adjacent `<edition id>.sha256` holding the lowercase SHA-256 of the JSON bytes and a newline.
 - The data contract is the [loss edition schema](https://github.com/TrilemmaFoundation/oddsfox/blob/main/kalshi-sports/docs/loss-edition-v1.md).
+- Each venue has its own competition key: `fifa_world_cup_2026` for Kalshi and `fifa_world_cup_2026_polymarket` for Polymarket. A Polymarket edition sets `venue` to `polymarket`, carries a `fees` block with `model: "polymarket"` and the published fee schedules, has equal low and high fee figures, and may carry aggregate wallet counts in `traders`. An edition with no `venue` is Kalshi's.
+- Venue names, routes and venue-specific sentences live in `src/lib/venues.ts`. The two venues are never summed. The Kalshi report shows them side by side once both have a current edition, and until then the Polymarket pages say "first edition pending" and are not linked from the home page or header.
 - The build verifies every edition listed in the catalog against its digest and schema, and fails on any mismatch.
 - Publish an edition by pull request: add the JSON and digest, then update the catalog. A competition with no current edition shows "first edition pending".
 
@@ -27,7 +29,7 @@ Build against the synthetic test edition instead of the published ones:
 ODDSFOX_EDITIONS_DIR="$PWD/tests/fixtures/editions" npm run build
 ```
 
-The fixture is synthetic and does not describe real Kalshi data. Builds using `tests/fixtures/` embed the verified fixture downloads in the report and Methods pages, keeping them separate from the published editions. Other builds link to the JSON and digest in `public/data/editions/`. Setting `ODDSFOX_EDITIONS_DIR` to an external directory does not publish its contents.
+The fixtures are synthetic and do not describe real Kalshi or Polymarket data. `tests/fixtures/editions` holds an edition for each venue. The other two fixture directories hold Kalshi only. Builds using `tests/fixtures/` embed the verified fixture downloads in the report and Methods pages, keeping them separate from the published editions. Other builds link to the JSON and digest in `public/data/editions/`. Setting `ODDSFOX_EDITIONS_DIR` to an external directory does not publish its contents.
 
 ## Design
 

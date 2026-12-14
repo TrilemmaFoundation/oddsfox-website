@@ -6,7 +6,6 @@ import {
   certaintyNote, formatCorrelation, formatPoints, MIN_CLUSTERS, statsTitle,
   type Cutoff, type Estimate, type SizeStatRow,
 } from "@/lib/size-stats";
-import { METHODS } from "./page";
 import styles from "./evidence.module.css";
 
 function intervalText(e: Estimate, format = formatSignedShare) {
@@ -36,9 +35,11 @@ type EvidenceProps = {
   stats: NonNullable<Edition["size_stats"]>;
   rows: SizeStatRow[];
   cutoff: Cutoff | null;
+  // The venue's methods page.
+  methods: string;
 };
 
-export function Evidence({ stats, rows, cutoff }: EvidenceProps) {
+export function Evidence({ stats, rows, cutoff, methods }: EvidenceProps) {
   const certainty = certaintyNote(rows);
   const { correlations } = stats;
   const comparisons = rows.flatMap((row) => row.cutoff ? [row.cutoff] : []);
@@ -106,7 +107,7 @@ export function Evidence({ stats, rows, cutoff }: EvidenceProps) {
             There were {formatCount(stats.clusters)} events. We omit intervals for fewer than {MIN_CLUSTERS} events
             or when the standard error is unavailable.
           </p>
-          <Link href={`${METHODS}#trade-size`}>How we compare trade sizes</Link>
+          <Link href={`${methods}#trade-size`}>How we compare trade sizes</Link>
         </div>
         <div>
           <h3>Correlations</h3>

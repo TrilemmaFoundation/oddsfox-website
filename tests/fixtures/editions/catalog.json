@@ -5,6 +5,12 @@
       "editions": [
         "fifa_world_cup_2026-2026-07-20"
       ]
+    },
+    "fifa_world_cup_2026_polymarket": {
+      "current_edition_id": "fifa_world_cup_2026_polymarket-2026-07-20",
+      "editions": [
+        "fifa_world_cup_2026_polymarket-2026-07-20"
+      ]
     }
   },
   "schema_version": 1

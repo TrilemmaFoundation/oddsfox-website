@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { currentEdition, WORLD_CUP_2026 } from "@/lib/editions";
 import { returnBars, Bars, GroupBars } from "@/components/charts";
 import { formatMoneyWhole } from "@/lib/format";
 import { chartTitle, sizeSplit } from "@/lib/size-split";
 import { afterFeesResult } from "@/lib/findings";
 import { retailWhaleBars } from "@/lib/size-stats";
+import { VENUES, venueEdition } from "@/lib/venues";
 
 // Sizes a line to the column: its font size is the smaller of the given maximum and the largest size at which its characters
 // fit the container (cqi is 1% of the container). perChar is the average character width in em for Poppins 700 at this tracking.
@@ -28,13 +28,23 @@ function Wordmark() {
 const HERO_HEIGHT = "min-h-[calc(100svh_-_var(--foundation-shell-height,var(--tf-header-height)))]";
 
 export default function Home() {
-  const edition = currentEdition(WORLD_CUP_2026);
+  // The headline is Kalshi's. Polymarket's figure is never added to it: its report gets a link once an edition exists.
+  const edition = venueEdition("kalshi");
+  const polymarket = venueEdition("polymarket") !== null;
   const split = edition ? sizeSplit(edition.segments.size_bucket) : null;
   const groups = edition ? retailWhaleBars(edition.size_stats) : null;
   const result = edition ? afterFeesResult(edition.summary) : null;
   const verb = result?.lost === false ? "gained" : "lost";
   const figure = formatMoneyWhole(result?.amount ?? 0);
   const line2 = "on Kalshi's 2026 World Cup markets";
+  const readReport = (
+    <Link
+      href={VENUES.kalshi.report}
+      className="inline-flex min-h-11 items-center rounded-button bg-gold px-5 text-sm font-semibold text-indigo no-underline hover:bg-gold-hover focus-visible:outline-gold"
+    >
+      Read the report
+    </Link>
+  );
   return (
     <section className={`flex items-center bg-ink text-paper ${HERO_HEIGHT}`}>
       <div className="foundation-container w-full">
@@ -55,12 +65,14 @@ export default function Home() {
                     {line2}
                   </span>
                 </h1>
-                <Link
-                  href="/world-cup-2026"
-                  className="inline-flex min-h-11 items-center rounded-button bg-gold px-5 text-sm font-semibold text-indigo no-underline hover:bg-gold-hover focus-visible:outline-gold"
-                >
-                  Read the report
-                </Link>
+                {polymarket ? (
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                    {readReport}
+                    <Link href={VENUES.polymarket.report} className="inline-flex min-h-11 items-center text-sm font-semibold text-paper focus-visible:outline-gold">
+                      Polymarket report
+                    </Link>
+                  </div>
+                ) : readReport}
               </div>
               {split.rows.length > 0 ? (
                 <figure className="@container space-y-6">

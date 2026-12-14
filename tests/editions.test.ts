@@ -4,7 +4,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { currentEdition, readCatalog, WORLD_CUP_2026 } from "../src/lib/editions";
+import { currentEdition, readCatalog, WORLD_CUP_2026, WORLD_CUP_2026_POLYMARKET } from "../src/lib/editions";
 
 const FIXTURE = join(process.cwd(), "tests/fixtures/editions");
 const EDITION = "fifa_world_cup_2026-2026-07-20";
@@ -185,5 +185,57 @@ describe("edition loader: paths and catalog", () => {
     catalog.competitions[WORLD_CUP_2026].current_edition_id = "fifa_world_cup_2026-2026-01-01";
     writeFileSync(join(dir, "catalog.json"), JSON.stringify(catalog));
     expect(() => readCatalog(dir)).toThrow(/not listed/);
+  });
+});
+
+describe("edition loader: Polymarket", () => {
+  const ID = `${WORLD_CUP_2026_POLYMARKET}-2026-07-20`;
+  // Copies the fixture and edits the Polymarket edition, rewriting its digest so only the edit is wrong.
+  function editPolymarket(fn: (e: any) => void): string {
+    const dir = stage();
+    const file = join(dir, WORLD_CUP_2026_POLYMARKET, `${ID}.json`);
+    const json = JSON.parse(readFileSync(file, "utf8"));
+    fn(json);
+    const text = JSON.stringify(json, null, 2);
+    writeFileSync(file, text);
+    writeFileSync(file.replace(/json$/, "sha256"), `${createHash("sha256").update(text).digest("hex")}\n`);
+    return dir;
+  }
+  const load = (fn: (e: any) => void) => () => currentEdition(WORLD_CUP_2026_POLYMARKET, editPolymarket(fn));
+
+  it("reads the venue, the fee schedules and the wallet counts under its own catalogue key", () => {
+    const edition = currentEdition(WORLD_CUP_2026_POLYMARKET, FIXTURE);
+    expect(edition).toMatchObject({ edition_id: ID, venue: "polymarket", fees: { model: "polymarket" } });
+    expect(edition?.traders).toMatchObject({ taker_wallets: 48210, losing_taker_wallets: 31337 });
+    expect(edition!.summary.taker_fees_low).toBeLessThan(edition!.summary.taker_fees_high);
+  });
+
+  it("treats an edition with no venue as Kalshi, and accepts the venue written out", () => {
+    expect(currentEdition(WORLD_CUP_2026, FIXTURE)?.venue).toBeUndefined();
+    expect(currentEdition(WORLD_CUP_2026, edit((e) => (e.venue = "kalshi")))?.venue).toBe("kalshi");
+    expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.venue = "betfair")))).toThrow(/Invalid edition/);
+  });
+
+  it("refuses a fees block that does not match the venue", () => {
+    expect(load((e) => delete e.venue)).toThrow(/fees shape does not match the venue/);
+    expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.venue = "polymarket")))).toThrow(/fees shape does not match the venue/);
+    expect(load((e) => (e.fees.taker_rate = 0.07))).toThrow(/Invalid edition/);
+    expect(load((e) => (e.fees.schedules = []))).toThrow(/Invalid edition/);
+  });
+
+  it("accepts a fee range on either venue, and refuses one whose low end is above its high end", () => {
+    expect(load((e) => (e.summary.taker_fees_high += 1e6))).not.toThrow();
+    expect(load((e) => (e.summary.taker_fees_high = e.summary.taker_fees_low - 1))).toThrow(/summary taker_fees_low > taker_fees_high/);
+    expect(load((e) => (e.segments.size_bucket[0].taker_fees_high = e.segments.size_bucket[0].taker_fees_low - 1))).toThrow(/segments\.size_bucket\..* taker_fees_low > taker_fees_high/);
+    expect(load((e) => (e.daily[0].taker_fees_high = e.daily[0].taker_fees_low - 1))).toThrow(/daily\..* taker_fees_low > taker_fees_high/);
+    expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.summary.taker_fees_high = e.summary.taker_fees_low - 1)))).toThrow(/taker_fees_low > taker_fees_high/);
+  });
+
+  it("checks the wallet counts against each other, and refuses wallet addresses", () => {
+    expect(load((e) => (e.traders.losing_taker_wallets = e.traders.taker_wallets + 1))).toThrow(/exceeds taker_wallets/);
+    expect(load((e) => (e.traders.losing_share = 0.5))).toThrow(/losing_share != losing_taker_wallets \/ taker_wallets/);
+    expect(load((e) => (e.traders.taker_wallets = 0))).toThrow(/Invalid edition/);
+    expect(load((e) => (e.traders.wallets = ["0xabc"]))).toThrow(/Invalid edition/);
+    expect(load((e) => delete e.traders)).not.toThrow();
   });
 });

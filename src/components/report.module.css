@@ -226,3 +226,49 @@
     left: clamp(0.75rem, var(--zero), 100% - 0.75rem);
   }
 }
+
+/* The venue comparison: a label column and one column per venue, so it fits a phone without scrolling. */
+.venues {
+  @apply border-b border-line;
+  padding-block: clamp(2.5rem, 5vw, 4.5rem);
+}
+
+.venues > p {
+  margin-top: 1rem;
+  max-width: 68ch;
+}
+
+.venues table {
+  width: 100%;
+  max-width: 40rem;
+  margin-block: 1.5rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(0.875rem, 1.25vw, 1rem);
+  line-height: 1.4;
+}
+
+.venues caption {
+  font: 600 1.125rem/1.35 var(--font-poppins), sans-serif;
+  text-align: left;
+  padding-bottom: 0.75rem;
+}
+
+.venues :is(td, th) {
+  @apply border-b border-line;
+  text-align: right;
+  padding: 0.875rem 0.5rem;
+}
+
+.venues th {
+  font-weight: 600;
+}
+
+.venues thead th {
+  @apply label text-slate;
+  vertical-align: bottom;
+}
+
+.venues tbody th {
+  text-align: left;
+}

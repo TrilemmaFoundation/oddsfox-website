@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { venueEdition } from "@/lib/venues";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -19,7 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="skip-link">
           Skip to content
         </a>
-        <SiteHeader />
+        <SiteHeader polymarket={venueEdition("polymarket") !== null} />
         <main id="main" className="pt-[var(--foundation-shell-height,var(--tf-header-height))]">
           {children}
         </main>
