@@ -7,7 +7,7 @@ test("landing hero draws retail against whales, named by what each did", async (
   await page.goto("/");
   const figure = page.locator("figure");
   await expect(figure.locator("figcaption")).toHaveText("Retail loses, whales win");
-  await expect(figure.getByText("Average return after fees, by trade size")).toBeVisible();
+  await expect(figure.getByText("Return on stake after fees, by trade size")).toBeVisible();
   await expect(figure.locator("li")).toHaveText([
     "Retail lost-7.1%Trades under $10k",
     "Whales won+1.8%Trades of $10k and over",

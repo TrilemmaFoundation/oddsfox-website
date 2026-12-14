@@ -9,10 +9,12 @@ Pages: `/` (intro and latest report), `/world-cup-2026` (the report, with a sect
 - `public/data/editions/catalog.json` lists editions per competition and names each competition's `current_edition_id`.
 - Each edition is `<competition id>/<edition id>.json` with an adjacent `<edition id>.sha256` holding the lowercase SHA-256 of the JSON bytes and a newline.
 - The data contract is the [loss edition schema](https://github.com/TrilemmaFoundation/oddsfox/blob/main/kalshi-sports/docs/loss-edition-v1.md).
-- Each venue has its own competition key: `fifa_world_cup_2026` for Kalshi and `fifa_world_cup_2026_polymarket` for Polymarket. A Polymarket edition sets `venue` to `polymarket`, carries a `fees` block with `model: "polymarket"` and the published fee schedules, has equal low and high fee figures, and may carry aggregate wallet counts in `traders`. An edition with no `venue` is Kalshi's.
-- Venue names, routes and venue-specific sentences live in `src/lib/venues.ts`. The two venues are never summed. The report shows a comparison, then a section per venue, once both have a current edition. Until Polymarket has one, its section is absent and the home page does not link to it. A venue with no current edition says "first edition pending" in its own section.
+- Each venue has its own competition key: `fifa_world_cup_2026` for Kalshi and `fifa_world_cup_2026_polymarket` for Polymarket. A Polymarket edition sets `venue` to `polymarket`, carries a `fees` block with `model: "polymarket"` and the published fee schedules, can have a fee range when the applicable schedule is uncertain, and may carry aggregate wallet counts in `traders`. An edition with no `venue` is Kalshi's.
+- Venue names, routes and venue-specific sentences live in `src/lib/venues.ts`. If Kalshi has no current edition, its report section shows “First edition pending.” Polymarket appears only once it has a current edition.
+- With both editions available, the homepage adds the unrounded taker results using the lower fee bounds. The report compares the venues side by side and keeps each venue’s statistical evidence separate.
+- The homepage chart shows return on stake for each trade-size range or group. It divides the total result after fees by the total amount staked. Combining venues requires matching trade-size ranges. If the ranges differ, the headline remains visible and the chart is omitted.
 - The build verifies every edition listed in the catalog against its digest and schema, and fails on any mismatch.
-- Publish an edition by pull request: add the JSON and digest, then update the catalog. A competition with no current edition shows "first edition pending".
+- Publish an edition by pull request: add the JSON and digest, then update the catalog. With no current editions, the homepage shows “First edition pending.”
 
 ## Develop
 
@@ -35,7 +37,7 @@ The fixtures are synthetic and do not describe real Kalshi or Polymarket data. `
 
 The page body, charts and icon follow the Trilemma Foundation brand. `src/app/globals.css` defines the ink and paper surfaces, blue links, gain and loss colours, and Poppins and Inter type styles, with the departures listed below.
 
-The report shows Kalshi and Polymarket on one page. Each venue's section leads with the result after fees, then shows the loss breakdown when applicable, returns by trade size and entry price, and the available statistical evidence. Chart labels include signed returns. On phones the tables scroll horizontally with their captions and row labels pinned. Methods has a sticky desktop index and jump links on smaller screens. These layouts use scoped CSS modules.
+The report shows Kalshi and Polymarket on one page. Each venue's section leads with the result after fees, then shows the loss breakdown when applicable, returns by trade size and entry price, and the available statistical evidence. Chart labels include signed returns. On narrow screens, wide tables scroll horizontally within the page. The venue comparison unpins row labels at high magnification to leave space for the values. Methods has a scrollable sticky desktop index and jump links on smaller screens. These layouts use scoped CSS modules.
 
 The header and footer follow the Trilemma Foundation design contract. `src/design/` is a vendored copy of contract 3.0.0 from `TrilemmaFoundation/website_v2`, with its checksums. Do not edit it. To update it, run `node scripts/sync-design.mjs --to ../oddsfox-website` from a `website_v2` checkout, then `npm run check:design`. `npm run lint` runs the same check.
 

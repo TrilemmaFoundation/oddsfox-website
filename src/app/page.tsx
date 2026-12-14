@@ -18,7 +18,7 @@ function fitLine(text: string, max: string, perChar: number) {
 // from the file's 1500x303 intrinsic size and the layout does not shift.
 function Wordmark() {
   return (
-    <a href="https://www.trilemma.foundation/" className="mb-8 block w-fit focus-visible:outline-gold">
+    <a href="https://www.trilemma.foundation/" className="mb-6 block w-fit focus-visible:outline-gold">
       {/* Fixed-size static asset, as in the footer. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/foundation/logos/trilemma-foundation-logo-white.png" alt="Trilemma Foundation" width={1500} height={303} className="block h-7 w-auto sm:h-9" />
@@ -37,6 +37,7 @@ export default function Home() {
   const split = edition ? sizeSplit(both ? combinedSizes(both) : edition.segments.size_bucket) : null;
   const groups = both ? combinedGroups(both) : edition ? retailWhaleBars(edition.size_stats) : null;
   const result = edition ? afterFeesResult(both ? combinedSummary(both) : edition.summary) : null;
+  const even = result?.amount === 0;
   const verb = result?.lost === false ? "gained" : "lost";
   const figure = formatMoneyWhole(result?.amount ?? 0);
   const line2 = both ? "on 2026 World Cup prediction markets" : `on ${edition ? VENUES[editionVenue(edition)].name : ""}'s 2026 World Cup markets`;
@@ -51,50 +52,50 @@ export default function Home() {
   return (
     <section className={`flex items-center bg-ink text-paper ${HERO_HEIGHT}`}>
       <div className="foundation-container w-full">
-        <div className="mx-auto max-w-7xl py-16 sm:py-24">
+        <div className="mx-auto max-w-7xl py-10 sm:py-16">
           {edition && split ? (
-            <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+            <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
               <div className="@container space-y-6">
                 <Wordmark />
                 <h1>
                   <span
                     className="title block whitespace-nowrap [--hero-size:4.5rem] sm:[--hero-size:7rem]"
-                    style={fitLine(`${figure} ${verb}`, "var(--hero-size)", 0.62)}
+                    style={fitLine(even ? "Takers broke even" : `${figure} ${verb}`, "var(--hero-size)", 0.62)}
                   >
-                    <span data-testid="hero-loss">{figure}</span>{" "}
-                    <span className={verb === "lost" ? "text-danger-dark" : "text-success-dark"}>{verb}</span>
+                    {even ? "Takers broke even" : (
+                      <>
+                        <span data-testid="hero-loss">{figure}</span>{" "}
+                        <span className={verb === "lost" ? "text-danger-dark" : "text-success-dark"}>{verb}</span>
+                      </>
+                    )}
                   </span>{" "}
-                  <span className="figure-text mt-2 block whitespace-nowrap" style={fitLine(line2, "1.5rem", 0.56)}>
+                  <span className="figure-text mt-2 block text-balance" style={{ fontSize: "clamp(1rem, 5cqi, 1.5rem)" }}>
                     {line2}
                   </span>
                 </h1>
-                {both && <p className="text-sm text-mist">{both.map((e) => VENUES[editionVenue(e)].name).join(" and ")} combined, after fees</p>}
+                <p className="text-sm text-mist">
+                  {both ? `${both.map((e) => VENUES[editionVenue(e)].name).join(" and ")} combined, after fees` : "After fees"}
+                </p>
                 {readReport}
               </div>
               {split.rows.length > 0 ? (
                 <figure className="@container space-y-6">
                   {/* The two group names state the finding, so the title is for screen readers only when they are drawn. */}
                   <figcaption
-                    className={groups ? "sr-only" : "figure-text whitespace-nowrap"}
-                    style={groups ? undefined : fitLine(chartTitle(split, false), "1.5rem", 0.56)}
+                    className={groups ? "sr-only" : "figure-text text-balance"}
+                    style={groups ? undefined : { fontSize: "clamp(1.125rem, 4cqi, 1.5rem)" }}
                   >
                     {chartTitle(split, groups !== null)}
                   </figcaption>
-                  {groups ? (
-                    <>
-                      <GroupBars rows={groups} />
-                      <p className="text-sm text-mist">Average return after fees, by trade size</p>
-                    </>
-                  ) : (
-                    <Bars tone="dark" rows={returnBars(split.rows)} />
-                  )}
+                  {groups ? <GroupBars rows={groups} /> : <Bars tone="dark" rows={returnBars(split.rows)} />}
+                  <p className="text-sm text-mist">Return on stake after fees, by trade size</p>
                 </figure>
               ) : null}
             </div>
           ) : (
-            <div className="space-y-6">
+            <div className="@container space-y-6">
               <Wordmark />
-              <h1 className="title sm:text-[4rem]">Who loses money on prediction markets</h1>
+              <h1 className="title text-balance" style={{ fontSize: "min(17cqi, 4rem)" }}>Who loses money on prediction markets</h1>
               <p className="text-mist">First edition pending.</p>
             </div>
           )}

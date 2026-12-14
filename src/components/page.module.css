@@ -1,6 +1,7 @@
 @reference "../app/globals.css";
 
 .page {
+  --section-space: clamp(2.5rem, 4vw, 4rem);
   font-size: clamp(1rem, 0.9rem + 0.3vw, 1.125rem);
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -15,6 +16,11 @@
   margin-bottom: clamp(1.75rem, 3vw, 3rem);
 }
 
+.page section + section:has(> .header),
+.page nav + section:has(> .header) {
+  margin-top: var(--section-space);
+}
+
 .header {
   @apply border-b border-line;
   padding-bottom: 1.25rem;
@@ -27,9 +33,9 @@
   text-wrap: balance;
 }
 
-/* A venue's heading. */
+/* Keep venue names intact and below the 17cqi title cap when text is enlarged. */
 .page h2 {
-  font: 700 clamp(1.75rem, 3vw, 2.5rem)/1.15 var(--font-poppins), sans-serif;
+  font: 700 min(15cqi, clamp(1.75rem, 3vw, 2.5rem))/1.15 var(--tf-font-display);
   letter-spacing: -0.03em;
   text-wrap: balance;
   scroll-margin-top: 1.5rem;
@@ -37,7 +43,7 @@
 
 /* A section within a venue. */
 .page h3 {
-  font: 700 clamp(1.5rem, 2.45vw, 2rem)/1.2 var(--font-poppins), sans-serif;
+  font: 700 min(14cqi, clamp(1.5rem, 2.45vw, 2rem))/1.2 var(--tf-font-display);
   letter-spacing: -0.025em;
   text-wrap: balance;
   scroll-margin-top: 1.5rem;
@@ -101,7 +107,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.75rem;
-  padding-block: clamp(2.5rem, 5vw, 4.5rem);
+  padding-block: var(--section-space);
 }
 
 .finding > div {
@@ -109,7 +115,7 @@
 }
 
 @container edition (min-width: 60rem) {
-  .finding {
+  .finding:has(> figure) {
     grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
     gap: clamp(3rem, 5vw, 5rem);
   }

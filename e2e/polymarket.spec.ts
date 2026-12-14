@@ -134,3 +134,29 @@ test("the header lists the report and Methods only, and Methods is the same page
     await expect(header.getByRole("link", { name: "Methods", exact: true })).toHaveAttribute("href", METHODS);
   }
 });
+
+test("narrow comparisons keep numbers intact and link to the combined calculation", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(REPORT);
+  const comparison = page.getByRole("region", { name: "Compare venues" });
+  await expect(page.getByText("Scroll sideways to compare both platforms.")).toBeVisible();
+  const geometry = await comparison.evaluate((el) => {
+    const row = el.querySelector("tbody tr")!;
+    const label = row.querySelector("th")!;
+    const left = label.getBoundingClientRect().left;
+    el.scrollLeft = el.scrollWidth;
+    const value = row.lastElementChild!.getBoundingClientRect();
+    return {
+      moved: el.scrollLeft,
+      pinned: label.getBoundingClientRect().left === left,
+      visible: value.left >= label.getBoundingClientRect().right - 1 && value.right <= el.getBoundingClientRect().right + 1,
+    };
+  });
+  expect(geometry.moved).toBeGreaterThan(0);
+  expect(geometry.pinned && geometry.visible).toBe(true);
+  await page.getByRole("link", { name: "How the homepage total is calculated" }).click();
+  await expect(page).toHaveURL(/methods#combined$/);
+  const heading = page.getByRole("heading", { name: "How the homepage combines both platforms" });
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual((await page.locator(".foundation-header").boundingBox())!.height);
+});

@@ -54,6 +54,7 @@ test("landing hero leads with the after-fee loss and the return by trade size", 
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("$49M lost on 2026 World Cup prediction markets");
   const figure = page.locator("figure");
+  await expect(figure.getByText("Return on stake after fees, by trade size")).toBeVisible();
   // No size came out ahead in the fixture.
   await expect(figure.locator("figcaption")).toHaveText("Every trade size lost money after fees");
   // Both venues' result after fees divided by both venues' taker cost.
@@ -467,4 +468,70 @@ test("report stat values stay on one line at 320px with double-sized text", asyn
     expect(layout.right, id).toBeLessThanOrEqual(layout.boxRight + 1);
   }
   await noSidewaysScroll(page);
+});
+
+for (const path of PAGES.slice(1)) {
+  test(`${path} keeps distinct display headings on mobile and desktop`, async ({ page }) => {
+    await page.goto(path);
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate(() => document.fonts.ready);
+      const sizes = [];
+      for (const tag of ["h1", "h2", "h3"]) {
+        const heading = page.locator(`main ${tag}`).first();
+        await expect(heading).toHaveCSS("font-family", /Poppins/);
+        await expect(heading).toHaveCSS("font-weight", "700");
+        sizes.push(await heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)));
+      }
+      expect(sizes[0]).toBeGreaterThan(sizes[1]);
+      expect(sizes[1]).toBeGreaterThan(sizes[2]);
+      expect(sizes[2]).toBeGreaterThanOrEqual(22);
+    }
+  });
+}
+
+test("the entire Methods index is keyboard accessible on a short desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 480 });
+  await page.goto("/world-cup-2026/methods");
+  const nav = page.getByRole("navigation", { name: "On this page" });
+  const links = nav.getByRole("link");
+  await links.first().focus();
+  for (let i = 1; i < await links.count(); i++) await page.keyboard.press("Tab");
+  await expect(links.last()).toBeFocused();
+  await expect(links.last()).toBeInViewport({ ratio: 1 });
+  expect(await nav.evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(480);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#polymarket-data$/);
+});
+
+for (const path of PAGES.slice(1)) {
+  test(`${path} keeps venue names intact at 200% text on a narrow phone`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(path);
+    await page.addStyleTag({ content: "html { font-size: 200% !important }" });
+    await page.evaluate(() => document.fonts.ready);
+    const venue = page.getByRole("heading", { name: "Polymarket", exact: true });
+    const lines = await venue.evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+    expect(lines).toBeLessThan(1.1);
+    const sizes = await page.locator("main h1, main #polymarket, main h3").evaluateAll((els) =>
+      els.map((el) => ({ level: el.tagName, size: parseFloat(getComputedStyle(el).fontSize) })),
+    );
+    const venueSize = sizes.find((heading) => heading.level === "H2")!.size;
+    expect(sizes[0].size).toBeGreaterThan(venueSize);
+    expect(sizes.filter((heading) => heading.level === "H3").every((heading) => heading.size < venueSize)).toBe(true);
+  });
+}
+
+test("mobile menu restores focus and missing pages offer a working way home", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const response = await page.goto("/missing");
+  expect(response?.status()).toBe(404);
+  const menu = page.getByRole("button", { name: "Open Menu" });
+  await menu.press("Enter");
+  await expect(page.getByRole("button", { name: "Close Menu" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await page.getByRole("link", { name: "OddsFox home" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("link", { name: "Read the report", exact: true })).toBeVisible();
 });

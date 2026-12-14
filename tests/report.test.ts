@@ -61,6 +61,9 @@ it("offers the glossary but no data links or unavailable sections before publica
   const report = renderToStaticMarkup(Report());
   const methods = renderToStaticMarkup(Methods());
   expect(report).toContain("First edition pending");
+  const home = renderToStaticMarkup(Home());
+  expect(home).toContain("First edition pending");
+  expect(home).not.toContain("Read the report");
   expect(methods).toContain('href="#kalshi-terms"');
   expect(methods).not.toContain('href="#kalshi-coverage"');
   expect(report + methods).not.toMatch(/<figure|<table|\/data\/editions\//);
@@ -74,6 +77,10 @@ it.each([[0, "Broke even"], [500, "Gained"]] as const)("handles a net result of 
   edition.summary.taker_pnl = net + edition.summary.taker_fees_low;
   serve(edition);
   const report = renderToStaticMarkup(Report());
+  const home = renderToStaticMarkup(Home());
+  expect(home).toContain(net === 0 ? "Takers broke even" : ">gained<");
+  expect(home).toContain(">After fees<");
+  if (net === 0) expect(home).not.toMatch(/>gained<|>lost</);
   expect(report).toContain(description + " after estimated fees");
   expect(report).not.toContain("Where the money went");
   expect(report).not.toContain("Taker losses after estimated fees");
@@ -145,6 +152,10 @@ it("compares the venues side by side only when both have an edition, and sums th
   vi.stubEnv("ODDSFOX_EDITIONS_DIR", both);
   const report = renderToStaticMarkup(Report());
   expect(report).toContain("They differ in users, fee models and market lists");
+  expect(report).toContain("The homepage adds up the results after fees");
+  const methods = renderToStaticMarkup(Methods());
+  expect(methods).toContain("lower end of each platform’s fee range");
+  expect(methods).toContain("divide the combined result after fees by the combined amount staked");
   // Rows in order: contracts, staked, result after fees, return on stake, fees. Kalshi first.
   const cells = [...report.matchAll(/data-testid="compare-(kalshi|polymarket)">([^<]*)</g)].map((m) => m[2]);
   expect(cells).toEqual(["756,973,481", "1,513,946,962", "$363.7M", "$727.4M", "-$20.6M", "-$28.9M", "-5.7%", "-4%", "$12.2M", "$12.2M"]);
@@ -157,8 +168,20 @@ it("compares the venues side by side only when both have an edition, and sums th
 
   serve(fixture);
   const alone = renderToStaticMarkup(Report());
+  expect(renderToStaticMarkup(Methods())).not.toContain('id="combined"');
   expect(alone).not.toMatch(/Polymarket|id="venues"|#venues|id="polymarket"/);
   expect(renderToStaticMarkup(Home())).not.toContain("Polymarket");
+});
+
+it("keeps the combined headline but omits the chart when venue size ranges differ", () => {
+  const other = structuredClone(polymarket);
+  other.segments.size_bucket[0].bucket = "different-range";
+  const kalshi = editions.currentEdition(editions.WORLD_CUP_2026, both)!;
+  serve(kalshi, other);
+  const home = renderToStaticMarkup(Home());
+  expect(home).toContain(">$49M<");
+  expect(home).not.toContain("<figure");
+  expect(home).not.toContain("Return on stake after fees, by trade size");
 });
 
 it("keeps every id unique on the shared pages, with both venues present", () => {

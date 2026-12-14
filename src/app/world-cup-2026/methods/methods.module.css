@@ -13,7 +13,7 @@
 
 .index p {
   color: var(--color-ink);
-  font-family: var(--font-poppins), sans-serif;
+  font-family: var(--tf-font-display);
   font-weight: 600;
   margin-bottom: 0.5rem;
 }
@@ -37,8 +37,14 @@
   color: var(--color-ink);
 }
 
+.index > div > a {
+  font: 600 1rem/1.3 var(--tf-font-display);
+}
+
 .index > div + div {
-  margin-top: 1rem;
+  @apply border-t border-line;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
 }
 
 .reading {
@@ -48,7 +54,7 @@
 
 .section + .section {
   @apply border-t border-line;
-  margin-top: clamp(2.5rem, 5vw, 4rem);
+  margin-top: var(--section-space);
   padding-top: 2rem;
 }
 
@@ -57,7 +63,7 @@
 }
 
 .section h4 {
-  font-family: var(--font-poppins), sans-serif;
+  font-family: var(--tf-font-display);
   font-size: 1rem;
   font-weight: 600;
 }
@@ -69,6 +75,11 @@
 .section dl + p,
 .section pre + p {
   margin-top: 1rem;
+}
+
+.combined {
+  margin-top: 1.5rem;
+  scroll-margin-top: 1.5rem;
 }
 
 .glossary {
@@ -132,9 +143,10 @@
 
 .section pre {
   @apply bg-line;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   margin-top: 1rem;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   overflow-x: auto;
   padding: 1rem;
   user-select: all;
@@ -152,20 +164,27 @@
 
 @container edition (min-width: 60rem) {
   .layout {
-    grid-template-columns: 12rem minmax(0, 1fr);
-    gap: clamp(4rem, 8vw, 8rem);
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: clamp(3rem, 6vw, 6rem);
   }
 
   .index {
     position: sticky;
-    top: calc(var(--foundation-shell-height, var(--tf-header-height)) + 2rem);
+    @apply border-r border-line;
+    --index-top: calc(var(--foundation-shell-height, var(--tf-header-height)) + 1.5rem);
+    top: var(--index-top);
+    max-height: calc(100dvh - var(--index-top) - 1rem);
+    overflow-y: auto;
+    padding: 4px 1.25rem 4px 4px;
+    margin: -4px 0 0 -4px;
   }
 
   .index ul {
-    max-height: calc(100dvh - var(--foundation-shell-height, var(--tf-header-height)) - 6rem);
-    overflow-y: auto;
-    padding-inline: 4px;
-    margin-inline: -4px;
     display: block;
+    padding-left: 1rem;
+  }
+
+  .index li a {
+    min-height: 2rem;
   }
 }

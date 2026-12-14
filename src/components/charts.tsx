@@ -35,10 +35,10 @@ export function Bars({ rows, tone }: { rows: BarRow[]; tone: "dark" | "light" })
             className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[10.5rem_1fr_minmax(4rem,auto)]"
           >
             <span className="sm:whitespace-nowrap" data-chart-text>{row.label}</span>
-            <span className="text-right tabular-nums sm:order-last" data-chart-text>
+            <span className="text-right font-semibold tabular-nums sm:order-last" data-chart-text>
               {row.text}
             </span>
-            <div className="relative col-span-2 h-6 sm:col-span-1" aria-hidden="true">
+            <div className="relative col-span-2 h-4 sm:col-span-1 sm:h-6" aria-hidden="true">
               <span className={`absolute inset-y-0 w-px ${dark ? "bg-mist" : "bg-slate"}`} style={{ left: `${zero}%` }} />
               <span
                 className={`absolute inset-y-0 ${BAR[tone][barColour(row.value)]}`}

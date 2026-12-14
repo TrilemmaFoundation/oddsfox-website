@@ -268,6 +268,19 @@ export function WorldCupMethods({ kalshi, polymarket }: { kalshi: Edition | null
                   The World Cup report follows the taker&apos;s side of every trade on {VENUES[venue].name}. We assume each contract is held to
                   settlement and subtract the amount paid from the final payout to calculate the result before fees.
                 </p>
+                {venue === "kalshi" && kalshi && polymarket && (
+                  <div id="combined" className={styles.combined}>
+                    <h4>How the homepage combines both platforms</h4>
+                    <p>
+                      We use the lower end of each platform’s fee range, add the two after-fee results and round the total
+                      for display. Adding the rounded figures in the report can give a slightly different answer.
+                    </p>
+                    <p>
+                      For each matching trade size, we divide the combined result after fees by the combined amount staked.
+                      We calculate confidence intervals separately for each platform.
+                    </p>
+                  </div>
+                )}
                 <dl className={styles.glossary}>
                   <div><dt>Taker</dt><dd>The trader who accepts a posted price.</dd></div>
                   <div><dt>Maker</dt><dd>The trader whose order was already available at that price.</dd></div>

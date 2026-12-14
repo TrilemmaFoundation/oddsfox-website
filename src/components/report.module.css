@@ -27,7 +27,7 @@
 
 .stats dd,
 .split dd {
-  font: 700 clamp(1.375rem, 2.4vw, 1.75rem)/1.1 var(--font-poppins), sans-serif;
+  font: 700 clamp(1.375rem, 2.4vw, 1.75rem)/1.1 var(--tf-font-display);
   letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
 }
@@ -55,16 +55,9 @@
   min-height: 2.75rem;
 }
 
-@container edition (max-width: 35.99rem) {
-  .contents {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
-  }
-}
-
 .split figcaption,
 .chart figcaption {
-  font: 600 1rem/1.5 var(--font-poppins), sans-serif;
+  font: 600 1rem/1.5 var(--tf-font-display);
 }
 
 .splitBar {
@@ -227,10 +220,10 @@
   }
 }
 
-/* The venue comparison: a label column and one column per venue, so it fits a phone without scrolling. */
+/* Keep the comparison aligned with the explanation above it. */
 .venues {
   @apply border-b border-line;
-  padding-block: clamp(2.5rem, 5vw, 4.5rem);
+  padding-block: var(--section-space);
 }
 
 .venues > p {
@@ -238,18 +231,29 @@
   max-width: 68ch;
 }
 
+.comparisonHint {
+  @apply text-slate;
+  display: none;
+  font-size: 0.875rem;
+}
+
+.comparison {
+  max-width: 68ch;
+  margin-block: 1.5rem;
+  overflow-x: auto;
+}
+
 .venues table {
   width: 100%;
-  max-width: 40rem;
-  margin-block: 1.5rem;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-variant-numeric: tabular-nums;
   font-size: clamp(0.875rem, 1.25vw, 1rem);
   line-height: 1.4;
 }
 
 .venues caption {
-  font: 600 1.125rem/1.35 var(--font-poppins), sans-serif;
+  font: 600 1.125rem/1.35 var(--tf-font-display);
   text-align: left;
   padding-bottom: 0.75rem;
 }
@@ -265,10 +269,63 @@
 }
 
 .venues thead th {
-  @apply label text-slate;
+  @apply text-slate;
+  font-size: 0.875rem;
   vertical-align: bottom;
 }
 
-.venues tbody th {
+.venues tr > :first-child {
+  @apply bg-paper;
+  position: sticky;
+  left: 0;
   text-align: left;
+  padding-left: 0;
+}
+
+.venues tr > :last-child {
+  padding-right: 0;
+}
+
+.venues td,
+.venues thead th {
+  white-space: nowrap;
+}
+
+.venues caption span {
+  position: sticky;
+  left: 0;
+  display: block;
+  max-width: 100cqi;
+}
+
+@container edition (max-width: 20.99rem) {
+  .comparisonHint {
+    display: block;
+  }
+
+  .comparison {
+    margin-top: 0.75rem;
+  }
+
+  .venues table {
+    min-width: 21rem;
+  }
+}
+
+/* At high zoom a pinned label would obscure the values. */
+@container edition (max-width: 16.99rem) {
+  .venues tr > :first-child {
+    position: static;
+  }
+}
+
+@container edition (max-width: 26rem) {
+  .venues :is(td, th) {
+    padding-inline: 0.25rem;
+  }
+
+  .venues tbody th {
+    min-width: min(6rem, 35cqi);
+    overflow-wrap: normal;
+  }
 }
