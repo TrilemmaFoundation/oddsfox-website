@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Page } from "@/components/page";
 import { WorldCupReport } from "@/components/world-cup-report";
 import type { Edition, Venue } from "@/lib/editions";
 import { formatCount, formatMoney, formatSignedShare } from "@/lib/format";
@@ -7,10 +7,14 @@ import { returnAfterFees } from "@/lib/returns";
 import { VENUES, venueEdition } from "@/lib/venues";
 import styles from "@/components/report.module.css";
 
-export const metadata: Metadata = {
-  title: "2026 FIFA World Cup report",
-  description: "Where the money went on Kalshi’s 2026 World Cup markets, with returns by trade size and entry price.",
-};
+// Polymarket is named only once it has an edition, so the description never promises a section the page lacks.
+export function generateMetadata(): Metadata {
+  const venues = venueEdition("polymarket") ? "Kalshi’s and Polymarket’s" : "Kalshi’s";
+  return {
+    title: "2026 FIFA World Cup report",
+    description: `Where the money went on ${venues} 2026 World Cup markets, with returns by trade size and entry price.`,
+  };
+}
 
 const VENUE_ORDER: Venue[] = ["kalshi", "polymarket"];
 
@@ -48,19 +52,28 @@ function Comparison({ editions }: { editions: Record<Venue, Edition> }) {
         </tbody>
       </table>
       <p className="text-slate">
-        Both fee figures are the lower end of an estimated range. Polymarket fee rates are measured from on-chain trades.
+        Each fee figure is the lower end of that venue’s range. Kalshi’s range is estimated. Polymarket’s comes from fee rates measured on chain.
       </p>
-      <Link className="inline-flex min-h-11 items-center" href={VENUES.polymarket.report}>Read the Polymarket report</Link>
     </section>
   );
 }
 
-export default function KalshiWorldCupReport() {
+export default function WorldCupReportPage() {
   const kalshi = venueEdition("kalshi");
   const polymarket = venueEdition("polymarket");
   return (
-    <WorldCupReport edition={kalshi} venue="kalshi">
+    <Page title={<>Who <span className="text-danger">lost</span> money on 2026 World Cup prediction markets</>}>
+      {/* Polymarket's section only exists once it has an edition, so the links to it do too. */}
+      {polymarket && (
+        <nav className={styles.contents} aria-label="On this page">
+          {kalshi && <a href="#venues">Venues</a>}
+          <a href="#kalshi">Kalshi</a>
+          <a href="#polymarket">Polymarket</a>
+        </nav>
+      )}
       {kalshi && polymarket && <Comparison editions={{ kalshi, polymarket }} />}
-    </WorldCupReport>
+      <WorldCupReport edition={kalshi} venue="kalshi" />
+      {polymarket && <WorldCupReport edition={polymarket} venue="polymarket" />}
+    </Page>
   );
 }

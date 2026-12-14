@@ -1,11 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { Edition } from "@/lib/editions";
+import type { Edition, Venue } from "@/lib/editions";
 import { compactTradeSize, formatCount, formatSignedShare } from "@/lib/format";
 import {
   certaintyNote, formatCorrelation, formatPoints, MIN_CLUSTERS, statsTitle,
   type Cutoff, type Estimate, type SizeStatRow,
 } from "@/lib/size-stats";
+import { ROUTES } from "@/lib/venues";
 import styles from "./evidence.module.css";
 
 function intervalText(e: Estimate, format = formatSignedShare) {
@@ -35,17 +36,16 @@ type EvidenceProps = {
   stats: NonNullable<Edition["size_stats"]>;
   rows: SizeStatRow[];
   cutoff: Cutoff | null;
-  // The venue's methods page.
-  methods: string;
+  venue: Venue;
 };
 
-export function Evidence({ stats, rows, cutoff, methods }: EvidenceProps) {
+export function Evidence({ stats, rows, cutoff, venue }: EvidenceProps) {
   const certainty = certaintyNote(rows);
   const { correlations } = stats;
   const comparisons = rows.flatMap((row) => row.cutoff ? [row.cutoff] : []);
   return (
-    <section aria-labelledby="size-stats" className={styles.evidence}>
-      <h2 id="size-stats">Statistical evidence</h2>
+    <section aria-labelledby={`${venue}-size-stats`} className={styles.evidence}>
+      <h3 id={`${venue}-size-stats`}>Statistical evidence</h3>
       {comparisons.length > 0 && (
         <>
           <p>
@@ -101,16 +101,16 @@ export function Evidence({ stats, rows, cutoff, methods }: EvidenceProps) {
 
       <div className={styles.notes}>
         <div>
-          <h3>How to read the intervals</h3>
+          <h4>How to read the intervals</h4>
           <p>
             The 95% intervals account for trades clustering within the same match or tournament event.
             There were {formatCount(stats.clusters)} events. We omit intervals for fewer than {MIN_CLUSTERS} events
             or when the standard error is unavailable.
           </p>
-          <Link href={`${methods}#trade-size`}>How we compare trade sizes</Link>
+          <Link href={`${ROUTES.methods}#${venue}-trade-size`}>How we compare trade sizes</Link>
         </div>
         <div>
-          <h3>Correlations</h3>
+          <h4>Correlations</h4>
           <p>
             Across {rows.length} size groups, the rank correlation between size and return was {formatCorrelation(correlations.bucket_rank)}.
             For individual trades, the correlation of log trade size in dollars with return was{" "}

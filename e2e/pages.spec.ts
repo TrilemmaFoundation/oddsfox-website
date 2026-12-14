@@ -16,8 +16,8 @@ async function checkDownload(page: Page, link: Locator, extension: "json" | "sha
   expect(readFileSync(await download.path()).equals(readFileSync(join(fixtureDir, filename)))).toBe(true);
 }
 
-const PAGES = ["/", "/world-cup-2026", "/world-cup-2026/methods", "/world-cup-2026/polymarket", "/world-cup-2026/polymarket/methods"];
-const REPORT_TITLE = "Who lost money on Kalshi's 2026 World Cup markets";
+const PAGES = ["/", "/world-cup-2026", "/world-cup-2026/methods"];
+const REPORT_TITLE = "Who lost money on 2026 World Cup prediction markets";
 
 // Colours, from the brand's status tokens (light and dark surfaces) and the gold token.
 const DANGER = "rgb(200, 55, 45)";
@@ -190,26 +190,33 @@ test("no page carries the closing note", async ({ page }) => {
 test("report leads with the loss and retains the edition figures", async ({ page }) => {
   await page.goto("/world-cup-2026");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(REPORT_TITLE);
-  for (const [id, text] of Object.entries(stats)) await expect(page.getByTestId(id)).toHaveText(text);
-  await expect(page.getByText("Trades that lost, before fees")).toBeVisible();
+  const kalshi = page.locator("section[aria-labelledby=kalshi]");
+  await expect(kalshi.getByRole("heading", { level: 2 })).toHaveText("Kalshi");
+  for (const [id, text] of Object.entries(stats)) await expect(kalshi.getByTestId(id)).toHaveText(text);
+  await expect(kalshi.getByText("Trades that lost, before fees")).toBeVisible();
   await expect(page.getByText("All figures are after estimated fees.")).toHaveCount(0);
-  const sizes = await Promise.all(Object.keys(stats).map((id) => page.getByTestId(id).evaluate((el) => parseFloat(getComputedStyle(el).fontSize))));
+  const sizes = await Promise.all(Object.keys(stats).map((id) => kalshi.getByTestId(id).evaluate((el) => parseFloat(getComputedStyle(el).fontSize))));
   expect(sizes[0]).toBeGreaterThan(sizes[1]);
   expect(sizes[0]).toBeGreaterThan(sizes[2]);
-  await expect(page.getByText(/20 July 2026/).first()).toBeVisible();
-  const money = page.locator("section[aria-labelledby=money]");
+  await expect(kalshi.getByText(/20 July 2026/).first()).toBeVisible();
+  const money = page.locator("section[aria-labelledby=kalshi-money]");
   await expect(money).toContainText("$8.4M");
   await expect(money).toContainText("$12.2M");
-  await expect(page.locator("section[aria-labelledby=size]")).toContainText("Every trade size lost money after fees");
-  await expect(page.locator("section[aria-labelledby=price]")).toContainText("-103.3%");
-  await expect(page.locator("section[aria-labelledby=price]")).toContainText("1 to 5 cents");
+  await expect(page.locator("section[aria-labelledby=kalshi-size]")).toContainText("Every trade size lost money after fees");
+  await expect(page.locator("section[aria-labelledby=kalshi-price]")).toContainText("-103.3%");
+  await expect(page.locator("section[aria-labelledby=kalshi-price]")).toContainText("1 to 5 cents");
 });
 
-for (const [path, ids] of [
-  ["/world-cup-2026", ["money", "size", "price", "venues"]],
-  ["/world-cup-2026/methods", ["terms", "coverage", "fees", "limitations", "people", "data"]],
-  ["/world-cup-2026/polymarket", ["money", "wallets", "size", "price"]],
-  ["/world-cup-2026/polymarket/methods", ["terms", "coverage", "fees", "limitations", "people", "data"]],
+// Each page's index, and every heading on it in reading order. The report's index lists the venues; the methods index lists every part.
+const METHODS_PARTS = ["terms", "coverage", "fees", "limitations", "people", "data"];
+const METHODS_ORDER = ["kalshi", ...METHODS_PARTS.map((part) => `kalshi-${part}`), "polymarket", ...METHODS_PARTS.map((part) => `polymarket-${part}`)];
+for (const [path, navIds, headingIds] of [
+  [
+    "/world-cup-2026",
+    ["venues", "kalshi", "polymarket"],
+    ["venues", "kalshi", "kalshi-money", "kalshi-size", "kalshi-price", "polymarket", "polymarket-money", "polymarket-wallets", "polymarket-size", "polymarket-price"],
+  ],
+  ["/world-cup-2026/methods", METHODS_ORDER, METHODS_ORDER],
 ] as const) {
   test(`${path} index links to visible sections in reading order without JavaScript`, async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
@@ -219,13 +226,13 @@ for (const [path, ids] of [
       const nav = page.getByRole("navigation", { name: "On this page" });
       await expect(nav).toBeVisible();
       const hrefs = await nav.locator('a[href^="#"]').evaluateAll((links) => links.map((link) => link.getAttribute("href")));
-      expect(hrefs).toEqual(ids.map((id) => `#${id}`));
-      const headings = page.locator("main h2[id]");
-      expect(await headings.evaluateAll((nodes) => nodes.map((node) => node.id))).toEqual([...ids]);
-      for (const id of ids) {
+      expect(hrefs).toEqual(navIds.map((id) => `#${id}`));
+      const headings = page.locator("main :is(h2, h3)[id]");
+      expect(await headings.evaluateAll((nodes) => nodes.map((node) => node.id))).toEqual([...headingIds]);
+      for (const id of navIds) {
         await nav.locator(`a[href="#${id}"]`).click();
         await expect(page).toHaveURL(new RegExp(`#${id}$`));
-        await expect(page.locator(`h2#${id}`)).toBeVisible();
+        await expect(page.locator(`[id="${id}"]`)).toBeVisible();
       }
     } finally {
       await context.close();
@@ -239,7 +246,8 @@ test("methods has a sticky desktop index beside one reading column", async ({ pa
   const nav = page.getByRole("navigation", { name: "On this page" });
   await expect(nav).toHaveCSS("position", "sticky");
   const index = await nav.boundingBox();
-  const sections = await page.locator("main section[aria-labelledby]").all();
+  // The sections that hold a heading of their own, so a venue's section, which wraps them, is not counted.
+  const sections = await page.locator("main section[aria-labelledby]:has(> h3)").all();
   expect(sections.length).toBeGreaterThanOrEqual(6);
   const boxes = await Promise.all(sections.map((section) => section.boundingBox()));
   expect(index).not.toBeNull();
@@ -253,7 +261,7 @@ test("methods has a sticky desktop index beside one reading column", async ({ pa
 
 test("report figures have readable annotations and signed bars match their values", async ({ page }) => {
   await page.goto("/world-cup-2026");
-  const figures = page.locator("main figure");
+  const figures = page.locator("section[aria-labelledby=kalshi] figure");
   await expect(figures).toHaveCount(3);
   for (const figure of await figures.all()) {
     await expect(figure.locator("figcaption")).toBeVisible();
@@ -274,21 +282,24 @@ test("report figures have readable annotations and signed bars match their value
   expect(await countPainted(page, GOLD)).toBe(0);
 });
 
-test("report has methods and data links before and after the findings", async ({ page }) => {
+test("each venue's report has methods and data links before and after its findings", async ({ page }) => {
   await page.goto("/world-cup-2026");
   await expect(page.locator("details")).toHaveCount(0);
-  const main = page.getByRole("main");
-  const methods = main.getByRole("link", { name: "Methods", exact: true });
-  const data = main.getByRole("link", { name: "Download the data", exact: true });
-  await expect(methods).toHaveCount(2);
-  await expect(data).toHaveCount(2);
-  for (const link of await methods.all()) await expect(link).toHaveAttribute("href", "/world-cup-2026/methods");
-  for (const link of await data.all()) await checkDownload(page, link, "json");
-  const money = (await page.locator("h2#money").boundingBox())!;
-  const price = (await page.locator("h2#price").boundingBox())!;
-  for (const links of [methods, data]) {
-    expect((await links.first().boundingBox())!.y).toBeLessThan(money.y);
-    expect((await links.last().boundingBox())!.y).toBeGreaterThan(price.y);
+  const methodsHrefs = { kalshi: "/world-cup-2026/methods", polymarket: "/world-cup-2026/methods#polymarket" };
+  for (const venue of ["kalshi", "polymarket"] as const) {
+    const section = page.locator(`section[aria-labelledby=${venue}]`);
+    const methods = section.getByRole("link", { name: "Methods", exact: true });
+    const data = section.getByRole("link", { name: "Download the data", exact: true });
+    await expect(methods).toHaveCount(2);
+    await expect(data).toHaveCount(2);
+    for (const link of await methods.all()) await expect(link).toHaveAttribute("href", methodsHrefs[venue]);
+    if (venue === "kalshi") for (const link of await data.all()) await checkDownload(page, link, "json");
+    const money = (await page.locator(`h3#${venue}-money`).boundingBox())!;
+    const price = (await page.locator(`h3#${venue}-price`).boundingBox())!;
+    for (const links of [methods, data]) {
+      expect((await links.first().boundingBox())!.y).toBeLessThan(money.y);
+      expect((await links.last().boundingBox())!.y).toBeGreaterThan(price.y);
+    }
   }
 });
 
@@ -317,20 +328,21 @@ test("at 360px the chart text keeps at least 14px and the report does not scroll
 test("methods defines the terms, states the fee basis and coverage, and keeps limitations", async ({ page }) => {
   await page.goto("/world-cup-2026/methods");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Methods");
-  await expect(page.getByRole("heading", { level: 2, name: "How to read the figures" })).toBeVisible();
-  await expect(page.getByText("each contract is held to settlement")).toBeVisible();
-  await expect(page.getByText("The trader who accepts a posted price.")).toBeVisible();
-  await expect(page.getByText("The result after fees divided by the amount staked, expressed as a percentage.")).toBeVisible();
+  const kalshi = page.locator("section[aria-labelledby=kalshi]");
+  await expect(kalshi.getByRole("heading", { level: 3, name: "How to read the figures" })).toBeVisible();
+  await expect(kalshi.getByText("each contract is held to settlement")).toBeVisible();
+  await expect(kalshi.getByText("The trader who accepts a posted price.")).toBeVisible();
+  await expect(kalshi.getByText("The result after fees divided by the amount staked, expressed as a percentage.")).toBeVisible();
   // Low and high taker fee estimates both round to $12.2M.
-  await expect(page.getByText("about $12.2M")).toBeVisible();
-  await expect(page.getByRole("link", { name: fixture.fees.source_title })).toHaveAttribute("href", fixture.fees.source_url);
-  await expect(page.getByRole("link", { name: "Kalshi fee changes" })).toHaveAttribute("href", fixture.fees.fee_changes_source_url);
-  await expect(page.getByText("189,160", { exact: true })).toBeVisible();
-  await expect(page.getByText("211", { exact: true })).toBeVisible();
-  await expect(page.getByText("1 May 2026 to 19 July 2026", { exact: true })).toBeVisible();
-  await expect(page.getByText("99.94% of reported contracts")).toBeVisible();
-  await expect(page.getByText(fixture.limitations[0])).toBeVisible();
-  await expect(page.getByRole("link", { name: "loss edition schema" })).toHaveAttribute(
+  await expect(kalshi.getByText("about $12.2M")).toBeVisible();
+  await expect(kalshi.getByRole("link", { name: fixture.fees.source_title })).toHaveAttribute("href", fixture.fees.source_url);
+  await expect(kalshi.getByRole("link", { name: "Kalshi fee changes" })).toHaveAttribute("href", fixture.fees.fee_changes_source_url);
+  await expect(kalshi.getByText("189,160", { exact: true })).toBeVisible();
+  await expect(kalshi.getByText("211", { exact: true })).toBeVisible();
+  await expect(kalshi.getByText("1 May 2026 to 19 July 2026", { exact: true })).toBeVisible();
+  await expect(kalshi.getByText("99.94% of reported contracts")).toBeVisible();
+  await expect(kalshi.getByText(fixture.limitations[0])).toBeVisible();
+  await expect(kalshi.getByRole("link", { name: "loss edition schema" })).toHaveAttribute(
     "href",
     "https://github.com/TrilemmaFoundation/oddsfox/blob/main/kalshi-sports/docs/loss-edition-v1.md",
   );
@@ -338,23 +350,25 @@ test("methods defines the terms, states the fee basis and coverage, and keeps li
 
 test("methods shows the People panel with the group average and the cited notes", async ({ page }) => {
   await page.goto("/world-cup-2026/methods");
-  const people = page.locator("section[aria-labelledby=people]");
+  const kalshi = page.locator("section[aria-labelledby=kalshi]");
+  const people = kalshi.locator("section[aria-labelledby=kalshi-people]");
   await expect(people).toContainText("reported 1,843 traders");
   await expect(people).toContainText("loss after fees ($20.6M)");
-  await expect(page.getByTestId("avg-loss-per-trader")).toHaveText("$11.2K");
-  await expect(page.getByText("This group average cannot tell us how many people lost money.")).toBeVisible();
+  await expect(people.getByTestId("avg-loss-per-trader")).toHaveText("$11.2K");
+  await expect(kalshi.getByText("This group average cannot tell us how many people lost money.")).toBeVisible();
   const [first, second] = fixture.external_context.notes;
-  await expect(page.getByRole("link", { name: first.source_title })).toHaveAttribute("href", first.source_url);
-  await expect(page.getByText(first.text)).toBeVisible();
-  await expect(page.getByRole("link", { name: second.source_title })).toHaveAttribute("href", second.source_url);
+  await expect(kalshi.getByRole("link", { name: first.source_title })).toHaveAttribute("href", first.source_url);
+  await expect(kalshi.getByText(first.text)).toBeVisible();
+  await expect(kalshi.getByRole("link", { name: second.source_title })).toHaveAttribute("href", second.source_url);
 });
 
 test("methods links the edition JSON and its digest, with a checksum command and a format link", async ({ page }) => {
   await page.goto("/world-cup-2026/methods");
-  await checkDownload(page, page.getByRole("link", { name: `${EDITION_FILE}.json` }), "json");
-  await checkDownload(page, page.getByRole("link", { name: "SHA-256 digest" }), "sha256");
-  await expect(page.getByText("Run these commands in the directory containing both files.")).toBeVisible();
-  await expect(page.locator("pre code")).toContainText("shasum -a 256 -c");
+  const kalshi = page.locator("section[aria-labelledby=kalshi]");
+  await checkDownload(page, kalshi.getByRole("link", { name: `${EDITION_FILE}.json` }), "json");
+  await checkDownload(page, kalshi.getByRole("link", { name: "SHA-256 digest" }), "sha256");
+  await expect(kalshi.getByText("Run these commands in the directory containing both files.")).toBeVisible();
+  await expect(kalshi.locator("pre code")).toContainText("shasum -a 256 -c");
 });
 
 test("at 360px the methods page does not scroll sideways", async ({ page }) => {
@@ -437,8 +451,9 @@ test("report stat values stay on one line at 320px with double-sized text", asyn
   await page.addStyleTag({ content: "html { font-size: 200% !important }" });
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator("html")).toHaveCSS("font-size", "32px");
+  const kalshi = page.locator("section[aria-labelledby=kalshi]");
   for (const [id, text] of Object.entries(stats)) {
-    const value = page.getByTestId(id);
+    const value = kalshi.getByTestId(id);
     await expect(value).toHaveText(text);
     const layout = await value.evaluate((element) => {
       const range = document.createRange();

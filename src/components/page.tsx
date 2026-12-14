@@ -23,33 +23,35 @@ export function EditionLinks({ edition, venue, methods = false }: EditionLinksPr
   );
 }
 
-type PageProps = {
-  title: ReactNode;
-  edition: Edition | null;
-  venue: Venue;
-  methods?: boolean;
-  children: ReactNode;
-};
-
-export function Page({ title, edition, venue, methods = false, children }: PageProps) {
+// The page's title. Each venue's byline and links sit in its own section, since the editions have different dates.
+export function Page({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
     <article className={`foundation-container ${styles.page}`}>
       <div className="mx-auto max-w-7xl">
-        <header className={styles.header}>
+        <header className={styles.pageHeader}>
           <h1 className="title">{title}</h1>
-          <div className={styles.byline}>
-            {edition && (
-              <p className="text-slate">
-                <span><time dateTime={edition.generated_at}>{formatDate(edition.generated_at)}</time> edition</span>
-                <span>Trades from {formatDate(edition.data.first_trade_at)} to {formatDate(edition.data.last_trade_at)} (UTC)</span>
-              </p>
-            )}
-            <EditionLinks edition={edition} venue={venue} methods={methods} />
-          </div>
         </header>
         {children}
       </div>
     </article>
+  );
+}
+
+// A venue's section heading, with its edition dates and links.
+export function VenueHeader({ edition, venue, methods = false }: { edition: Edition | null; venue: Venue; methods?: boolean }) {
+  return (
+    <header className={styles.header}>
+      <h2 id={venue}>{VENUES[venue].name}</h2>
+      <div className={styles.byline}>
+        {edition && (
+          <p className="text-slate">
+            <span><time dateTime={edition.generated_at}>{formatDate(edition.generated_at)}</time> edition</span>
+            <span>Trades from {formatDate(edition.data.first_trade_at)} to {formatDate(edition.data.last_trade_at)} (UTC)</span>
+          </p>
+        )}
+        <EditionLinks edition={edition} venue={venue} methods={methods} />
+      </div>
+    </header>
   );
 }
 
@@ -60,11 +62,12 @@ type FindingProps = {
   chart?: ReactNode;
 };
 
+// A finding sits under its venue's heading, so it is an h3.
 export function Finding({ id, title, children, chart }: FindingProps) {
   return (
     <section className={styles.finding} aria-labelledby={id}>
       <div className="space-y-4">
-        <h2 id={id}>{title}</h2>
+        <h3 id={id}>{title}</h3>
         {children}
       </div>
       {chart}

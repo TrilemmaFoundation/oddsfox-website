@@ -2,7 +2,7 @@
 
 Static site for [oddsfox.io](https://oddsfox.io). OddsFox analyzes prediction markets and publishes dated **editions**: aggregate reports on who lost money trading Kalshi and Polymarket markets. The first editions cover the 2026 FIFA World Cup, one per venue.
 
-Pages: `/` (intro and latest report), `/world-cup-2026` (Kalshi report) and `/world-cup-2026/methods`, and `/world-cup-2026/polymarket` (Polymarket report) and `/world-cup-2026/polymarket/methods`. The output is fully static, with no runtime secrets and no analytics.
+Pages: `/` (intro and latest report), `/world-cup-2026` (the report, with a section for each venue) and `/world-cup-2026/methods` (the methods for both venues). The old `/world-cup-2026/polymarket` pages redirect to the Polymarket sections of these two. The output is fully static, with no runtime secrets and no analytics.
 
 ## Editions
 
@@ -10,7 +10,7 @@ Pages: `/` (intro and latest report), `/world-cup-2026` (Kalshi report) and `/wo
 - Each edition is `<competition id>/<edition id>.json` with an adjacent `<edition id>.sha256` holding the lowercase SHA-256 of the JSON bytes and a newline.
 - The data contract is the [loss edition schema](https://github.com/TrilemmaFoundation/oddsfox/blob/main/kalshi-sports/docs/loss-edition-v1.md).
 - Each venue has its own competition key: `fifa_world_cup_2026` for Kalshi and `fifa_world_cup_2026_polymarket` for Polymarket. A Polymarket edition sets `venue` to `polymarket`, carries a `fees` block with `model: "polymarket"` and the published fee schedules, has equal low and high fee figures, and may carry aggregate wallet counts in `traders`. An edition with no `venue` is Kalshi's.
-- Venue names, routes and venue-specific sentences live in `src/lib/venues.ts`. The two venues are never summed. The Kalshi report shows them side by side once both have a current edition, and until then the Polymarket pages say "first edition pending" and are not linked from the home page or header.
+- Venue names, routes and venue-specific sentences live in `src/lib/venues.ts`. The two venues are never summed. The report shows a comparison, then a section per venue, once both have a current edition. Until Polymarket has one, its section is absent and the home page does not link to it. A venue with no current edition says "first edition pending" in its own section.
 - The build verifies every edition listed in the catalog against its digest and schema, and fails on any mismatch.
 - Publish an edition by pull request: add the JSON and digest, then update the catalog. A competition with no current edition shows "first edition pending".
 
@@ -35,7 +35,7 @@ The fixtures are synthetic and do not describe real Kalshi or Polymarket data. `
 
 The page body, charts and icon follow the Trilemma Foundation brand. `src/app/globals.css` defines the ink and paper surfaces, blue links, gain and loss colours, and Poppins and Inter type styles, with the departures listed below.
 
-The report leads with the result after estimated fees, then shows the loss breakdown when applicable, returns by trade size and entry price, and the available statistical evidence. Chart labels include signed returns. On phones the tables scroll horizontally with their captions and row labels pinned. Methods has a sticky desktop index and jump links on smaller screens. These layouts use scoped CSS modules.
+The report shows Kalshi and Polymarket on one page. Each venue's section leads with the result after fees, then shows the loss breakdown when applicable, returns by trade size and entry price, and the available statistical evidence. Chart labels include signed returns. On phones the tables scroll horizontally with their captions and row labels pinned. Methods has a sticky desktop index and jump links on smaller screens. These layouts use scoped CSS modules.
 
 The header and footer follow the Trilemma Foundation design contract. `src/design/` is a vendored copy of contract 3.0.0 from `TrilemmaFoundation/website_v2`, with its checksums. Do not edit it. To update it, run `node scripts/sync-design.mjs --to ../oddsfox-website` from a `website_v2` checkout, then `npm run check:design`. `npm run lint` runs the same check.
 

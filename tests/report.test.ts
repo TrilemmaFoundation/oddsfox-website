@@ -4,10 +4,8 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 import Home from "../src/app/page";
-import WorldCupReport from "../src/app/world-cup-2026/page";
+import Report from "../src/app/world-cup-2026/page";
 import Methods from "../src/app/world-cup-2026/methods/page";
-import PolymarketReport from "../src/app/world-cup-2026/polymarket/page";
-import PolymarketMethods from "../src/app/world-cup-2026/polymarket/methods/page";
 import * as editions from "../src/lib/editions";
 
 const fixture = editions.currentEdition(editions.WORLD_CUP_2026, join(process.cwd(), "tests/fixtures/editions-stats"))!;
@@ -19,6 +17,9 @@ function serve(kalshi: editions.Edition | null, other: editions.Edition | null =
   vi.spyOn(editions, "currentEdition").mockImplementation((id) => (id === editions.WORLD_CUP_2026 ? kalshi : other));
 }
 
+// The Polymarket section is the last on both shared pages, so the copy from its heading on is the Polymarket copy.
+const fromPolymarket = (html: string) => html.slice(html.indexOf('aria-labelledby="polymarket"'));
+
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
@@ -27,7 +28,7 @@ afterEach(() => {
 it("links both published pages to the verified edition bytes and matching digest", () => {
   vi.stubEnv("ODDSFOX_EDITIONS_DIR", undefined);
   const edition = editions.currentEdition(editions.WORLD_CUP_2026);
-  const report = renderToStaticMarkup(WorldCupReport());
+  const report = renderToStaticMarkup(Report());
   const methods = renderToStaticMarkup(Methods());
   if (!edition) {
     expect(report + methods).not.toContain("/data/editions/");
@@ -57,12 +58,14 @@ it("keeps download bytes specific to the selected fixture when edition IDs coinc
 
 it("offers the glossary but no data links or unavailable sections before publication", () => {
   vi.spyOn(editions, "currentEdition").mockReturnValue(null);
-  const report = renderToStaticMarkup(WorldCupReport());
+  const report = renderToStaticMarkup(Report());
   const methods = renderToStaticMarkup(Methods());
   expect(report).toContain("First edition pending");
-  expect(methods).toContain('href="#terms"');
-  expect(methods).not.toContain('href="#coverage"');
+  expect(methods).toContain('href="#kalshi-terms"');
+  expect(methods).not.toContain('href="#kalshi-coverage"');
   expect(report + methods).not.toMatch(/<figure|<table|\/data\/editions\//);
+  // Without an edition, Polymarket has no section and no links to one.
+  expect(report + methods).not.toMatch(/id="polymarket"|#polymarket/);
 });
 
 it.each([[0, "Broke even"], [500, "Gained"]] as const)("handles a net result of %d without a loss split", (net, description) => {
@@ -70,7 +73,7 @@ it.each([[0, "Broke even"], [500, "Gained"]] as const)("handles a net result of 
   edition.summary.taker_pnl_after_fees_high = net;
   edition.summary.taker_pnl = net + edition.summary.taker_fees_low;
   serve(edition);
-  const report = renderToStaticMarkup(WorldCupReport());
+  const report = renderToStaticMarkup(Report());
   expect(report).toContain(description + " after estimated fees");
   expect(report).not.toContain("Where the money went");
   expect(report).not.toContain("Taker losses after estimated fees");
@@ -82,8 +85,8 @@ it("removes chart and evidence links alongside empty sections", () => {
   edition.segments.price_bucket.forEach((row) => { row.taker_cost = 0; });
   edition.size_stats!.rows = [];
   serve(edition);
-  const pages = renderToStaticMarkup(WorldCupReport()) + renderToStaticMarkup(Methods());
-  expect(pages).not.toMatch(/(#|id=")(size|price|size-stats|trade-size)"/);
+  const pages = renderToStaticMarkup(Report()) + renderToStaticMarkup(Methods());
+  expect(pages).not.toMatch(/(#|id=")(kalshi-|polymarket-)?(size|price|size-stats|trade-size)"/);
 });
 
 it("keeps the observations but drops the group interpretation when there are too few events", () => {
@@ -91,22 +94,24 @@ it("keeps the observations but drops the group interpretation when there are too
   const top = edition.size_stats!.rows.at(-1)!;
   top.over_clusters = top.clusters = 29;
   serve(edition);
-  const report = renderToStaticMarkup(WorldCupReport());
+  const report = renderToStaticMarkup(Report());
   expect(report).toContain("Too few events");
   expect(report).toContain("Individual trade sizes");
   expect(report).not.toMatch(/retail|whales|statistically clear/i);
 });
 
-it("renders the Polymarket report and methods from venue copy, with the wallet count and its caveat", () => {
+it("renders the Polymarket section and methods from venue copy, with the wallet count and its caveat", () => {
   vi.stubEnv("ODDSFOX_EDITIONS_DIR", both);
-  const report = renderToStaticMarkup(PolymarketReport());
-  const methods = renderToStaticMarkup(PolymarketMethods());
-  expect(report).toContain("money on Polymarket&#x27;s 2026 World Cup markets");
+  const report = renderToStaticMarkup(Report());
+  const methods = renderToStaticMarkup(Methods());
+  expect(report).toContain('<h2 id="polymarket">Polymarket</h2>');
   expect(report).toContain("<strong>31,337 of 48,210</strong> taker wallets (65%) lost on their taker trades.");
   expect(report).toContain("A wallet is not a person");
   expect(report).toContain("Only taker trades held to settlement are counted");
   expect(report).toContain("Lost after fees");
   expect(report).toContain("calculated from fee rates measured on chain</a>.");
+  expect(report).toContain('href="/world-cup-2026/methods#polymarket-fees"');
+  expect(report).toContain('href="/world-cup-2026/methods#polymarket-people"');
   expect(methods).toContain("How fees are calculated");
   expect(methods).toContain("<code>sports_fees_v3</code>: fee rate 0.05, exponent 2, 61 markets");
   expect(methods).toContain("measured the rates charged during the tournament from on-chain trade receipts");
@@ -114,10 +119,10 @@ it("renders the Polymarket report and methods from venue copy, with the wallet c
   expect(methods).toContain("carries a low and a high fee. Total taker fees are about $12.2M. The report uses the lower figure.");
   expect(methods).toContain("that extra fee was 4.12% of total on-chain taker fees");
   expect(methods).toContain("never wallet addresses");
-  expect(methods).toContain('href="/world-cup-2026/polymarket"');
-  // Fees are computed, so nothing calls them an estimate, and no sentence names the other venue.
-  expect(report + methods).not.toMatch(/Kalshi|estimated fees|fee range|\bpeople lost\b/);
-  expect(report).not.toMatch(/traders? lost|users? lost/i);
+  expect(methods).toContain('href="/world-cup-2026#polymarket"');
+  // Fees are computed, so nothing calls them an estimate, and no sentence in the Polymarket section names the other venue.
+  expect(fromPolymarket(report) + fromPolymarket(methods)).not.toMatch(/Kalshi|estimated fees|fee range|\bpeople lost\b/);
+  expect(fromPolymarket(report)).not.toMatch(/traders? lost|users? lost/i);
 });
 
 it("shows one Polymarket fee figure when the bounds are equal and a range when they differ at display precision", () => {
@@ -125,7 +130,7 @@ it("shows one Polymarket fee figure when the bounds are equal and a range when t
     const edition = structuredClone(polymarket);
     edition.summary.taker_fees_high = high;
     serve(fixture, edition);
-    return [renderToStaticMarkup(PolymarketReport()), renderToStaticMarkup(PolymarketMethods())];
+    return [fromPolymarket(renderToStaticMarkup(Report())), fromPolymarket(renderToStaticMarkup(Methods()))];
   };
   const low = polymarket.summary.taker_fees_low;
   const [oneReport, oneMethods] = withFees(low);
@@ -138,25 +143,34 @@ it("shows one Polymarket fee figure when the bounds are equal and a range when t
 
 it("compares the venues side by side only when both have an edition, and never sums them", () => {
   vi.stubEnv("ODDSFOX_EDITIONS_DIR", both);
-  const report = renderToStaticMarkup(WorldCupReport());
+  const report = renderToStaticMarkup(Report());
   expect(report).toContain("They differ in users, fee models and market lists");
   // Rows in order: contracts, staked, result after fees, return on stake, fees. Kalshi first.
   const cells = [...report.matchAll(/data-testid="compare-(kalshi|polymarket)">([^<]*)</g)].map((m) => m[2]);
   expect(cells).toEqual(["756,973,481", "1,513,946,962", "$363.7M", "$727.4M", "-$20.6M", "-$28.9M", "-5.7%", "-4%", "$12.2M", "$12.2M"]);
   // $20.6M + $28.9M: no combined figure anywhere on the report or the landing page.
   expect(report + renderToStaticMarkup(Home())).not.toMatch(/\$49(\.5)?M|\$50M|\$1\.1B/);
-  expect(renderToStaticMarkup(Home())).toContain('href="/world-cup-2026/polymarket"');
+  expect(renderToStaticMarkup(Home())).toContain('href="/world-cup-2026#polymarket"');
 
   serve(fixture);
-  const alone = renderToStaticMarkup(WorldCupReport());
-  expect(alone).not.toMatch(/Polymarket|id="venues"|#venues/);
+  const alone = renderToStaticMarkup(Report());
+  expect(alone).not.toMatch(/Polymarket|id="venues"|#venues|id="polymarket"/);
   expect(renderToStaticMarkup(Home())).not.toContain("Polymarket");
-  expect(renderToStaticMarkup(PolymarketReport())).toContain("First edition pending");
+});
+
+it("keeps every id unique on the shared pages, with both venues present", () => {
+  vi.stubEnv("ODDSFOX_EDITIONS_DIR", both);
+  const pages = [[renderToStaticMarkup(Report()), "kalshi-money"], [renderToStaticMarkup(Methods()), "kalshi-terms"]] as const;
+  for (const [html, part] of pages) {
+    const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual(expect.arrayContaining(["kalshi", "polymarket", part, part.replace("kalshi", "polymarket")]));
+  }
 });
 
 it("stops when a venue's catalogue key holds the other venue's edition", () => {
   serve(fixture, fixture);
-  expect(() => WorldCupReport()).toThrow(/its venue is kalshi/);
+  expect(() => Report()).toThrow(/its venue is kalshi/);
   serve(polymarket);
-  expect(() => WorldCupReport()).toThrow(/its venue is polymarket/);
+  expect(() => Report()).toThrow(/its venue is polymarket/);
 });
