@@ -207,7 +207,7 @@ describe("edition loader: Polymarket", () => {
     const edition = currentEdition(WORLD_CUP_2026_POLYMARKET, FIXTURE);
     expect(edition).toMatchObject({ edition_id: ID, venue: "polymarket", fees: { model: "polymarket" } });
     expect(edition?.traders).toMatchObject({ taker_wallets: 48210, losing_taker_wallets: 31337 });
-    expect(edition?.summary.taker_fees_low).toBe(edition?.summary.taker_fees_high);
+    expect(edition!.summary.taker_fees_low).toBeLessThan(edition!.summary.taker_fees_high);
   });
 
   it("treats an edition with no venue as Kalshi, and accepts the venue written out", () => {
@@ -223,10 +223,12 @@ describe("edition loader: Polymarket", () => {
     expect(load((e) => (e.fees.schedules = []))).toThrow(/Invalid edition/);
   });
 
-  it("refuses a fee range, because Polymarket fees are computed", () => {
-    expect(load((e) => (e.summary.taker_fees_high += 1))).toThrow(/summary taker_fees_low != taker_fees_high/);
-    expect(load((e) => (e.segments.size_bucket[0].taker_fees_high += 1))).toThrow(/segments\.size_bucket\..* taker_fees_low != taker_fees_high/);
-    expect(load((e) => (e.daily[0].taker_fees_high += 1))).toThrow(/daily\..* taker_fees_low != taker_fees_high/);
+  it("accepts a fee range on either venue, and refuses one whose low end is above its high end", () => {
+    expect(load((e) => (e.summary.taker_fees_high += 1e6))).not.toThrow();
+    expect(load((e) => (e.summary.taker_fees_high = e.summary.taker_fees_low - 1))).toThrow(/summary taker_fees_low > taker_fees_high/);
+    expect(load((e) => (e.segments.size_bucket[0].taker_fees_high = e.segments.size_bucket[0].taker_fees_low - 1))).toThrow(/segments\.size_bucket\..* taker_fees_low > taker_fees_high/);
+    expect(load((e) => (e.daily[0].taker_fees_high = e.daily[0].taker_fees_low - 1))).toThrow(/daily\..* taker_fees_low > taker_fees_high/);
+    expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.summary.taker_fees_high = e.summary.taker_fees_low - 1)))).toThrow(/taker_fees_low > taker_fees_high/);
   });
 
   it("checks the wallet counts against each other, and refuses wallet addresses", () => {

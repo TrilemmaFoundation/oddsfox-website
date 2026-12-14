@@ -106,15 +106,34 @@ it("renders the Polymarket report and methods from venue copy, with the wallet c
   expect(report).toContain("A wallet is not a person");
   expect(report).toContain("Only taker trades held to settlement are counted");
   expect(report).toContain("Lost after fees");
-  expect(report).toContain("calculated from Polymarket&#x27;s published fee schedule");
+  expect(report).toContain("calculated from fee rates measured on chain</a>.");
   expect(methods).toContain("How fees are calculated");
   expect(methods).toContain("<code>sports_fees_v3</code>: fee rate 0.05, exponent 2, 61 markets");
-  expect(methods).toContain("the builder fee share was estimated at 4.12%");
+  expect(methods).toContain("measured the rates charged during the tournament from on-chain trade receipts");
+  // The fixture's fee bounds differ by a few hundred dollars, which is one figure at display precision.
+  expect(methods).toContain("carries a low and a high fee. Total taker fees are about $12.2M. The report uses the lower figure.");
+  expect(methods).toContain("that extra fee was 4.12% of total on-chain taker fees");
   expect(methods).toContain("never wallet addresses");
   expect(methods).toContain('href="/world-cup-2026/polymarket"');
   // Fees are computed, so nothing calls them an estimate, and no sentence names the other venue.
   expect(report + methods).not.toMatch(/Kalshi|estimated fees|fee range|\bpeople lost\b/);
   expect(report).not.toMatch(/traders? lost|users? lost/i);
+});
+
+it("shows one Polymarket fee figure when the bounds are equal and a range when they differ at display precision", () => {
+  const withFees = (high: number) => {
+    const edition = structuredClone(polymarket);
+    edition.summary.taker_fees_high = high;
+    serve(fixture, edition);
+    return [renderToStaticMarkup(PolymarketReport()), renderToStaticMarkup(PolymarketMethods())];
+  };
+  const low = polymarket.summary.taker_fees_low;
+  const [oneReport, oneMethods] = withFees(low);
+  expect(oneMethods).toContain("Total taker fees are $12.2M.");
+  expect(oneReport + oneMethods).not.toMatch(/fee range|lower figure|a trade inside a window/);
+  const [wideReport, wideMethods] = withFees(low + 400_000);
+  expect(wideMethods).toContain("Total taker fees are $12.2M to $12.6M. The report uses the lower figure.");
+  expect(wideReport).toContain("We use the lower end of the fee range.");
 });
 
 it("compares the venues side by side only when both have an edition, and never sums them", () => {

@@ -5,7 +5,7 @@ import { LossBreakdown, ReturnChart, Stats } from "@/components/report";
 import { Evidence } from "@/components/evidence";
 import type { Edition, Venue } from "@/lib/editions";
 import { moneySplitFinding, priceFinding, sizeFinding } from "@/lib/findings";
-import { formatCount, formatShare, formatSignedShare } from "@/lib/format";
+import { formatCount, formatMoney, formatShare, formatSignedShare } from "@/lib/format";
 import { headlineCutoff, sizeStatRows } from "@/lib/size-stats";
 import { VENUES } from "@/lib/venues";
 import styles from "@/components/report.module.css";
@@ -61,6 +61,7 @@ export function WorldCupReport({ edition, venue, children }: Props) {
         </p>
         <p className="text-slate">
           {copy.feeNote[0]}<Link href={`${copy.methods}#fees`}>{copy.feeNote[1]}</Link>{copy.feeNote[2]}
+          {formatMoney(edition.summary.taker_fees_low) !== formatMoney(edition.summary.taker_fees_high) && copy.feeRangeNote}
           {money.parts && " Rounded figures may not add up exactly."}
         </p>
       </Finding>

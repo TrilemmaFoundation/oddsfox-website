@@ -77,7 +77,7 @@ const KalshiFees = z.strictObject({
   source_title: z.string(),
   fee_changes_source_url: httpUrl,
 });
-// Polymarket publishes a fee schedule per market, so fees are computed and have no low and high ends.
+// Polymarket's rates are measured from on-chain receipts. A trade inside a rate-change window has a low and a high fee.
 const PolymarketFees = z.strictObject({
   model: z.literal("polymarket"),
   schedules: z.array(
@@ -222,11 +222,9 @@ function checkInvariants(edition: Edition, file: string) {
     if (!near(m.taker_payout - m.taker_cost, m.taker_pnl)) fail(`${label} taker_payout - taker_cost != taker_pnl`);
     if (!near(m.maker_pnl, -m.taker_pnl)) fail(`${label} maker_pnl != -taker_pnl`);
   };
-  // A computed fee has one value, so a Polymarket range would mean the pipeline exported the wrong thing.
-  const polymarket = editionVenue(edition) === "polymarket";
-  if (polymarket !== "model" in edition.fees) fail("fees shape does not match the venue");
+  if ((editionVenue(edition) === "polymarket") !== "model" in edition.fees) fail("fees shape does not match the venue");
   const checkFees = (label: string, m: Pick<Edition["summary"], "taker_fees_low" | "taker_fees_high">) => {
-    if (polymarket && m.taker_fees_low !== m.taker_fees_high) fail(`${label} taker_fees_low != taker_fees_high on Polymarket`);
+    if (m.taker_fees_low > m.taker_fees_high) fail(`${label} taker_fees_low > taker_fees_high`);
   };
   check("summary", edition.summary);
   checkFees("summary", edition.summary);

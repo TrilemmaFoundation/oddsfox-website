@@ -120,8 +120,9 @@ function Fees({ edition }: { edition: Edition }) {
     return (
       <Section id="fees-computed">
         <p>
-          A fill is the part of an order that trades at a given price. Polymarket publishes a fee schedule for each market,
-          and we apply that schedule to each taker fill. In this formula, P is the price of the traded contract in dollars.
+          A fill is the part of an order that trades at a given price. Polymarket&apos;s API publishes only the current fee rate
+          for a market, so we measured the rates charged during the tournament from on-chain trade receipts and apply them
+          to each taker fill. In this formula, P is the price of the traded contract in dollars.
         </p>
         <p className={styles.formula}>Fee rate × contracts × (P × (1 − P))<sup>exponent</sup></p>
         <ul className={`${styles.list} my-4`}>
@@ -132,14 +133,19 @@ function Fees({ edition }: { edition: Edition }) {
             </li>
           ))}
         </ul>
+        {summary.taker_fees_low === summary.taker_fees_high ? (
+          <p>Total taker fees are {formatMoney(summary.taker_fees_low)}.</p>
+        ) : (
+          <p>
+            The time of a rate change is known only to within a short window, so a trade inside a window carries a low and
+            a high fee. Total taker fees are {formatMoneyRange(summary.taker_fees_low, summary.taker_fees_high)}. The report
+            uses the lower figure.
+          </p>
+        )}
         <p>
-          Total taker fees come to {formatMoney(summary.taker_fees_low)}. The figure is calculated from the schedule,
-          so it has no low and high estimate.
-        </p>
-        <p>
-          Apps that route orders can add a builder fee, which the schedule does not cover and these totals leave out.
-          In a sample of {formatCount(fees.builder_fee_share.sample_trades)} trades, the builder fee share was estimated
-          at {formatShareTwo(fees.builder_fee_share.estimate)}.
+          Orders routed through third-party apps can carry an extra fee, which these totals leave out. In an unweighted
+          sample of {formatCount(fees.builder_fee_share.sample_trades)} fills read from on-chain receipts, that extra fee
+          was {formatShareTwo(fees.builder_fee_share.estimate)} of total on-chain taker fees.
         </p>
         <p className={styles.source}>We use the <a href={fees.source_url}>{fees.source_title}</a>.</p>
       </Section>

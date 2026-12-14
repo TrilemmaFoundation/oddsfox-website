@@ -9,12 +9,14 @@ type VenueCopy = {
   competition: string;
   report: string;
   methods: string;
-  // How fee totals are described: Kalshi's are an estimated range, Polymarket's are computed from a published schedule.
+  // How fee totals are described: Kalshi's are an estimated range, Polymarket's are computed from measured rates.
   fees: "estimated fees" | "fees";
   // The fees line of the loss breakdown.
   venueFees: string;
   // The report's note on the fee basis, as text around a link to the methods page.
   feeNote: [before: string, link: string, after: string];
+  // Added to the note when the fee bounds differ at display precision and the note does not already say which end is used.
+  feeRangeNote?: string;
   // What the venue's public data says about who traded: on the report, and in the methods.
   accounts: string;
   records: string;
@@ -44,7 +46,8 @@ export const VENUES: Record<Venue, VenueCopy> = {
     methods: "/world-cup-2026/polymarket/methods",
     fees: "fees",
     venueFees: "Polymarket fees",
-    feeNote: ["Fees are ", "calculated from Polymarket's published fee schedule", ", so there is no range."],
+    feeNote: ["Fees are ", "calculated from fee rates measured on chain", "."],
+    feeRangeNote: " We use the lower end of the fee range.",
     accounts: "Polymarket trades carry wallet addresses, but a wallet is not a person.",
     records: "Public records identify wallets, not people.",
     noPeopleCount:

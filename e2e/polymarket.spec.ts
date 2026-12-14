@@ -21,7 +21,7 @@ test("the Polymarket report leads with its own loss and never names Kalshi", asy
   await expect(money).toContainText("$16.7M");
   await expect(money.getByText("Polymarket fees", { exact: true })).toBeVisible();
   await expect(money).toContainText("$12.2M");
-  await expect(money.getByRole("link", { name: "calculated from Polymarket's published fee schedule" })).toHaveAttribute("href", `${METHODS}#fees`);
+  await expect(money.getByRole("link", { name: "calculated from fee rates measured on chain" })).toHaveAttribute("href", `${METHODS}#fees`);
   await expect(main.getByText(/Kalshi|estimated fee/i)).toHaveCount(0);
   for (const link of await main.getByRole("link", { name: "Methods", exact: true }).all()) await expect(link).toHaveAttribute("href", METHODS);
 });
@@ -46,8 +46,8 @@ test("Polymarket methods states the fee schedule, the builder fee sample and how
     "sports_fees_v2: fee rate 0.03, exponent 1, 150 markets",
     "sports_fees_v3: fee rate 0.05, exponent 2, 61 markets",
   ]);
-  await expect(fees).toContainText("Total taker fees come to $12.2M.");
-  await expect(fees).toContainText("In a sample of 20,000 trades, the builder fee share was estimated at 4.12%.");
+  await expect(fees).toContainText("a trade inside a window carries a low and a high fee. Total taker fees are about $12.2M. The report uses the lower figure.");
+  await expect(fees).toContainText("In an unweighted sample of 20,000 fills read from on-chain receipts, that extra fee was 4.12% of total on-chain taker fees.");
   await expect(fees.getByRole("link", { name: fixture.fees.source_title })).toHaveAttribute("href", fixture.fees.source_url);
   const people = page.locator("section[aria-labelledby=people]");
   await expect(people).toContainText("Polymarket's public data identifies wallets, not people.");
