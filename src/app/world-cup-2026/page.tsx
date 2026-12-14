@@ -48,7 +48,7 @@ function Comparison({ editions }: { editions: Record<Venue, Edition> }) {
         </tbody>
       </table>
       <p className="text-slate">
-        Kalshi fees are the lower end of an estimated range. Polymarket fees are calculated from its published schedule.
+        Both fee figures are the lower end of an estimated range. Polymarket fee rates are measured from on-chain trades.
       </p>
       <Link className="inline-flex min-h-11 items-center" href={VENUES.polymarket.report}>Read the Polymarket report</Link>
     </section>
