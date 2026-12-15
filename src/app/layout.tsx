@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-chrome";
 import { FoundationFooter } from "@/design/FoundationFooter";
+import { roboto } from "@/lib/fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,12 +13,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <head>
-        {/* Body and display faces, declared by the design contract (src/design/tokens.css). */}
-        <link rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href="/foundation/fonts/poppins-latin-700-normal.woff2" />
-        <link rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href="/foundation/fonts/inter-latin-400-normal.woff2" />
-      </head>
-      <body className="font-sans antialiased">
+      <body className={`${roboto.variable} font-sans antialiased`}>
         <a href="#main" className="skip-link">
           Skip to content
         </a>

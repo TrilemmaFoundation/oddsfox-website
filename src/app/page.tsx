@@ -9,7 +9,9 @@ import { ROUTES, VENUE_ORDER } from "@/lib/routes";
 import { VENUES, venueEdition } from "@/lib/venues";
 
 // Sizes a line to the column: its font size is the smaller of the given maximum and the largest size at which its characters
-// fit the container (cqi is 1% of the container). perChar is the average character width in em for Poppins 700 at this tracking.
+// fit the container (cqi is 1% of the container). perChar is the average character width in em for Roboto 700 at this tracking,
+// measured on the candidate lines (the widest, "$363M lost", averages 0.50); 0.52 leaves a small margin so the line fits
+// rather than overflowing its nowrap column.
 function fitLine(text: string, max: string, perChar: number) {
   return { fontSize: `min(${max}, ${(100 / (text.length * perChar)).toFixed(2)}cqi)` };
 }
@@ -21,7 +23,7 @@ function Wordmark() {
     <a href="https://www.trilemma.foundation/" className="block w-fit focus-visible:outline-gold">
       {/* Fixed-size static asset, as in the footer. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/foundation/logos/trilemma-foundation-logo-white.png" alt="Trilemma Foundation" width={1500} height={303} className="block h-7 w-auto sm:h-9" />
+      <img src="/foundation/wordmark.webp" alt="Trilemma Foundation" width={1500} height={303} className="block h-7 w-auto sm:h-9" />
     </a>
   );
 }
@@ -58,7 +60,7 @@ export default function Home() {
                   <h1>
                     <span
                       className="title block whitespace-nowrap [--hero-size:4.5rem] sm:[--hero-size:7rem]"
-                      style={fitLine(even ? "Takers broke even" : `${figure} ${verb}`, "var(--hero-size)", 0.62)}
+                      style={fitLine(even ? "Takers broke even" : `${figure} ${verb}`, "var(--hero-size)", 0.52)}
                     >
                       {even ? "Takers broke even" : (
                         <>

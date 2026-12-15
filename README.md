@@ -38,16 +38,16 @@ The fixtures are synthetic and do not describe real Kalshi or Polymarket data. `
 
 ## Design
 
-The page body, charts and icon use the old main-site colours. `src/app/globals.css` pins the retired palette still used by [website_v2](https://github.com/TrilemmaFoundation/website_v2) (design contract 2.0.7) over the contract 3.0.0 tokens: Ink Black `#0A0A14` dark surfaces and text, Ghost White `#F1F1F9` light surface, Azure Bold `#5858C8` links, labels and focus, Digital Amber `#FF9940` for the one primary action and dark-surface labels (Peach Glow `#FFC999` on hover), Soft Periwinkle `#8E8ECD` borders and footer links, Primary Navy `#1E1E44` for text on amber and for secondary text on light, and the old destructive `#B42318` and success `#166534` for losses and gains on light surfaces. Secondary text on dark is periwinkle, except footer body text, which is Ghost White as on the main website so the periwinkle legal links stay distinct from it. The token and utility names stay the contract 3.0.0 ones; only their values are pinned, in a single `:root` override over legacy theme tokens declared in `globals.css`, so `check:brand` still applies to the rest of that file. Type stays contract 3.0.0 — Poppins and Inter (never Roboto), flat, with the current radii — so this site differs from the main website in type and treatment, and from current brand v1.3 in colour, on purpose.
+The page body, charts and icon use the same colours as the main website. [website_v2](https://github.com/TrilemmaFoundation/website_v2) (design contract 2.0.7) is also this site's contract, and `src/app/globals.css` aliases its host colour names onto the contract tokens: Ink Black `#0A0A14` dark surfaces and text, Ghost White `#F1F1F9` light surface, Azure Bold `#5858C8` links, labels and focus, Digital Amber `#FF9940` for the one primary action and dark-surface labels (Peach Glow `#FFC999` on hover), Soft Periwinkle `#8E8ECD` borders and footer links, Primary Navy `#1E1E44` for text on amber and for secondary text on light, and destructive `#B42318` and success `#166534` for losses and gains on light surfaces. Secondary text on dark is periwinkle. Type is Roboto throughout, loaded by this host (`src/lib/fonts.ts`) as on the other Next.js Foundation hosts. The one exception is the chart tints for dark surfaces, listed under the departures below.
 
 When both editions are available, the report opens with a chart of taker results after fees and a comparison table. The chart and table sit side by side on wide screens and stack on smaller screens. Each venue's section leads with the result after fees, then shows the loss breakdown when applicable, returns by trade size and entry price, and the available statistical evidence. Chart labels include signed returns. On phones, each comparison label sits above the two venue values. Wide evidence tables and highly magnified comparisons scroll within the page. Comparison labels stay visible as readers scroll between platforms. Venue links between the report and Methods preserve the selected platform. Methods has a scrollable sticky desktop index and jump links on smaller screens. These layouts use scoped CSS modules.
 
-The header and footer follow the Trilemma Foundation design contract. `src/design/` is a vendored copy of contract 3.0.0 from `TrilemmaFoundation/website_v2`, with its checksums. Do not edit it. To update it, run `node scripts/sync-design.mjs --to ../oddsfox-website` from a `website_v2` checkout, then `npm run check:design`. `npm run lint` runs the same check. The pinned old palette above recolours the header and footer through the contract's semantic tokens; their structure and logo files stay contract 3.0.0.
+The header and footer follow the Trilemma Foundation design contract. `src/design/` is a vendored copy of contract 2.0.7 from `TrilemmaFoundation/website_v2`, with its checksums. Do not edit it. To update it, run `node scripts/sync-design.mjs --to ../oddsfox-website` from a `website_v2` checkout, then `npm run check:design`. `npm run lint` runs the same check.
 
 Deliberate departures from the brand guide, kept on purpose:
 
-- The word "lost" is coloured in the landing hero headline (danger on dark, `#FF8F85`) and in the report title (old destructive on light, `#B42318`).
-- Charts colour each bar by sign with status colours instead of the chart series. On light surfaces these are the old destructive and success; on dark surfaces the contract's lighter danger and success tints are kept, because the old single values on Ink Black measure only about 3:1 and 2.8:1.
+- The word "lost" is coloured in the landing hero headline (danger on dark, `#FF8F85`) and in the report title (destructive on light, `#B42318`).
+- Charts colour each bar by sign with status colours instead of the chart series. On light surfaces these are the contract's destructive and success; on dark surfaces lighter host-defined tints are used instead, because the contract's single values on Ink Black measure only about 3:1 and 2.8:1.
 - The fees segment of the loss bar is hatched as well as coloured, so fees are not shown by colour alone.
 - The report and methods have no primary action, so they carry no amber. The landing's "Read the report" button is the page's one amber action, with navy text.
 - The Trilemma logo appears three times on the landing page: the header, the hero wordmark and the footer.
@@ -60,8 +60,6 @@ npm run typecheck
 npm test         # Vitest unit suites under tests/
 npm run test:e2e # Playwright: pages, fixture downloads, figures, size statistics, accessibility, broken-digest build
 ```
-
-`npm run check:brand` is advisory and manual for this host (not part of `npm run lint`): the site deliberately pins the retired palette and hatches the fees segment, so its warnings are expected here.
 
 ## Contributing
 

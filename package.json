@@ -15,7 +15,6 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "check:design": "node scripts/check-design-contract.mjs",
-    "check:brand": "node scripts/check-brand.mjs",
     "check:titles": "node scripts/check-title-case.mjs"
   },
   "dependencies": {

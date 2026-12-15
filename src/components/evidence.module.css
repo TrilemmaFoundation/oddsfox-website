@@ -27,7 +27,7 @@
 
 .scroller caption,
 .notes h4 {
-  font: 600 1.125rem/1.35 var(--tf-font-display);
+  font: 600 1.125rem/1.35 var(--font-roboto), Roboto, system-ui, sans-serif;
   text-align: left;
 }
 

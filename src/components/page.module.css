@@ -39,7 +39,7 @@
 
 /* Keep venue names intact and below the 17cqi title cap when text is enlarged. */
 .page h2 {
-  font: 700 min(15cqi, clamp(1.75rem, 3vw, 2.5rem))/1.15 var(--tf-font-display);
+  font: 700 min(15cqi, clamp(1.75rem, 3vw, 2.5rem))/1.15 var(--font-roboto), Roboto, system-ui, sans-serif;
   letter-spacing: -0.03em;
   text-wrap: balance;
   scroll-margin-top: 1.5rem;
@@ -47,7 +47,7 @@
 
 /* A section within a venue. */
 .page h3 {
-  font: 700 min(14cqi, clamp(1.5rem, 2.45vw, 2rem))/1.2 var(--tf-font-display);
+  font: 700 min(14cqi, clamp(1.5rem, 2.45vw, 2rem))/1.2 var(--font-roboto), Roboto, system-ui, sans-serif;
   letter-spacing: -0.025em;
   text-wrap: balance;
   scroll-margin-top: 1.5rem;

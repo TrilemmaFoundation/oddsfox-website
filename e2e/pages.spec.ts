@@ -11,8 +11,8 @@ const downloadFile = (extension: "json" | "sha256") => join(fixtureDir, `${EDITI
 const PAGES = ["/", "/world-cup-2026", "/world-cup-2026/methods"];
 const REPORT_TITLE = "Who Lost Money on 2026 World Cup Prediction Markets";
 
-// Colours, from the old main-site palette pinned in src/app/globals.css: the old destructive
-// and success on light surfaces, the kept contract tints on dark surfaces, and digital amber.
+// Colours, from the design contract tokens aliased in src/app/globals.css: destructive
+// and success on light surfaces, the host tints on dark surfaces, and digital amber.
 const DANGER = "rgb(180, 35, 24)";
 const DANGER_DARK = "rgb(255, 143, 133)";
 const SUCCESS = "rgb(22, 101, 52)";
@@ -118,7 +118,7 @@ test("landing hero retains the Foundation wordmark and explains the basis of the
   const hero = page.locator("main section").first();
   const wordmark = hero.getByRole("link", { name: "Trilemma Foundation" });
   await expect(wordmark).toHaveAttribute("href", "https://www.trilemma.foundation/");
-  await expect(wordmark.locator("img")).toHaveAttribute("src", "/foundation/logos/trilemma-foundation-logo-white.png");
+  await expect(wordmark.locator("img")).toHaveAttribute("src", "/foundation/wordmark.webp");
   await expect(page.locator("main img")).toHaveCount(1);
   await expect(page.getByText("staked ·")).toHaveCount(0);
   await expect(hero).toContainText("traders who accepted a posted price");
@@ -127,7 +127,7 @@ test("landing hero retains the Foundation wordmark and explains the basis of the
   await expect(page.getByRole("main").getByRole("link", { name: "Methods", exact: true })).toHaveCount(0);
 });
 
-test("pages load the contract's Inter and Poppins faces, never Roboto, and the hero's primary button is amber with navy text", async ({ page }) => {
+test("pages load Roboto, never the retired contract faces, and the hero's primary button is amber with navy text", async ({ page }) => {
   const fonts: string[] = [];
   page.on("request", (request) => {
     if (request.resourceType() === "font") fonts.push(new URL(request.url()).pathname);
@@ -135,26 +135,29 @@ test("pages load the contract's Inter and Poppins faces, never Roboto, and the h
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
   expect(fonts.length).toBeGreaterThan(0);
-  for (const font of fonts) expect(font).toMatch(/^\/foundation\/fonts\/(inter|poppins)-/);
-  expect(fonts.some((font) => /roboto/i.test(font))).toBe(false);
-  expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/^Inter\b/);
-  expect(await page.locator("h1").first().evaluate((h1) => getComputedStyle(h1).fontFamily)).toMatch(/^Poppins\b/);
+  for (const font of fonts) expect(font).toMatch(/roboto/i);
+  expect(fonts.some((font) => /inter|poppins/i.test(font))).toBe(false);
+  expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/Roboto/);
+  expect(await page.locator("h1").first().evaluate((h1) => getComputedStyle(h1).fontFamily)).toMatch(/Roboto/);
   const cta = page.getByRole("link", { name: "Read the report" });
   await expect(cta).toHaveCSS("background-color", AMBER);
   await expect(cta).toHaveCSS("color", NAVY);
-  // Headings and figures in the CSS modules take the display face. When their font
-  // variable was undefined, their whole font declaration dropped silently and they
-  // rendered in the inherited Inter body face instead.
+  // Headings and figures in the CSS modules take Roboto at display sizes and weights. When their font
+  // shorthand was invalid, the whole declaration dropped silently and they rendered at body weight instead.
   await page.goto("/world-cup-2026");
-  expect(await page.locator("h2").first().evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^Poppins\b/);
+  expect(await page.locator("h2").first().evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Roboto/);
   const stat = page.getByTestId("stat-lost").first();
-  expect(await stat.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^Poppins\b/);
+  expect(await stat.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Roboto/);
   expect(await stat.evaluate((el) => getComputedStyle(el).fontWeight)).toBe("700");
-  expect(await page.locator("figure figcaption").first().evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^Poppins\b/);
+  expect(await page.locator("figure figcaption").first().evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Roboto/);
   expect(await page.locator("main strong").count()).toBe(0);
-  // Footer body text is Ghost White, distinct from the periwinkle legal links.
+  // Footer body text and legal links are Ghost White at rest, as on the main site;
+  // a legal link turns amber on hover.
   await expect(page.locator(".foundation-copyright")).toHaveCSS("color", PAPER);
-  expect(await page.locator(".foundation-legal-link").first().evaluate((el) => getComputedStyle(el).color)).not.toBe(PAPER);
+  const legal = page.locator(".foundation-legal-link").first();
+  await expect(legal).toHaveCSS("color", PAPER);
+  await legal.hover();
+  await expect(legal).toHaveCSS("color", AMBER);
   await page.goto("/world-cup-2026/methods");
   expect(await page.locator("main strong").count()).toBe(0);
 });
@@ -516,7 +519,7 @@ test("report stat values stay on one line at 320px with double-sized text", asyn
 });
 
 for (const path of PAGES.slice(1)) {
-  test(`${path} keeps distinct display headings on mobile and desktop`, async ({ page }) => {
+  test(`${path} keeps distinct headings on mobile and desktop`, async ({ page }) => {
     await page.goto(path);
     for (const width of [320, 1280]) {
       await page.setViewportSize({ width, height: 800 });
@@ -524,7 +527,7 @@ for (const path of PAGES.slice(1)) {
       const sizes = [];
       for (const tag of ["h1", "h2", "h3"]) {
         const heading = page.locator(`main ${tag}`).first();
-        await expect(heading).toHaveCSS("font-family", /Poppins/);
+        await expect(heading).toHaveCSS("font-family", /Roboto/);
         await expect(heading).toHaveCSS("font-weight", "700");
         sizes.push(await heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)));
       }

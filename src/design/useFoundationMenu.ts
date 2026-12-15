@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 
+const DESKTOP_BREAKPOINT = 1024;
 const DEFAULT_SCROLL_CONTAINER = "page-scroll-container";
 const NO_INERT_TARGETS: readonly string[] = [];
 const HOST_DIALOG = '[role="dialog"], [aria-modal="true"], dialog[open]';
@@ -105,11 +106,115 @@ function focusablesWithin(container: HTMLElement): HTMLElement[] {
   ).filter(isUsableFocusable);
 }
 
+interface ScrollLockSession {
+  count: number;
+  previousBody: Record<(typeof BODY_KEYS)[number], string>;
+  scrollY: number;
+  lockedPath: string;
+  containers: Map<HTMLElement, string>;
+  inerted: Map<HTMLElement, boolean>;
+  skipRestore: boolean;
+}
+
+let activeScrollLock: ScrollLockSession | null = null;
+
+function acquireScrollLock(
+  scrollContainerId: string,
+  inertKey: string,
+  lockedPath: string,
+): ScrollLockSession {
+  // Resolve everything that can throw (inert selectors) before mutating
+  // the session or the DOM, so a bad selector leaks no lock.
+  const container = document.getElementById(scrollContainerId);
+  const inertElements = inertKey
+    .split("\n")
+    .filter((selector) => selector !== "")
+    .flatMap((selector) =>
+      Array.from(document.querySelectorAll<HTMLElement>(selector)),
+    );
+
+  if (!activeScrollLock) {
+    const body = document.body;
+    activeScrollLock = {
+      count: 0,
+      previousBody: {
+        overflow: body.style.overflow,
+        position: body.style.position,
+        top: body.style.top,
+        width: body.style.width,
+      },
+      scrollY: window.scrollY,
+      lockedPath,
+      containers: new Map(),
+      inerted: new Map(),
+      skipRestore: false,
+    };
+    body.style.overflow = "hidden";
+    body.style.position = "fixed";
+    body.style.top = `-${activeScrollLock.scrollY}px`;
+    body.style.width = "100%";
+  }
+
+  const session = activeScrollLock;
+  session.count += 1;
+
+  if (container && !session.containers.has(container)) {
+    session.containers.set(container, container.style.overflow);
+    container.style.overflow = "hidden";
+  }
+
+  for (const element of inertElements) {
+    if (!session.inerted.has(element)) {
+      session.inerted.set(element, element.hasAttribute("inert"));
+    }
+    element.setAttribute("inert", "");
+  }
+
+  return session;
+}
+
+function releaseScrollLock(
+  session: ScrollLockSession,
+  skipRestore: boolean,
+  currentPath: string,
+): void {
+  if (skipRestore) {
+    session.skipRestore = true;
+  }
+  session.count -= 1;
+  if (session.count > 0 || activeScrollLock !== session) {
+    return;
+  }
+  activeScrollLock = null;
+
+  const body = document.body;
+  for (const key of BODY_KEYS) {
+    body.style[key] = session.previousBody[key];
+  }
+  for (const [container, previousOverflow] of session.containers) {
+    container.style.overflow = previousOverflow;
+  }
+  for (const [element, wasInert] of session.inerted) {
+    if (!wasInert) {
+      element.removeAttribute("inert");
+    }
+  }
+  if (!session.skipRestore && currentPath === session.lockedPath) {
+    // Instant: a host `scroll-behavior: smooth` would animate back from the top.
+    window.scrollTo({
+      left: 0,
+      top: session.scrollY,
+      behavior: "instant",
+    });
+  }
+}
+
 /**
  * Locks body scroll while open. Prior inline body styles are saved and restored
  * exactly, and values the hook did not set are never cleared. The offset is kept
  * with position:fixed and restored on unlock, unless the path changed while locked
- * (browser Back/Forward) or the caller asked to skip the restore.
+ * (browser Back/Forward) or the caller asked to skip the restore. Overlapping
+ * locks are refcounted: styles are restored only when the last lock releases.
  */
 export function useFoundationScrollLock(
   isLocked: boolean,
@@ -133,77 +238,20 @@ export function useFoundationScrollLock(
     if (!isLocked) {
       return undefined;
     }
-    const body = document.body;
-    const container = document.getElementById(scrollContainerId);
-    const previousBody = {
-      overflow: body.style.overflow,
-      position: body.style.position,
-      top: body.style.top,
-      width: body.style.width,
-    };
-    const previousContainerOverflow = container?.style.overflow ?? "";
-    const inerted = inertKey
-      .split("\n")
-      .filter((selector) => selector !== "")
-      .flatMap((selector) =>
-        Array.from(document.querySelectorAll<HTMLElement>(selector)),
-      )
-      .map((element) => ({
-        element,
-        wasInert: element.hasAttribute("inert"),
-      }));
-
-    const lockedPath = pathRef.current;
-    const scrollY = window.scrollY;
-    body.style.overflow = "hidden";
-    body.style.position = "fixed";
-    body.style.top = `-${scrollY}px`;
-    body.style.width = "100%";
-    if (container) {
-      container.style.overflow = "hidden";
-    }
-    for (const { element } of inerted) {
-      element.setAttribute("inert", "");
-    }
+    const session = acquireScrollLock(
+      scrollContainerId,
+      inertKey,
+      pathRef.current,
+    );
 
     return () => {
-      for (const key of BODY_KEYS) {
-        body.style[key] = previousBody[key];
-      }
-      if (container) {
-        container.style.overflow = previousContainerOverflow;
-      }
-      for (const { element, wasInert } of inerted) {
-        if (!wasInert) {
-          element.removeAttribute("inert");
-        }
-      }
       const skip = skipRestoreRef?.current === true;
       if (skipRestoreRef) {
         skipRestoreRef.current = false;
       }
-      if (!skip && pathRef.current === lockedPath) {
-        // Instant: a host `scroll-behavior: smooth` would animate back from the top.
-        window.scrollTo({ left: 0, top: scrollY, behavior: "instant" });
-      }
+      releaseScrollLock(session, skip, pathRef.current);
     };
   }, [isLocked, scrollContainerId, inertKey, skipRestoreRef]);
-}
-
-/**
- * True when the desktop row is laid out. chrome.css decides it with a container query on the bar,
- * so this reads the computed display of the row instead of repeating the width threshold.
- */
-export function isDesktopLayout(header: HTMLElement | null): boolean {
-  const actions = header?.querySelector<HTMLElement>(
-    ".foundation-nav--actions",
-  );
-  return actions ? window.getComputedStyle(actions).display !== "none" : true;
-}
-
-/** The bar, the query container for the desktop row, or null when there is no header. */
-export function headerBar(header: HTMLElement | null): HTMLElement | null {
-  return header?.querySelector<HTMLElement>(".foundation-header-bar") ?? null;
 }
 
 export function useFoundationMenu({
@@ -340,10 +388,8 @@ export function useFoundationMenu({
   }, [closeAndRestoreFocus, open]);
 
   useEffect(() => {
-    // Runs on window resize, and when the header's size changes: the desktop row also depends on
-    // the root font size, which changes neither the viewport nor a window resize event.
-    const checkLayout = () => {
-      const isDesktop = isDesktopLayout(headerRef.current);
+    const handleResize = () => {
+      const isDesktop = window.innerWidth >= DESKTOP_BREAKPOINT;
       const previous = desktopRef.current;
       desktopRef.current = isDesktop;
 
@@ -353,29 +399,15 @@ export function useFoundationMenu({
 
       if (isDesktop && open) {
         setOpen(false);
-        // Focus stays where it is when a host dialog holds it, as it does for Escape and outside clicks.
-        if (!isInHostDialog(document.activeElement, headerRef.current)) {
-          const activeItem =
-            headerRef.current?.querySelector<HTMLElement>(ACTIVE_DESKTOP_ITEM);
-          (activeItem ?? logoRef.current)?.focus();
-        }
+        const activeItem =
+          headerRef.current?.querySelector<HTMLElement>(ACTIVE_DESKTOP_ITEM);
+        (activeItem ?? logoRef.current)?.focus();
       }
     };
 
-    const header = headerRef.current;
-    desktopRef.current = isDesktopLayout(header);
-    window.addEventListener("resize", checkLayout);
-    const observer =
-      typeof ResizeObserver === "undefined" || !header
-        ? null
-        : new ResizeObserver(checkLayout);
-    // The bar is the query container, so its size is what changes the row.
-    const bar = headerBar(header) ?? header;
-    if (bar) observer?.observe(bar);
-    return () => {
-      window.removeEventListener("resize", checkLayout);
-      observer?.disconnect();
-    };
+    desktopRef.current = window.innerWidth >= DESKTOP_BREAKPOINT;
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
   }, [open]);
 
   return {

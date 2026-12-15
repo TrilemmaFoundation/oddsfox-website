@@ -2,104 +2,39 @@
 @import "../design/chrome.css";
 @import "tailwindcss";
 
-/* Old main-site palette, pinned over contract 3.0.0 for this host only. The values are the
-   retired 2.x colours still used by the main website (TrilemmaFoundation/website_v2,
-   design contract 2.0.7), written as theme tokens below in rgb form: Ink Black, Ghost White, Azure
-   Bold, Digital Amber, Peach Glow, Soft Periwinkle and Primary Navy, plus its destructive
-   and success. Keeping the literals inside @theme, in rgb form, means the brand
-   checker still applies every other rule to this file — no whole-file exemption needed.
-   The vendored contract in src/design/ is untouched; every semantic token, the chrome
-   scopes and the Tailwind aliases below resolve through these raw tokens, so the header,
-   footer, page body and charts all take the old colours. The :root override is unlayered
-   and after the imports, so it wins over the contract's :root. Two deliberate exceptions:
-   --tf-danger-on-dark and --tf-success-on-dark keep their contract tints, because the old
-   single destructive/success values on Ink Black are only about 3:1 and 2.8:1.
-   Poppins/Inter type, radii and the flat treatment stay contract 3.0.0 — only the colours
-   change. */
-@theme {
-  --color-legacy-ink: rgb(10 10 20);
-  --color-legacy-paper: rgb(241 241 249);
-  --color-legacy-azure: rgb(88 88 200);
-  --color-legacy-amber: rgb(255 153 64);
-  --color-legacy-peach: rgb(255 201 153);
-  --color-legacy-navy: rgb(30 30 68);
-  --color-legacy-periwinkle: rgb(142 142 205);
-  --color-legacy-danger: rgb(180 35 24);
-  --color-legacy-success: rgb(22 101 52);
-}
-
-:root {
-  --tf-ink: var(--color-legacy-ink);
-  --tf-ink-raised: var(--color-legacy-navy);
-  --tf-paper: var(--color-legacy-paper);
-  --tf-blue: var(--color-legacy-azure);
-  --tf-gold: var(--color-legacy-amber);
-  --tf-gold-hover: var(--color-legacy-peach);
-  --tf-indigo: var(--color-legacy-navy);
-  --tf-slate: var(--color-legacy-navy);
-  --tf-mist: var(--color-legacy-periwinkle);
-  --tf-fog: var(--color-legacy-periwinkle);
-  --tf-line-light: var(--color-legacy-periwinkle);
-  --tf-line-dark: var(--color-legacy-periwinkle);
-  --tf-danger: var(--color-legacy-danger);
-  --tf-success: var(--color-legacy-success);
-  /* --tf-white, --tf-periwinkle and --tf-navy already hold their 2.x values. */
-}
-
-/* The page body, charts and icon use the old palette above. The header and footer structure
-   and the fonts come from design contract 3.0.0 (src/design/), recoloured by the override. */
+/* Host colour names alias the design contract 2.x tokens (src/design/tokens.css), the same
+   contract the main website and every other subdomain ship, so utilities such as text-gold,
+   bg-ink and text-paper resolve to the shared palette. The two exceptions are the chart
+   tints for dark surfaces: contract 2.x has no on-dark danger/success variants, and its
+   single destructive/success values on Ink Black are only about 3:1 and 2.8:1, so
+   --color-danger-dark and --color-success-dark keep their lighter tints here. Roboto is
+   loaded by this host (src/lib/fonts.ts), as on the other Next.js hosts; the chrome sets
+   its own Roboto stack and needs no font from the contract. */
 @theme inline {
-  /* Colours alias the contract's raw tokens (src/design/tokens.css), so each name resolves to the contract value. */
-  --color-ink: var(--tf-ink);
-  --color-ink-raised: var(--tf-ink-raised);
-  --color-paper: var(--tf-paper);
-  --color-blue: var(--tf-blue);
-  --color-gold: var(--tf-gold);
-  --color-gold-hover: var(--tf-gold-hover);
-  --color-indigo: var(--tf-indigo);
-  --color-slate: var(--tf-slate);
-  --color-mist: var(--tf-mist);
-  --color-line: var(--tf-line-light);
+  --color-ink: var(--tf-ink-black);
+  --color-paper: var(--tf-ghost-white);
+  --color-blue: var(--tf-azure-bold);
+  --color-gold: var(--tf-digital-amber);
+  --color-gold-hover: var(--tf-peach-glow);
+  --color-indigo: var(--tf-primary-navy);
+  --color-slate: var(--tf-muted-foreground);
+  --color-mist: var(--tf-soft-periwinkle);
+  --color-line: var(--tf-border);
   /* Brand status colours. Light-surface danger and success colour the report's bars and lines and the word "lost" in its title;
      the dark-surface pair colours the landing hero's bars, its result word and its line. */
-  --color-danger: var(--tf-danger);
+  --color-danger: var(--tf-destructive);
   --color-success: var(--tf-success);
-  --color-danger-dark: var(--tf-danger-on-dark);
-  --color-success-dark: var(--tf-success-on-dark);
+  --color-danger-dark: rgb(255 143 133);
+  --color-success-dark: rgb(95 211 160);
   --container-reading: 42.5rem;
   --radius-button: var(--tf-radius-button);
   --radius-card: var(--tf-radius-card);
-  /* Flat: no shadows anywhere (kept from contract 3.0.0; see the palette override above). */
-  --shadow: none;
-  --shadow-2xs: none;
-  --shadow-xs: none;
-  --shadow-sm: none;
-  --shadow-md: none;
-  --shadow-lg: none;
-  --shadow-xl: none;
-  --shadow-2xl: none;
-  --inset-shadow-2xs: none;
-  --inset-shadow-xs: none;
-  --inset-shadow-sm: none;
-  --shadow-inner: none;
-  --drop-shadow: none;
-  --drop-shadow-xs: none;
-  --drop-shadow-sm: none;
-  --drop-shadow-md: none;
-  --drop-shadow-lg: none;
-  --drop-shadow-xl: none;
-  --drop-shadow-2xl: none;
-  --text-shadow-2xs: none;
-  --text-shadow-xs: none;
-  --text-shadow-sm: none;
-  --text-shadow-md: none;
-  --text-shadow-lg: none;
-  --font-sans: var(--tf-font-body);
+  --font-sans: var(--font-roboto), Roboto, system-ui, sans-serif;
 }
 
-/* The five text styles. Body is the default; secondary text is Body in slate (mist on ink). */
+/* The five text styles. Body is the default; secondary text is Body in slate. */
 @utility title {
-  font-family: var(--tf-font-display);
+  font-family: var(--font-roboto), Roboto, system-ui, sans-serif;
   font-size: 2.5rem;
   font-weight: 700;
   line-height: 1.1;
@@ -107,14 +42,14 @@
 }
 
 @utility figure-text {
-  font-family: var(--tf-font-display);
+  font-family: var(--font-roboto), Roboto, system-ui, sans-serif;
   font-size: 1.5rem;
   font-weight: 700;
   line-height: 1.2;
 }
 
 @utility term {
-  font-family: var(--tf-font-display);
+  font-family: var(--font-roboto), Roboto, system-ui, sans-serif;
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.3;
@@ -122,7 +57,7 @@
 
 /* Carries no colour of its own: text-blue on light surfaces, text-gold on ink, text-slate for secondary labels. */
 @utility label {
-  font-family: var(--tf-font-display);
+  font-family: var(--font-roboto), Roboto, system-ui, sans-serif;
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.4;
@@ -144,14 +79,13 @@
     line-height: 1.55;
   }
 
-  /* Headings are host-owned: the contract ships the display face and token, not heading rules. */
+  /* Headings are host-owned and inherit the body face (Roboto, loaded in layout). */
   h1,
   h2,
   h3,
   h4,
   h5,
   h6 {
-    font-family: var(--tf-font-display);
     line-height: 1.1;
   }
 
@@ -205,14 +139,6 @@
   }
 }
 
-/* Footer body text in Ghost White, as on the main website, instead of the periwinkle
-   muted tint: in the pinned palette that tint is also the footer link colour, which
-   would leave the legal links indistinguishable from the copyright line at rest.
-   Scoped here in the host stylesheet; the vendored chrome is untouched. */
-.foundation-footer {
-  --tf-text-muted: var(--tf-paper);
-}
-
 /* Print: browsers drop background colours on paper, which would leave the light text of the
    dark hero band and footer invisible and print the fixed header and page indexes as chrome.
    Flatten the dark surfaces to black on transparent, hide navigation, unclip the sideways
@@ -243,17 +169,16 @@
     color: black !important;
   }
 
-  /* The footer scopes its colours through --tf-* tokens, so flatten those instead of chasing
-     each descendant's colour. The white logo variants would print as ghosts on white. */
+  /* The footer colours through the contract's --tf-surface-dark / --tf-on-dark tokens, so
+     flatten those instead of chasing each descendant's colour. The white logo variant
+     would print as a ghost on white. */
   .foundation-footer {
-    --tf-bg: transparent;
-    --tf-text: black;
-    --tf-text-muted: black;
+    --tf-surface-dark: transparent;
+    --tf-on-dark: black;
     --tf-border: black;
     --tf-link: black;
     --tf-link-hover: black;
-    --tf-label: black;
-    --tf-focus: black;
+    --tf-focus-dark: black;
   }
 
   .bg-ink img,
