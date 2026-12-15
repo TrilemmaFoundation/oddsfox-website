@@ -13,7 +13,7 @@ import styles from "@/components/report.module.css";
 export function generateMetadata(): Metadata {
   const venues = venueEdition("polymarket") ? "Kalshi’s and Polymarket’s" : "Kalshi’s";
   return {
-    title: "2026 FIFA World Cup report",
+    title: "2026 FIFA World Cup Report",
     description: `Explore the risks of betting on ${venues} 2026 World Cup markets, including how fees affected returns and how smaller trades performed.`,
   };
 }
@@ -36,7 +36,7 @@ function Comparison({ editions }: { editions: Record<Venue, Edition> }) {
   return (
     <section aria-labelledby="venues" className={styles.venues}>
       <div className={styles.overview}>
-        <h2 id="venues">Results after fees</h2>
+        <h2 id="venues">Results After Fees</h2>
         <p>Takers accept a posted price. We calculate their results as if they held each trade to settlement.</p>
         <Bars rows={results} tone="light" />
         <p className={styles.explanation}>
@@ -79,7 +79,7 @@ export default function WorldCupReportPage() {
   const trades = (kalshi?.data.trades ?? 0) + (polymarket?.data.trades ?? 0);
   return (
     <Page
-      title={<>Who <span className="text-danger">lost</span> money on <span className="sm:whitespace-nowrap">2026 World Cup</span> prediction markets</>}
+      title={<>Who <span className="text-danger">Lost</span> Money on <span className="sm:whitespace-nowrap">2026 World Cup</span> Prediction Markets</>}
       intro={trades > 0 && (
         <>
           What happens when people bet on sports through prediction markets? We examined {trades >= 2_000_000 && "millions of "}

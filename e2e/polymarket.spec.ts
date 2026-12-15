@@ -27,7 +27,7 @@ test("the old Polymarket URLs redirect permanently to their sections on the shar
 test("the Polymarket section leads with its own loss and never names Kalshi", async ({ page }) => {
   await page.goto(REPORT);
   const main = page.getByRole("main");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Who lost money on 2026 World Cup prediction markets");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Who Lost Money on 2026 World Cup Prediction Markets");
   const venue = page.locator("section[aria-labelledby=polymarket]");
   await expect(venue.getByRole("heading", { level: 2 })).toHaveText("Polymarket");
   await expect(venue.getByText("Lost after fees", { exact: true })).toBeVisible();
@@ -63,7 +63,7 @@ test("Polymarket methods states the fee schedule, the builder fee sample and how
   const venue = page.locator("section[aria-labelledby=polymarket]");
   await expect(venue.getByRole("heading", { level: 2 })).toHaveText("Polymarket");
   const fees = venue.locator("section[aria-labelledby=polymarket-fees]");
-  await expect(fees.getByRole("heading", { level: 3 })).toHaveText("How fees are calculated");
+  await expect(fees.getByRole("heading", { level: 3 })).toHaveText("How Fees Are Calculated");
   await expect(fees.locator("li")).toHaveText([
     "sports_fees_v2: fee rate 0.03, exponent 1, 150 markets",
     "sports_fees_v3: fee rate 0.05, exponent 2, 61 markets",
@@ -156,7 +156,7 @@ test("narrow comparisons keep numbers intact and link to the combined calculatio
   expect(second.right).toBeLessThanOrEqual(320);
   await page.getByRole("link", { name: "How the homepage total is calculated" }).click();
   await expect(page).toHaveURL(/methods#combined$/);
-  const heading = page.getByRole("heading", { name: "How the homepage combines both platforms" });
+  const heading = page.getByRole("heading", { name: "How the Homepage Combines Both Platforms" });
   await expect(heading).toBeInViewport({ ratio: 1 });
   expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual((await page.locator(".foundation-header").boundingBox())!.height);
   await page.getByRole("link", { name: "Back to the comparison" }).click();
@@ -206,7 +206,7 @@ test("the overview shows proportional venue results above the fold", async ({ pa
   await page.setViewportSize({ width: 1470, height: 774 });
   await page.goto(REPORT);
   await page.evaluate(() => document.fonts.ready);
-  const overview = page.getByRole("region", { name: "Results after fees" });
+  const overview = page.getByRole("region", { name: "Results After Fees" });
   const results = overview.getByRole("listitem");
   await expect(results).toHaveText(["Kalshi-$20.6M", "Polymarket-$28.9M"]);
   const widths = await results.locator('[aria-hidden="true"] span:last-child').evaluateAll((bars) =>

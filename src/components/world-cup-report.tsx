@@ -42,7 +42,7 @@ export function WorldCupReport({ edition, venue }: Props) {
 
       <Finding
         id={id("money")}
-        title={money.parts ? "Where the money went" : feesReversedGain ? "Fees turned a profit into a loss" : "Result after fees"}
+        title={money.parts ? "Where the Money Went" : feesReversedGain ? "Fees Turned a Profit into a Loss" : "Result After Fees"}
         chart={money.parts && <LossBreakdown {...money.parts} venue={venue} />}
       >
         <p>
@@ -58,7 +58,7 @@ export function WorldCupReport({ edition, venue }: Props) {
       </Finding>
 
       {traders && (
-        <Finding id={id("wallets")} title="Wallets that lost">
+        <Finding id={id("wallets")} title="Wallets That Lost">
           <p data-testid="wallets-lost">
             {formatCount(traders.losing_taker_wallets)} of {formatCount(traders.taker_wallets)} taker wallets
             ({formatShare(traders.losing_share)}) lost on their taker trades.
@@ -73,7 +73,7 @@ export function WorldCupReport({ edition, venue }: Props) {
       {sizes.rows.length > 0 && (
         <Finding
           id={id("size")}
-          title="Returns by trade size"
+          title="Returns by Trade Size"
           chart={<ReturnChart rows={sizes.rows} dimension="size" cutoff={cutoff} venue={venue} />}
           actions={
             <>
@@ -103,7 +103,7 @@ export function WorldCupReport({ edition, venue }: Props) {
       {price.rows.length > 0 && (
         <Finding
           id={id("price")}
-          title="Returns by entry price"
+          title="Returns by Entry Price"
           chart={<ReturnChart rows={price.rows} dimension="price" worstBucket={price.worstBucket} venue={venue} />}
         >
           <p>{price.title}.</p>

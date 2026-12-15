@@ -45,7 +45,7 @@ export function Evidence({ stats, rows, cutoff, venue }: EvidenceProps) {
   const comparisons = rows.flatMap((row) => row.cutoff ? [row.cutoff] : []);
   return (
     <section aria-labelledby={`${venue}-size-stats`} className={styles.evidence}>
-      <h3 id={`${venue}-size-stats`}>Statistical evidence</h3>
+      <h3 id={`${venue}-size-stats`}>Statistical Evidence</h3>
       {comparisons.length > 0 && (
         <>
           <p>
@@ -101,7 +101,7 @@ export function Evidence({ stats, rows, cutoff, venue }: EvidenceProps) {
 
       <div className={styles.notes}>
         <div>
-          <h4>How to read the intervals</h4>
+          <h4>How to Read the Intervals</h4>
           <p>
             The 95% intervals account for trades clustering within the same match or tournament event.
             There were {formatCount(stats.clusters)} events. We omit intervals for fewer than {MIN_CLUSTERS} events

@@ -1,10 +1,10 @@
 # Security Policy
 
-## Supported version
+## Supported Version
 
 Only the latest commit on `main` and its production deployment are supported.
 
-## Reporting a vulnerability
+## Reporting a Vulnerability
 
 Report vulnerabilities privately through [GitHub private vulnerability
 reporting](https://github.com/TrilemmaFoundation/oddsfox-website/security/advisories/new).

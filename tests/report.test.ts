@@ -83,8 +83,8 @@ it.each([[0, "Broke even"], [500, "Gained"]] as const)("handles a net result of 
   expect(home).toContain("After fees. We measure results");
   if (net === 0) expect(home).not.toMatch(/>gained<|>lost</);
   expect(report).toContain(description + " after estimated fees");
-  expect(report).not.toContain("Where the money went");
-  expect(report).not.toContain("Fees turned a profit into a loss");
+  expect(report).not.toContain("Where the Money Went");
+  expect(report).not.toContain("Fees Turned a Profit into a Loss");
   expect(report).not.toContain("Taker losses after estimated fees");
 });
 
@@ -151,7 +151,7 @@ it("renders the Polymarket section and methods from venue copy, with the wallet 
   expect(report).toContain("calculated from fee rates measured on chain</a>.");
   expect(report).toContain('href="/world-cup-2026/methods#polymarket-fees"');
   expect(report).toContain('href="/world-cup-2026/methods#polymarket-people"');
-  expect(methods).toContain("How fees are calculated");
+  expect(methods).toContain("How Fees Are Calculated");
   expect(methods).toContain("<code>sports_fees_v3</code>: fee rate 0.05, exponent 2, 61 markets");
   expect(methods).toContain("measured the rates charged during the tournament from on-chain trade receipts");
   // The fixture's fee bounds differ by a few hundred dollars, which is one figure at display precision.
@@ -169,11 +169,11 @@ it("explains a fee reversal using this edition’s figures only when takers star
   Object.assign(other.summary, { taker_pnl: 14_841_337.85, taker_fees_low: 34_147_743.18, taker_fees_high: 34_559_045.70, taker_pnl_after_fees_high: -19_306_405.33 });
   serve(fixture, other);
   const report = renderToStaticMarkup(Report());
-  expect(report.match(/Fees turned a profit into a loss/g)).toHaveLength(1);
+  expect(report.match(/Fees Turned a Profit into a Loss/g)).toHaveLength(1);
   expect(fromPolymarket(report)).toContain("Before fees, Polymarket takers were ahead by $14.8M. After $34.1M in fees, they were down $19.3M.");
   other.summary.taker_pnl = 0;
   other.summary.taker_pnl_after_fees_high = -other.summary.taker_fees_low;
-  expect(renderToStaticMarkup(Report())).not.toContain("Fees turned a profit into a loss");
+  expect(renderToStaticMarkup(Report())).not.toContain("Fees Turned a Profit into a Loss");
 });
 
 it("shows one Polymarket fee figure when the bounds are equal and a range when they differ at display precision", () => {

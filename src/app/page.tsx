@@ -101,7 +101,7 @@ export default function Home() {
             ) : (
               <div className="@container space-y-6">
                 <Wordmark />
-                <h1 className="title text-balance" style={{ fontSize: "min(17cqi, 4rem)" }}>Who loses money on prediction markets</h1>
+                <h1 className="title text-balance" style={{ fontSize: "min(17cqi, 4rem)" }}>Who Loses Money on Prediction Markets</h1>
                 <p className="text-mist">First edition pending.</p>
               </div>
             )}
@@ -110,7 +110,7 @@ export default function Home() {
       </section>
       <section aria-labelledby="mission" className="foundation-container">
         <div className="mx-auto grid max-w-7xl gap-4 py-10 sm:py-14 lg:grid-cols-[1fr_2fr] lg:gap-12">
-          <h2 id="mission" className="title text-3xl tracking-tight sm:text-4xl">Why OddsFox exists</h2>
+          <h2 id="mission" className="title text-3xl tracking-tight sm:text-4xl">Why OddsFox Exists</h2>
           <p className="max-w-reading text-pretty sm:text-lg">
             OddsFox is a public education initiative by the Trilemma Foundation. We use real trades to help everyday investors,
             especially young adults and first-time traders, understand the risks of sports betting on prediction markets

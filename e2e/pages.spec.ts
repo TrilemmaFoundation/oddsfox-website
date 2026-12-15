@@ -17,7 +17,7 @@ async function checkDownload(page: Page, link: Locator, extension: "json" | "sha
 }
 
 const PAGES = ["/", "/world-cup-2026", "/world-cup-2026/methods"];
-const REPORT_TITLE = "Who lost money on 2026 World Cup prediction markets";
+const REPORT_TITLE = "Who Lost Money on 2026 World Cup Prediction Markets";
 
 // Colours, from the old main-site palette pinned in src/app/globals.css: the old destructive
 // and success on light surfaces, the kept contract tints on dark surfaces, and digital amber.
@@ -73,7 +73,7 @@ for (const width of [320, 390, 768, 1280, 1440]) {
     await page.evaluate(() => document.fonts.ready);
     const warning = page.getByText("Making money consistently from sports betting is difficult. Even small bets can add up to substantial losses.");
     await expect(warning).toBeInViewport({ ratio: 1 });
-    const mission = page.getByRole("region", { name: "Why OddsFox exists" });
+    const mission = page.getByRole("region", { name: "Why OddsFox Exists" });
     await expect(mission).toContainText("public education initiative by the Trilemma Foundation");
     await expect(mission).toContainText("young adults and first-time traders");
     const chart = (await page.locator("figure").boundingBox())!;
@@ -362,7 +362,7 @@ test("each venue's report has methods and data links before and after its findin
 
 test("the report title colours only the word lost, in the danger colour", async ({ page }) => {
   await page.goto("/world-cup-2026");
-  await expect(page.getByRole("heading", { level: 1 }).getByText("lost", { exact: true })).toHaveCSS("color", DANGER);
+  await expect(page.getByRole("heading", { level: 1 }).getByText("Lost", { exact: true })).toHaveCSS("color", DANGER);
 });
 
 test("the report does not show the removed day-by-day and matches findings", async ({ page }) => {
@@ -386,7 +386,7 @@ test("methods defines the terms, states the fee basis and coverage, and keeps li
   await page.goto("/world-cup-2026/methods");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Methods");
   const kalshi = page.locator("section[aria-labelledby=kalshi]");
-  await expect(kalshi.getByRole("heading", { level: 3, name: "How to read the figures" })).toBeVisible();
+  await expect(kalshi.getByRole("heading", { level: 3, name: "How to Read the Figures" })).toBeVisible();
   await expect(kalshi.getByText("holds each contract until the outcome is settled")).toBeVisible();
   await expect(kalshi.getByText("multiply by 100")).toBeVisible();
   await expect(kalshi.getByText("The $100 represents money spread across many small trades")).toBeVisible();
@@ -455,7 +455,7 @@ test("the header nav has no Privacy link, and /privacy is not found", async ({ p
   const response = await page.goto("/privacy");
   expect(response?.status()).toBe(404);
   const main = page.getByRole("main");
-  await expect(main.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+  await expect(main.getByRole("heading", { level: 1, name: "Page Not Found" })).toBeVisible();
   const recovery = main.getByRole("navigation", { name: "Continue reading" });
   for (const [name, href] of [["2026 World Cup report", "/world-cup-2026"], ["Methods", "/world-cup-2026/methods"], ["OddsFox home", "/"]]) {
     const link = recovery.getByRole("link", { name, exact: true });
@@ -596,4 +596,16 @@ test("mobile menu restores focus and missing pages offer a working way home", as
   await page.getByRole("link", { name: "OddsFox home" }).click();
   await expect(page).toHaveURL("/");
   await expect(page.getByRole("link", { name: "Read the report", exact: true })).toBeVisible();
+});
+
+test("printing hides the site chrome and flattens the dark hero to black on white", async ({ page }) => {
+  await page.emulateMedia({ media: "print" });
+  await page.goto("/");
+  await expect(page.locator(".foundation-header")).toBeHidden();
+  await expect(page.getByRole("link", { name: "Skip to content" })).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("color", "rgb(0, 0, 0)");
+  await expect(page.locator(".foundation-copyright")).toHaveCSS("color", "rgb(0, 0, 0)");
+  await expect(page.locator(".foundation-footer img")).toBeHidden();
+  await page.goto("/world-cup-2026/methods");
+  await expect(page.getByRole("navigation", { name: "On this page" }).first()).toBeHidden();
 });

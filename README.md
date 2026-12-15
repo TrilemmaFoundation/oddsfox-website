@@ -1,4 +1,4 @@
-# OddsFox website
+# OddsFox Website
 
 Static site for [oddsfox.io](https://oddsfox.io). OddsFox is a public education initiative by the Trilemma Foundation. It uses real trades to help everyday investors, especially young adults and first-time traders, understand the financial risks of sports betting on prediction markets. The first **editions** cover the 2026 FIFA World Cup on Kalshi and Polymarket.
 
@@ -55,7 +55,7 @@ Deliberate departures from the brand guide, kept on purpose:
 ## Checks
 
 ```sh
-npm run lint
+npm run lint       # ESLint, design contract and Chicago title case checks
 npm run typecheck
 npm test         # Vitest: editions, findings, formatting, rendered pages and download integrity
 npm run test:e2e # Playwright: pages, fixture downloads, figures, size statistics, accessibility, broken-digest build

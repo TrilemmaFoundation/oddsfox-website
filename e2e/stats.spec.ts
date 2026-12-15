@@ -118,7 +118,7 @@ test("at 360px tables scroll internally with their first column pinned", async (
 
 test("methods explains that trade size stands in for retail and whales", async ({ page }) => {
   await page.goto("/world-cup-2026/methods");
-  const section = page.getByRole("region", { name: "How trade size is used" });
+  const section = page.getByRole("region", { name: "How Trade Size Is Used" });
   await expect(section).toContainText(/retail/i);
   await expect(section).toContainText(/whales/i);
   await expect(section).toContainText(/(?:account|identit)/i);

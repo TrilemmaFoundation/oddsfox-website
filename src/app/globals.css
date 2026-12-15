@@ -212,3 +212,62 @@
 .foundation-footer {
   --tf-text-muted: var(--tf-paper);
 }
+
+/* Print: browsers drop background colours on paper, which would leave the light text of the
+   dark hero band and footer invisible and print the fixed header and page indexes as chrome.
+   Flatten the dark surfaces to black on transparent, hide navigation, unclip the sideways
+   table scrollers, and keep headings with the content that follows them. */
+@media print {
+  .foundation-header,
+  .skip-link,
+  nav[aria-label="On this page"] {
+    display: none !important;
+  }
+
+  body,
+  .bg-ink,
+  .foundation-footer {
+    background: transparent !important;
+    color: black !important;
+  }
+
+  main {
+    padding-top: 0 !important;
+  }
+
+  .text-paper,
+  .text-mist,
+  .text-danger-dark,
+  .text-success-dark {
+    color: black !important;
+  }
+
+  /* The footer scopes its colours through --tf-* tokens, so flatten those instead of chasing
+     each descendant's colour. The white logo variants would print as ghosts on white. */
+  .foundation-footer {
+    --tf-bg: transparent;
+    --tf-text: black;
+    --tf-text-muted: black;
+    --tf-border: black;
+    --tf-link: black;
+    --tf-link-hover: black;
+    --tf-label: black;
+    --tf-focus: black;
+  }
+
+  .bg-ink img,
+  .foundation-footer img {
+    display: none !important;
+  }
+
+  div[role="region"] {
+    overflow: visible !important;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+  }
+}

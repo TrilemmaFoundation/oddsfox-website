@@ -10,12 +10,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint && npm run check:design",
+    "lint": "eslint && npm run check:design && npm run check:titles",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "check:design": "node scripts/check-design-contract.mjs",
-    "check:brand": "node scripts/check-brand.mjs"
+    "check:brand": "node scripts/check-brand.mjs",
+    "check:titles": "node scripts/check-title-case.mjs"
   },
   "dependencies": {
     "next": "16.5.1",

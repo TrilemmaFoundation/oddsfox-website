@@ -9,14 +9,14 @@ import { ROUTES, VENUES } from "@/lib/venues";
 import styles from "@/app/world-cup-2026/methods/methods.module.css";
 
 const sections = {
-  terms: { link: "Key terms", title: "How to read the figures" },
-  coverage: { link: "Coverage", title: "What the data covers" },
-  fees: { link: "Fee estimates", title: "How fees are estimated" },
-  "fees-computed": { link: "Fees", title: "How fees are calculated" },
-  "trade-size": { link: "Trade size", title: "How trade size is used" },
-  limitations: { link: "Limitations", title: "Limits of the data" },
-  people: { link: "Who is counted", title: "What we know about people" },
-  data: { link: "Data files", title: "Download and verify the data" },
+  terms: { link: "Key terms", title: "How to Read the Figures" },
+  coverage: { link: "Coverage", title: "What the Data Covers" },
+  fees: { link: "Fee estimates", title: "How Fees Are Estimated" },
+  "fees-computed": { link: "Fees", title: "How Fees Are Calculated" },
+  "trade-size": { link: "Trade size", title: "How Trade Size Is Used" },
+  limitations: { link: "Limitations", title: "Limits of the Data" },
+  people: { link: "Who is counted", title: "What We Know About People" },
+  data: { link: "Data files", title: "Download and Verify the Data" },
 };
 
 type SectionId = keyof typeof sections;
@@ -37,9 +37,9 @@ function Section({ id, venue, children }: { id: SectionId; venue: Venue; childre
 // Editions supply free text. Keep every statement verbatim, including unfamiliar subjects.
 function Limitations({ items, venue }: { items: string[]; venue: Venue }) {
   const groups = Object.groupBy(items, (item) => {
-    if (/\bfees?\b/i.test(item)) return "Fees and rounding";
-    if (/\b(accounts?|makers?|takers?|traders?|wallets?)\b/i.test(item)) return "Who traded";
-    return "Scope and interpretation";
+    if (/\bfees?\b/i.test(item)) return "Fees and Rounding";
+    if (/\b(accounts?|makers?|takers?|traders?|wallets?)\b/i.test(item)) return "Who Traded";
+    return "Scope and Interpretation";
   });
   return (
     <Section id="limitations" venue={venue}>
@@ -74,7 +74,7 @@ function People({ edition, venue }: Props) {
       )}
       {traders && (
         <>
-          <h4>Wallet counts</h4>
+          <h4>Wallet Counts</h4>
           <p>
             {formatCount(traders.taker_wallets)} wallets made at least one taker trade in these markets.{" "}
             <span data-testid="wallets-lost">{formatCount(traders.losing_taker_wallets)}</span> of them
@@ -87,7 +87,7 @@ function People({ edition, venue }: Props) {
       )}
       {notes.length > 0 && (
         <>
-          <h4>Other cited figures</h4>
+          <h4>Other Cited Figures</h4>
           <ul className={styles.list}>
             {notes.map((note, i) => <li key={i}>{note.text} <a href={note.source_url}>{note.source_title || "The cited source"}</a></li>)}
           </ul>
@@ -198,7 +198,7 @@ function EditionMethods({ edition, venue }: Props) {
             Traders who deal in large amounts are sometimes called whales. Trade size is an imperfect proxy for these
             groups because one large order can produce many small fills.
           </p>
-          <h4>Choosing the cutoff</h4>
+          <h4>Choosing the Cutoff</h4>
           <p>
             We start with the smallest size group that earned a positive return after fees. Every larger group must
             also be profitable, and there must be smaller trades to compare it with.
@@ -206,7 +206,7 @@ function EditionMethods({ edition, venue }: Props) {
             We highlight the comparison only when the entire 95% confidence interval for that gap is above zero.
             A difference between groups cannot tell us whether increasing a bet would improve the result.
           </p>
-          <h4>Measuring uncertainty</h4>
+          <h4>Measuring Uncertainty</h4>
           <p>
             Trades on the same event are related. We group them by the {formatCount(stats.clusters)} matches and tournament
             events when calculating standard errors. Each 95% interval extends 1.96 standard errors either side of the estimate.
@@ -271,7 +271,7 @@ export function WorldCupMethods({ kalshi, polymarket }: { kalshi: Edition | null
                   We assume the taker holds each contract until the outcome is settled, even if they sold it earlier.
                   The records don’t tell us traders’ ages, experience or personal financial circumstances.
                 </p>
-                <h4 id={`${venue}-per-100`} className={styles.calculation}>What the result per $100 means</h4>
+                <h4 id={`${venue}-per-100`} className={styles.calculation}>What the Result per $100 Means</h4>
                 <p>
                   Trade size is the amount paid for one trade, also called a fill. For trades under $10, we divide
                   the total gain or loss after fees by the total amount staked, then multiply by 100. We calculate
@@ -290,7 +290,7 @@ export function WorldCupMethods({ kalshi, polymarket }: { kalshi: Edition | null
                 )}
                 {venue === "kalshi" && kalshi && polymarket && (
                   <div id="combined" className={styles.combined}>
-                    <h4>How the homepage combines both platforms</h4>
+                    <h4>How the Homepage Combines Both Platforms</h4>
                     <p>
                       We use the lower end of each platform’s fee range, add the two after-fee results and round the total
                       for display. Adding the rounded figures in the report can give a slightly different answer.
