@@ -124,7 +124,7 @@ it("renders the Polymarket section and methods from venue copy, with the wallet 
   const report = renderToStaticMarkup(Report());
   const methods = renderToStaticMarkup(Methods());
   expect(report).toContain('<h2 id="polymarket">Polymarket</h2>');
-  expect(report).toContain("<strong>31,337 of 48,210</strong> taker wallets (65%) lost on their taker trades.");
+  expect(report).toContain("31,337 of 48,210 taker wallets (65%) lost on their taker trades.");
   expect(report).toContain("A wallet is not a person");
   expect(report).toContain("Only taker trades held to settlement are counted");
   expect(report).toContain("Lost after fees");
