@@ -26,8 +26,12 @@ test("the build fails when an edition digest does not match, and tracked files s
   test.setTimeout(600_000);
   const editions = mkdtempSync(join(tmpdir(), "oddsfox-broken-"));
   const distDir = `.next-digest-check-${process.pid}`;
+  // Normalise to the committed forms first, so the assertions below pin the restore
+  // behaviour itself rather than whatever state the web-server builds left behind.
+  execFileSync("node", ["e2e/restore-tsconfig.mjs"]);
   const tsconfigBefore = readFileSync(TSCONFIG, "utf8");
   const nextEnvBefore = readFileSync("next-env.d.ts", "utf8");
+  expect(nextEnvBefore).toContain("./.next/dev/types/");
   try {
     cpSync(FIXTURE, editions, { recursive: true });
     writeFileSync(join(editions, DIGEST), `${"0".repeat(64)}\n`);

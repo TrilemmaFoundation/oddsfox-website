@@ -35,7 +35,7 @@ export default defineConfig({
   // Playwright starts these one after another, so the two builds never run at the same time.
   webServer: [
     {
-      command: `npm run build && npx next start --hostname 127.0.0.1 --port 3210`,
+      command: `npm run build && ${restoreTsconfig} && npx next start --hostname 127.0.0.1 --port 3210`,
       url: mainURL,
       reuseExistingServer: false,
       timeout: 300_000,

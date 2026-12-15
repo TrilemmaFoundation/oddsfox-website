@@ -64,4 +64,11 @@ describe("formatting", () => {
     expect(formatDate("2026-05-01T01:02:45Z")).toBe("1 May 2026");
     expect(formatDate("2026-12-12T23:59:59Z")).toBe("12 December 2026");
   });
+
+  it("converts an offset timestamp to its UTC date instead of keeping the writer's local date", () => {
+    expect(formatDate("2026-07-20T01:00:00+05:00")).toBe("19 July 2026");
+    expect(formatDate("2026-07-20T01:00:00+05")).toBe("19 July 2026");
+    expect(formatDate("2026-07-19T23:30:00-02:00")).toBe("20 July 2026");
+    expect(formatDate("2026-07-20T01:00:00")).toBe("20 July 2026");
+  });
 });

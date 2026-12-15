@@ -87,6 +87,17 @@ it.each([[0, "Broke even"], [500, "Gained"]] as const)("handles a net result of 
   expect(report).not.toContain("Taker losses after estimated fees");
 });
 
+it("says takers broke even on the landing page when the net result is zero", () => {
+  const edition = structuredClone(fixture);
+  edition.summary.taker_pnl_after_fees_high = 0;
+  edition.summary.taker_pnl = edition.summary.taker_fees_low;
+  serve(edition);
+  const home = renderToStaticMarkup(Home());
+  expect(home).toContain("Takers broke even");
+  expect(home).not.toContain(">gained<");
+  expect(home).not.toContain("$0");
+});
+
 it("removes chart and evidence links alongside empty sections", () => {
   const edition = structuredClone(fixture);
   edition.segments.size_bucket = [];

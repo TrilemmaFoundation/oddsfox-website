@@ -70,7 +70,15 @@ export function formatCount(value: number): string {
 
 const longDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
-// A calendar date in UTC, e.g. 19 July 2026. Takes YYYY-MM-DD or an ISO timestamp; only the date part is used.
+// A calendar date in UTC, e.g. 19 July 2026. Takes YYYY-MM-DD or an ISO timestamp. The
+// timestamp is parsed as a whole, so an offset is converted to UTC first; slicing the date
+// part would keep the writer's local date instead. A timestamp with no offset is read as UTC.
 export function formatDate(value: string): string {
-  return longDate.format(new Date(`${value.slice(0, 10)}T00:00:00Z`));
+  const zoned = /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? `${value}T00:00:00Z`
+    : /(?:z|[+-]\d{2}(?::?\d{2})?)$/i.test(value)
+      ? // Date parsing rejects an hour-only offset (+05); give it explicit minutes.
+        value.replace(/([+-]\d{2})$/, "$1:00")
+      : `${value}Z`;
+  return longDate.format(new Date(zoned));
 }
