@@ -374,8 +374,10 @@ export function readCatalog(dir: string = defaultDir()): Catalog {
   // public/, so refuse them instead of publishing them silently.
   const onDisk = new Set<string>();
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith(".")) continue;
     if (entry.isDirectory()) {
       for (const name of readdirSync(join(dir, entry.name))) {
+        if (name.startsWith(".")) continue;
         if (name.endsWith(".json") || name.endsWith(".sha256")) onDisk.add(`${entry.name}/${name}`);
       }
     } else if (entry.isFile() && entry.name !== "catalog.json") {

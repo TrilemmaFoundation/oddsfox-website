@@ -254,6 +254,13 @@ describe("edition loader: paths and catalog", () => {
     expect(() => readCatalog(dir)).toThrow(/Unlisted edition files/);
   });
 
+  it("ignores dotfiles when scanning for unlisted edition files", () => {
+    const dir = stage();
+    writeFileSync(join(dir, ".DS_Store"), "");
+    writeFileSync(join(dir, WORLD_CUP_2026, ".DS_Store"), "");
+    expect(readCatalog(dir).competitions[WORLD_CUP_2026].current_edition_id).toBe(EDITION);
+  });
+
   it("rejects a catalog whose current edition is not listed", () => {
     const dir = stage();
     const catalog = JSON.parse(readFileSync(join(dir, "catalog.json"), "utf8"));
