@@ -29,7 +29,7 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Lint and design contract
+      - name: Lint (ESLint, design contract, title case)
         run: npm run lint
 
       - name: Typecheck
@@ -38,8 +38,40 @@ jobs:
       - name: Unit tests
         run: npm test
 
+  # One job per fixture variant, so the three builds run in parallel on separate runners
+  # instead of sequentially inside one job. ODDSFOX_E2E_ONLY makes playwright.config.ts
+  # build and serve only that variant.
+  e2e:
+    name: e2e (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: chromium
+            only: main
+          - project: no-people
+            only: no-people
+          - project: stats
+            only: stats
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
       - name: Browser, accessibility and build checks
-        run: npm run test:e2e
+        env:
+          ODDSFOX_E2E_ONLY: ${{ matrix.only }}
+        run: npx playwright test --project=${{ matrix.project }}
