@@ -44,17 +44,22 @@ jobs:
   e2e:
     name: e2e (${{ matrix.project }})
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The chromium leg also runs the broken-digest spec, whose 600s build (plus a CI retry
+    # and the 300s webServer build) needs more headroom than the other legs.
+    timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - project: chromium
             only: main
+            timeout: 30
           - project: no-people
             only: no-people
+            timeout: 15
           - project: stats
             only: stats
+            timeout: 15
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
