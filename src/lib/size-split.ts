@@ -11,6 +11,13 @@ export function lowerEdge(label: string): string {
   return label.split(/ to |[-–](?=\s*\$)/, 1)[0].trimEnd().replace(/ and (over|up)$/, "");
 }
 
+// The other end of a range label: the last amount named, with the open-ended "and over/ups"
+// removed so two venues' top buckets compare equal whatever wording they use.
+export function upperEdge(label: string): string {
+  const parts = label.split(/ to |[-–](?=\s*\$)/);
+  return parts[parts.length - 1].trim().replace(/ and (over|up)$/, "");
+}
+
 // Let Intl scale and round in one step. Multiplying 0.145 by 100 first falls just short of 14.5.
 const wholePercent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 0 });
 

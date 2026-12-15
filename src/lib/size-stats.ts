@@ -88,18 +88,20 @@ export function groupBars(edge: string, under: number, over: number): DrawnRow[]
   ];
 }
 
-const points = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const signedPoints = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" });
+const tinyPoints = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 1, signDisplay: "exceptZero" });
 
 // A difference between two returns, in percentage points, e.g. +12.1 pts.
 export function formatPoints(value: number): string {
+  // Keep the sign when rounding to one decimal place would imply a zero difference.
+  if (value !== 0 && Math.abs(value) < 0.0005) return `${tinyPoints.format(value * 100)} pts`;
   return `${signedPoints.format(value * 100)} pts`;
 }
 
 // The title states the gap between large and small trades only when its interval is clear of zero.
 export function statsTitle(rows: SizeStatRow[]): string {
   const cutoff = headlineCutoff(rows);
-  if (cutoff) return `The return on trades of ${cutoff.label} was ${points.format(cutoff.gap.rate * 100)} percentage points higher than on smaller trades`;
+  if (cutoff) return `The return on trades of ${cutoff.label} was ${formatPoints(cutoff.gap.rate).replace(/^\+/, "").replace(/ pts$/, "")} percentage points higher than on smaller trades`;
   return "Return by trade size, with margins of error";
 }
 

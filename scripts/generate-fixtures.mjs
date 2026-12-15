@@ -58,7 +58,9 @@ function writeEdition(dir, edition) {
 }
 
 function writeCatalog(dir, baseCatalog) {
-  const catalog = { competitions: { [COMPETITION]: baseCatalog.competitions[COMPETITION] }, schema_version: 1 };
+  const entry = baseCatalog.competitions?.[COMPETITION];
+  if (!entry) throw new Error(`base catalog has no ${COMPETITION} entry; refusing to write an empty catalog for ${dir}`);
+  const catalog = { competitions: { [COMPETITION]: entry }, schema_version: 1 };
   writeFileSync(join(dir, "catalog.json"), `${JSON.stringify(catalog, null, 2)}\n`);
 }
 

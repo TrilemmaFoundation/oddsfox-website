@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstAllPositiveIndex, lowerEdge, perHundred } from "../src/lib/size-split";
+import { firstAllPositiveIndex, lowerEdge, perHundred, upperEdge } from "../src/lib/size-split";
 
 describe("firstAllPositiveIndex", () => {
   it("finds the first index from which every remaining rate is positive", () => {
@@ -23,6 +23,19 @@ describe("lowerEdge", () => {
     ["$10k and up", "$10k"],
   ])("gets the cutoff from %s", (label, edge) => {
     expect(lowerEdge(label)).toBe(edge);
+  });
+});
+
+describe("upperEdge", () => {
+  it.each([
+    ["Under $10", "Under $10"],
+    ["$10 to $25,000", "$25,000"],
+    ["$10-$100", "$100"],
+    ["$100–$1k", "$1k"],
+    ["$25,000 and over", "$25,000"],
+    ["$10k and up", "$10k"],
+  ])("gets the upper edge from %s", (label, edge) => {
+    expect(upperEdge(label)).toBe(edge);
   });
 });
 

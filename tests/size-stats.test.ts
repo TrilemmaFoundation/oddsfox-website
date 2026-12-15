@@ -120,6 +120,12 @@ describe("formatPoints", () => {
     expect(formatPoints(0.1215)).toBe("+12.2 pts");
     expect(formatPoints(-0.005)).toBe("-0.5 pts");
   });
+
+  it("keeps the sign for tiny differences that would round to zero", () => {
+    expect(formatPoints(0.00004)).toBe("+0.004 pts");
+    expect(formatPoints(-0.00004)).toBe("-0.004 pts");
+    expect(formatPoints(0)).toBe("0.0 pts");
+  });
 });
 
 describe("formatCorrelation", () => {

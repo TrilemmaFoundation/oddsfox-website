@@ -219,6 +219,7 @@
    table scrollers, and keep headings with the content that follows them. */
 @media print {
   .foundation-header,
+  .foundation-social,
   .skip-link,
   nav[aria-label="On this page"] {
     display: none !important;

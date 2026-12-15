@@ -66,6 +66,12 @@ export function shownVenues(editions: Record<Venue, Edition | null>): Venue[] {
   return VENUE_ORDER.filter((venue) => venue === "kalshi" || editions[venue] !== null);
 }
 
+// Venues that actually have an edition. Metadata names only these, so a pending placeholder
+// section is never promised fee or trade-size findings it does not contain.
+export function venuesWithEditions(editions: Record<Venue, Edition | null>): Venue[] {
+  return VENUE_ORDER.filter((venue) => editions[venue] !== null);
+}
+
 // The venue's current edition. A file under one venue's catalogue key that names the other venue stops the build.
 export function venueEdition(venue: Venue): Edition | null {
   const edition = currentEdition(VENUES[venue].competition);

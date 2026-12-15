@@ -97,7 +97,10 @@ const EditionSchema = z.strictObject({
   schema_version: z.literal(1),
   // Absent means Kalshi: editions written before the second venue have no venue.
   venue: z.enum(["kalshi", "polymarket"]).optional(),
-  edition_id: z.string().regex(EDITION_ID),
+  edition_id: z
+    .string()
+    .regex(EDITION_ID)
+    .refine((id) => z.iso.date().safeParse(id.slice(-10)).success, "edition_id date is not a real calendar date"),
   generated_at: z.iso.datetime(),
   competition: z.strictObject({ id: z.string().regex(COMPETITION_ID), name: z.string().min(1), year: z.number().int().min(2000).max(2100) }),
   data: z.strictObject({
@@ -136,7 +139,7 @@ const EditionSchema = z.strictObject({
       taker_fees_low: money,
       taker_fees_high: money,
       cum_taker_pnl: z.number(),
-      cum_taker_fees_low: z.number(),
+      cum_taker_fees_low: money,
       cum_taker_fees_high: money,
     }),
   ).min(1).max(5_000),
@@ -252,6 +255,9 @@ function checkInvariants(edition: Edition, file: string) {
     if (!near(m.taker_pnl - m.taker_fees_high, m.taker_pnl_after_fees_low)) fail(`${label} taker_pnl_after_fees_low != taker_pnl - taker_fees_high`);
     if (!near(m.maker_pnl - m.maker_fees_low, m.maker_pnl_after_fees_high)) fail(`${label} maker_pnl_after_fees_high != maker_pnl - maker_fees_low`);
     if (!near(m.maker_pnl - m.maker_fees_high, m.maker_pnl_after_fees_low)) fail(`${label} maker_pnl_after_fees_low != maker_pnl - maker_fees_high`);
+    if (m.maker_fees_low > m.maker_fees_high) fail(`${label} maker_fees_low > maker_fees_high`);
+    const expectedShare = m.trades > 0 ? m.losing_trades / m.trades : 0;
+    if (Math.abs(m.losing_trade_share - expectedShare) > 1e-6) fail(`${label} losing_trade_share != losing_trades / trades`);
   };
   if ((editionVenue(edition) === "polymarket") !== "model" in edition.fees) fail("fees shape does not match the venue");
   const checkFees = (label: string, m: Pick<Edition["summary"], "taker_fees_low" | "taker_fees_high">) => {
@@ -283,19 +289,26 @@ function checkInvariants(edition: Edition, file: string) {
     }
   });
   if (Date.parse(edition.data.first_trade_at) > Date.parse(edition.data.last_trade_at)) fail("data first_trade_at is after last_trade_at");
-  // Daily rows and the size/price segmentations partition the summary stake and trade count.
-  // (Other dimensions do not: match/team rows are partial views, verified against production editions.)
-  // Tolerance allows a cent of rounding per row.
+  // Daily rows and every segmentation except match/team partition the summary stake, trade
+  // count, and contract count. (match/team rows are partial views, verified against production
+  // editions.) Tolerances allow a cent of rounding per row.
   const sumOk = (rows: readonly { taker_cost: number }[], total: number) =>
     Math.abs(rows.reduce((sum, row) => sum + row.taker_cost, 0) - total) <= Math.max(0.02, rows.length * 0.01);
   if (!sumOk(edition.daily, edition.summary.taker_cost)) fail("daily taker_cost does not sum to summary taker_cost");
-  if (edition.daily.reduce((sum, day) => sum + day.trades, 0) !== edition.data.trades) fail("daily trades does not sum to data.trades");
-  for (const dimension of ["size_bucket", "price_bucket"] as const) {
-    if (!sumOk(edition.segments[dimension], edition.summary.taker_cost)) fail(`segments.${dimension} taker_cost does not sum to summary taker_cost`);
+  if (edition.summary.trades !== edition.data.trades) fail("summary trades != data trades");
+  if (edition.daily.reduce((sum, day) => sum + day.trades, 0) !== edition.summary.trades) fail("daily trades does not sum to summary trades");
+  for (const dimension of ["market_class", "phase", "price_bucket", "series", "size_bucket", "stage"] as const) {
+    const rows = edition.segments[dimension];
+    if (rows.reduce((sum, row) => sum + row.trades, 0) !== edition.summary.trades) fail(`segments.${dimension} trades does not sum to summary trades`);
+    if (!sumOk(rows, edition.summary.taker_cost)) fail(`segments.${dimension} taker_cost does not sum to summary taker_cost`);
+    if (Math.abs(rows.reduce((sum, row) => sum + row.contracts, 0) - edition.summary.contracts) > Math.max(0.02, rows.length * 0.01)) {
+      fail(`segments.${dimension} contracts does not sum to summary contracts`);
+    }
   }
   // Size statistics: one row per size, the smallest has nothing below it, and each gap is the two returns it compares.
   const stats = edition.size_stats?.rows ?? [];
   if (new Set(stats.map((row) => row.sort)).size !== stats.length) fail("size_stats rows repeat a sort value");
+  if (new Set(stats.map((row) => row.bucket)).size !== stats.length) fail("size_stats rows repeat a bucket");
   const smallest = Math.min(...stats.map((row) => row.sort));
   for (const row of stats) {
     const compared = row.under_return !== null && row.gap !== null;
@@ -308,6 +321,19 @@ function checkInvariants(edition: Edition, file: string) {
   if (last && !near(last.cum_taker_pnl, edition.summary.taker_pnl)) fail("last daily cum_taker_pnl != summary.taker_pnl");
   if (last && !near(last.cum_taker_fees_low, edition.summary.taker_fees_low)) fail("last daily cum_taker_fees_low != summary.taker_fees_low");
   if (last && !near(last.cum_taker_fees_high, edition.summary.taker_fees_high)) fail("last daily cum_taker_fees_high != summary.taker_fees_high");
+  // Every cumulative is the running sum of its daily figure (within a cent of rounding per row).
+  let cumPnl = 0;
+  let cumFeesLow = 0;
+  let cumFeesHigh = 0;
+  edition.daily.forEach((day, i) => {
+    cumPnl += day.taker_pnl;
+    cumFeesLow += day.taker_fees_low;
+    cumFeesHigh += day.taker_fees_high;
+    const tolerance = Math.max(0.02, (i + 1) * 0.01);
+    if (Math.abs(cumPnl - day.cum_taker_pnl) > tolerance) fail(`daily.${day.date} cum_taker_pnl != running sum`);
+    if (Math.abs(cumFeesLow - day.cum_taker_fees_low) > tolerance) fail(`daily.${day.date} cum_taker_fees_low != running sum`);
+    if (Math.abs(cumFeesHigh - day.cum_taker_fees_high) > tolerance) fail(`daily.${day.date} cum_taker_fees_high != running sum`);
+  });
 }
 
 function readInput(file: string, encoding?: "utf8"): Buffer | string {
@@ -321,7 +347,8 @@ function readInput(file: string, encoding?: "utf8"): Buffer | string {
 // VERIFY-ALL means one build used to parse and schema-check every edition on every access
 // (8 venueEdition calls x the whole catalog). Cache the verified result keyed by content hash:
 // repeat calls still re-read and re-hash the bytes (so changed files are picked up) but skip
-// the JSON parse, Zod schema, and invariant passes for identical content.
+// the JSON parse, Zod schema, and invariant passes for identical content. Callers get clones
+// (the cache stores its own) so mutating a returned edition cannot poison later loads.
 const verifiedCache = new Map<string, { edition: Edition; bytes: Buffer; digest: string }>();
 
 // Fails loudly: any missing file, digest mismatch, or schema error throws and stops the build.
@@ -335,7 +362,7 @@ function readVerified(dir: string, competitionId: string, editionId: string) {
   }
   const key = `${resolve(json)}:${actual}`;
   const hit = verifiedCache.get(key);
-  if (hit) return hit;
+  if (hit) return { edition: structuredClone(hit.edition), bytes: Buffer.from(hit.bytes), digest: hit.digest };
   const parsed = EditionSchema.safeParse(parseJson(bytes, json));
   if (!parsed.success) {
     const issues = parsed.error.issues.map((issue) => `${issue.path.join(".")} ${issue.message}`);
@@ -345,9 +372,8 @@ function readVerified(dir: string, competitionId: string, editionId: string) {
     throw new Error(`Edition ${json} does not match its catalog path`);
   }
   checkInvariants(parsed.data, json);
-  const verified = { edition: parsed.data, bytes, digest: `${actual}\n` };
-  verifiedCache.set(key, verified);
-  return verified;
+  verifiedCache.set(key, { edition: structuredClone(parsed.data), bytes: Buffer.from(bytes), digest: `${actual}\n` });
+  return { edition: parsed.data, bytes, digest: `${actual}\n` };
 }
 
 // Verifies every listed edition, not only the current one, so a bad old file also stops the build.
@@ -373,17 +399,15 @@ export function readCatalog(dir: string = defaultDir()): Catalog {
   // Files on disk that the catalog does not list are unverified yet publicly served from
   // public/, so refuse them instead of publishing them silently.
   const onDisk = new Set<string>();
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name.startsWith(".")) continue;
-    if (entry.isDirectory()) {
-      for (const name of readdirSync(join(dir, entry.name))) {
-        if (name.startsWith(".")) continue;
-        if (name.endsWith(".json") || name.endsWith(".sha256")) onDisk.add(`${entry.name}/${name}`);
-      }
-    } else if (entry.isFile() && entry.name !== "catalog.json") {
-      onDisk.add(entry.name);
+  const scanOnDisk = (relativeDir: string) => {
+    for (const entry of readdirSync(join(dir, relativeDir), { withFileTypes: true })) {
+      if (entry.name.startsWith(".")) continue;
+      const rel = relativeDir ? `${relativeDir}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) scanOnDisk(rel);
+      else if (rel !== "catalog.json") onDisk.add(rel);
     }
-  }
+  };
+  scanOnDisk("");
   const unlisted = [...onDisk].filter((name) => !expected.has(name)).sort();
   if (unlisted.length > 0) throw new Error(`Unlisted edition files in ${dir}: ${unlisted.join(", ")}`);
   return catalog;

@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { scanTitleCase, toChicagoTitleCase } from "../scripts/check-title-case.mjs";
 
@@ -30,6 +33,7 @@ describe("Chicago title case", () => {
   it("capitalizes the first word after a colon", () => {
     expect(toChicagoTitleCase("methods: the data by venue")).toBe("Methods: The Data by Venue");
     expect(toChicagoTitleCase("Methods: 2026 FIFA World Cup")).toBe("Methods: 2026 FIFA World Cup");
+    expect(toChicagoTitleCase('"Limits:" of the Data')).toBe('"Limits:" Of the Data');
   });
 
   it("preserves proper nouns, acronyms, digits, and amounts", () => {
@@ -62,5 +66,87 @@ describe("Chicago title case", () => {
 describe("title case scan", () => {
   it("finds no violations in the repository", () => {
     expect(scanTitleCase(process.cwd())).toEqual([]);
+  });
+
+  function scanFixture(files: Record<string, string>): string[] {
+    const root = mkdtempSync(join(tmpdir(), "oddsfox-titlecase-"));
+    for (const [path, content] of Object.entries(files)) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), content);
+    }
+    return scanTitleCase(root).map((finding) => finding.text);
+  }
+
+  it("checks literal heading text around expressions and skips pure-expression headings", () => {
+    expect(
+      scanFixture({
+        "src/components/a.tsx": `export const A = () => <h1>how to read the figures {suffix}</h1>;`,
+      }),
+    ).toEqual(["how to read the figures"]);
+    expect(
+      scanFixture({
+        "src/components/a.tsx": `export const A = () => <h1>{figure} lost</h1>;`,
+      }),
+    ).toEqual(["lost"]);
+    expect(
+      scanFixture({
+        "src/components/a.tsx": `export const A = () => <h3>{VENUES[venue].name}</h3>;`,
+      }),
+    ).toEqual([]);
+  });
+
+  it("handles > inside heading attributes", () => {
+    expect(
+      scanFixture({
+        "src/components/a.tsx": `export const A = () => <h2 onClick={() => track()}>how to read the figures</h2>;`,
+      }),
+    ).toEqual(["how to read the figures"]);
+  });
+
+  it("scans title literals in backtick, single-quote, quoted-key, and .ts forms", () => {
+    for (const source of [
+      "export const m = { title: `how to read the figures` };",
+      "export const m = { 'title': 'how to read the figures' };",
+      `export const m = { "title": "how to read the figures" };`,
+      "export const A = () => <Page title='how to read the figures' />;",
+      "export const A = () => <Page title={`how to read the figures`} />;",
+    ]) {
+      const ext = source.includes("<Page") ? "tsx" : "ts";
+      expect(scanFixture({ [`src/app/a.${ext}`]: source })).toEqual(["how to read the figures"]);
+    }
+  });
+
+  it("does not flag comparison operands, comments, or data-title attributes", () => {
+    expect(
+      scanFixture({
+        "src/app/a.tsx": `export const A = () => <Finding title={kind === ("split end") ? "done deal" : "other one"} />;`,
+      }).sort(),
+    ).toEqual(["done deal", "other one"]);
+    expect(
+      scanFixture({
+        "src/components/a.tsx": `// <h1>how to read the figures</h1>\nexport const A = () => <div data-title="how to read the figures" />;`,
+      }),
+    ).toEqual([]);
+  });
+
+  it("ignores fenced code in Markdown and strips closing hashes", () => {
+    expect(scanFixture({ "README.md": "# Top\n\n```\n# how to read the figures\n```\n\n## Traveling Of #\n" })).toEqual([]);
+    expect(scanFixture({ "README.md": "## how to read the figures ##\n" })).toEqual(["how to read the figures"]);
+  });
+
+  it("extracts Limitations labels after a parameter rename and fails loudly on a shape change", () => {
+    const renamed = [
+      "const groups = Object.groupBy(rows, (row) => {",
+      '  if (row) return "limits of the data";',
+      '  return "who traded";',
+      "});",
+    ].join("\n");
+    expect(scanFixture({ "src/components/world-cup-methods.tsx": renamed }).sort()).toEqual([
+      "limits of the data",
+      "who traded",
+    ]);
+    expect(() => scanFixture({ "src/components/world-cup-methods.tsx": "export const x = 1;" })).toThrow(
+      /Limitations groupBy shape changed/,
+    );
   });
 });

@@ -5,8 +5,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 import Home from "../src/app/page";
 import { Bars } from "../src/components/charts";
-import Report from "../src/app/world-cup-2026/page";
-import Methods from "../src/app/world-cup-2026/methods/page";
+import Report, { generateMetadata as reportMetadata } from "../src/app/world-cup-2026/page";
+import Methods, { generateMetadata as methodsMetadata } from "../src/app/world-cup-2026/methods/page";
 import * as editions from "../src/lib/editions";
 
 const fixture = editions.currentEdition(editions.WORLD_CUP_2026, join(process.cwd(), "tests/fixtures/editions-stats"))!;
@@ -24,6 +24,20 @@ const fromPolymarket = (html: string) => html.slice(html.indexOf('aria-labelledb
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
+});
+
+it("names only venues with editions in the report and methods descriptions", () => {
+  serve(null, polymarket);
+  expect(reportMetadata().description).toContain("Polymarket’s");
+  expect(reportMetadata().description).not.toContain("Kalshi");
+  expect(methodsMetadata().description).toContain("on Polymarket for the 2026 World Cup");
+  expect(methodsMetadata().description).not.toContain("Kalshi");
+  serve(null, null);
+  expect(reportMetadata().description).not.toMatch(/Kalshi|Polymarket|fees affected/);
+  expect(methodsMetadata().description).not.toMatch(/on Kalshi|on Polymarket/);
+  serve(fixture, polymarket);
+  expect(reportMetadata().description).toContain("Kalshi’s and Polymarket’s");
+  expect(methodsMetadata().description).toContain("on Kalshi and Polymarket for the 2026 World Cup");
 });
 
 it("links both published pages to the verified edition bytes and matching digest", () => {

@@ -7,15 +7,19 @@ import type { Edition, Venue } from "@/lib/editions";
 import { formatCount, formatMoney, formatSignedShare } from "@/lib/format";
 import { returnAfterFees } from "@/lib/returns";
 import { ROUTES, VENUE_ORDER } from "@/lib/routes";
-import { shownVenues, VENUES, venueEdition } from "@/lib/venues";
+import { shownVenues, VENUES, venueEdition, venuesWithEditions } from "@/lib/venues";
 import styles from "@/components/report.module.css";
 
-// Polymarket is named only once it has an edition, so the description never promises a section the page lacks.
+// A venue is named only once it has an edition, so the description never promises findings
+// from a section that is still a "first edition pending" placeholder.
 export function generateMetadata(): Metadata {
-  const venues = venueEdition("polymarket") ? `${VENUES.kalshi.name}’s and ${VENUES.polymarket.name}’s` : `${VENUES.kalshi.name}’s`;
+  const present = venuesWithEditions({ kalshi: venueEdition("kalshi"), polymarket: venueEdition("polymarket") });
+  const venues = present.map((venue) => `${VENUES[venue].name}’s`).join(" and ");
   return {
     title: "2026 FIFA World Cup Report",
-    description: `Explore the risks of betting on ${venues} 2026 World Cup markets, including how fees affected returns and how smaller trades performed.`,
+    description: present.length > 0
+      ? `Explore the risks of betting on ${venues} 2026 World Cup markets, including how fees affected returns and how smaller trades performed.`
+      : "Explore the risks of betting on 2026 World Cup prediction markets.",
   };
 }
 

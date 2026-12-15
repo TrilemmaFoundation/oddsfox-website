@@ -41,6 +41,12 @@ describe("combined landing figures", () => {
     expect(combinedGroups([kalshi, other])).toBeNull();
   });
 
+  it("does not add sizes whose upper edges differ even when buckets and lower edges match", () => {
+    const gapped = edition(-20, [["lt_10", "Under $10", 500, -40], ["10_25k", "$10 to $50,000", 1500, -30], ["ge_25k", "$25,000 and over", 3000, 50]], true);
+    expect(combinedSizes([kalshi, gapped])).toEqual([]);
+    expect(combinedGroups([kalshi, gapped])).toBeNull();
+  });
+
   it("does not add sizes that share a key but not an edge", () => {
     const other = edition(-20, [["lt_10", "Under $10", 500, -40], ["10_25k", "$10 to $50,000", 1500, -30], ["ge_25k", "$50,000 and over", 3000, 50]], true);
     expect(combinedSizes([kalshi, other])).toEqual([]);

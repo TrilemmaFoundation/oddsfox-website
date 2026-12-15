@@ -61,7 +61,12 @@ export default defineConfig({
   ],
   // Playwright starts these one after another, so the three builds never run at the same time.
   webServer: (() => {
-    const only = process.env.ODDSFOX_E2E_ONLY as ServerName | undefined;
-    return only && only in SERVERS ? [SERVERS[only]] : Object.values(SERVERS);
+    const only = process.env.ODDSFOX_E2E_ONLY;
+    // An unknown value is a typo, not a request for every variant: fail instead of silently
+    // building all three (and never index SERVERS through the prototype chain).
+    if (only !== undefined && !Object.hasOwn(SERVERS, only)) {
+      throw new Error(`Unknown ODDSFOX_E2E_ONLY "${only}" (expected one of: ${Object.keys(SERVERS).join(", ")})`);
+    }
+    return only ? [SERVERS[only as ServerName]] : Object.values(SERVERS);
   })(),
 });

@@ -589,6 +589,7 @@ test("printing hides the site chrome and flattens the dark hero to black on whit
   await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("color", "rgb(0, 0, 0)");
   await expect(page.locator(".foundation-copyright")).toHaveCSS("color", "rgb(0, 0, 0)");
   await expect(page.locator(".foundation-footer img")).toBeHidden();
+  await expect(page.locator(".foundation-social")).toBeHidden();
   await page.goto("/world-cup-2026/methods");
   await expect(page.getByRole("navigation", { name: "On this page" }).first()).toBeHidden();
 });
