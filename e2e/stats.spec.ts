@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { expectNoAxeViolations, noSidewaysScroll } from "./helpers";
 
 // This project serves an edition with size statistics in which the largest size came out ahead and the gap between it and the
 // smaller sizes is statistically clear: -7.1% under $10k against +1.8% at $10k and up, a gap of 8.9 points.
@@ -20,8 +20,7 @@ for (const width of [360, 700, 1280]) {
       labels.map((label) => label.getBoundingClientRect().height / parseFloat(getComputedStyle(label).lineHeight)),
     );
     for (const lines of heights) expect(lines).toBeLessThan(width < 640 ? 2.5 : 1.5);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    await noSidewaysScroll(page);
   });
 }
 
@@ -70,8 +69,7 @@ test("report compares ranges with an immediate caution and linked evidence", asy
 test("at 360px tables scroll internally with their first column pinned", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/world-cup-2026");
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+  await noSidewaysScroll(page);
   for (const table of await page.locator("section[aria-labelledby=kalshi-size-stats] table").all()) {
     const result = await table.evaluate((element) => {
       const container = element.parentElement!;
@@ -131,8 +129,6 @@ test("methods explains that trade size stands in for retail and whales", async (
 
 for (const path of ["/", "/world-cup-2026", "/world-cup-2026/methods"]) {
   test(`axe finds no WCAG A/AA violations on ${path} with size statistics`, async ({ page }) => {
-    await page.goto(path);
-    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-    expect(results.violations).toEqual([]);
+    await expectNoAxeViolations(page, path);
   });
 }

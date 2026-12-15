@@ -12,6 +12,13 @@ export function returnAfterFees(row: Pick<Segment, "taker_cost" | "taker_pnl_aft
 // The fields a return chart reads. An edition's segments have them, and so do rows summed across venues.
 export type SizeRow = Pick<Segment, "bucket" | "label" | "sort" | "taker_cost" | "taker_pnl_after_fees_high">;
 
+// Entry-price bucket keys are the cent range they cover, "01-05" for 1 to 5 cents. Anything
+// else is not a numeric range.
+export function priceBucketRange(bucket: string): [number, number] | null {
+  const match = /^(\d+)-(\d+)$/.exec(bucket);
+  return match ? [Number(match[1]), Number(match[2])] : null;
+}
+
 // Segments that have a return, in dimension order. These are the rows a chart draws.
 export function drawnRows(segments: SizeRow[]): DrawnRow[] {
   return [...segments]

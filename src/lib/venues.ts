@@ -1,5 +1,6 @@
 // Per-venue copy and routes. Everything a page says about a venue by name comes from here; figures come from the edition.
 import { currentEdition, editionVenue, WORLD_CUP_2026, WORLD_CUP_2026_POLYMARKET, type Edition, type Venue } from "./editions";
+import { ROUTES, VENUE_ORDER } from "./routes";
 
 // Both venues publish in one contract. Polymarket's additions are optional fields of the same schema version.
 const SCHEMA_URL = "https://github.com/TrilemmaFoundation/oddsfox/blob/main/kalshi-sports/docs/loss-edition-v1.md";
@@ -26,7 +27,7 @@ type VenueCopy = {
 };
 
 // The two shared pages. Each venue has a section on both, with the id of its venue key, and its parts are prefixed by it (kalshi-fees).
-export const ROUTES = { report: "/world-cup-2026", methods: "/world-cup-2026/methods" } as const;
+// ROUTES and VENUE_ORDER live in ./routes so client components can import them without the loader above.
 
 export const VENUES: Record<Venue, VenueCopy> = {
   kalshi: {
@@ -58,6 +59,12 @@ export const VENUES: Record<Venue, VenueCopy> = {
     schemaUrl: SCHEMA_URL,
   },
 };
+
+// Which venue sections a shared page shows, in order. Kalshi's section always renders (it shows
+// "First edition pending" before its first edition); Polymarket's appears only once it has one.
+export function shownVenues(editions: Record<Venue, Edition | null>): Venue[] {
+  return VENUE_ORDER.filter((venue) => venue === "kalshi" || editions[venue] !== null);
+}
 
 // The venue's current edition. A file under one venue's catalogue key that names the other venue stops the build.
 export function venueEdition(venue: Venue): Edition | null {

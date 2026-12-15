@@ -2,7 +2,7 @@
 // clustered on events (trades on one match or event are correlated); the 95% interval and the wording are derived here.
 import type { Edition } from "./editions";
 import type { DrawnRow } from "./returns";
-import { lowerEdge } from "./size-split";
+import { firstAllPositiveIndex, lowerEdge } from "./size-split";
 
 type SizeStats = NonNullable<Edition["size_stats"]>;
 
@@ -69,8 +69,8 @@ export function sizeStatRows(stats: SizeStats): SizeStatRow[] {
 // The cutoff between smaller and larger trades: the smallest size from which every size came out ahead, when no smaller size
 // did. It counts only when large trades beat small ones by a gap whose 95% interval is clear of zero. The landing bars and the statistics title all use this one test.
 export function headlineCutoff(rows: SizeStatRow[]): Cutoff | null {
-  const first = rows.findIndex((row) => row.own.rate > 0);
-  if (first <= 0 || !rows.slice(first).every((row) => row.own.rate > 0)) return null;
+  const first = firstAllPositiveIndex(rows.map((row) => row.own.rate));
+  if (first < 0) return null;
   const cutoff = rows[first].cutoff;
   return cutoff && cutoff.gap.clear && cutoff.gap.rate > 0 ? cutoff : null;
 }

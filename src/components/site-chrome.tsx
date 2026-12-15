@@ -2,19 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FoundationFooter } from "@/design/FoundationFooter";
 import { FoundationHeader, type FoundationHeaderItem } from "@/design/FoundationHeader";
 import type { FoundationLinkProps } from "@/design/FoundationLink";
 import navigation from "@/design/navigation.json";
+import { ROUTES } from "@/lib/routes";
 
 // Host router link, so internal hrefs navigate client-side.
 function RouterLink(props: FoundationLinkProps) {
   return <Link {...props} />;
 }
 
-// Routes are repeated from src/lib/venues.ts, which reads edition files and cannot load in a client component.
-const REPORT = "/world-cup-2026";
-const METHODS = "/world-cup-2026/methods";
 const INERT_TARGETS = ["#main", "#site-footer"];
 
 export function SiteHeader() {
@@ -24,8 +21,8 @@ export function SiteHeader() {
     type: "link", id, label, href, activePaths: pathname === href ? [href] : [], placement: "left",
   });
   const items: FoundationHeaderItem[] = [
-    report("world-cup-2026", "2026 World Cup", REPORT),
-    { type: "link", id: "methods", label: "Methods", href: METHODS, placement: "right" },
+    report("world-cup-2026", "2026 World Cup", ROUTES.report),
+    { type: "link", id: "methods", label: "Methods", href: ROUTES.methods, placement: "right" },
   ];
   return (
     <FoundationHeader
@@ -38,8 +35,4 @@ export function SiteHeader() {
       inertTargets={INERT_TARGETS}
     />
   );
-}
-
-export function SiteFooter() {
-  return <FoundationFooter id="site-footer" LinkComponent={RouterLink} />;
 }

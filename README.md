@@ -57,9 +57,11 @@ Deliberate departures from the brand guide, kept on purpose:
 ```sh
 npm run lint       # ESLint, design contract and Chicago title case checks
 npm run typecheck
-npm test         # Vitest: editions, findings, formatting, rendered pages and download integrity
+npm test         # Vitest unit suites under tests/
 npm run test:e2e # Playwright: pages, fixture downloads, figures, size statistics, accessibility, broken-digest build
 ```
+
+`npm run check:brand` is advisory and manual for this host (not part of `npm run lint`): the site deliberately pins the retired palette and hatches the fees segment, so its warnings are expected here.
 
 ## Contributing
 

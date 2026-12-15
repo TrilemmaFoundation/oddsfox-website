@@ -1,9 +1,10 @@
 import type { CSSProperties } from "react";
-import { barColour } from "@/lib/bar-colour";
+import { BAR } from "@/components/charts";
+import { barColour, barScale } from "@/lib/bar-colour";
 import type { Edition, Venue } from "@/lib/editions";
 import { afterFeesResult } from "@/lib/findings";
 import { compactTradeSize, formatMoney, formatMoneyWhole, formatShare, formatSignedShare } from "@/lib/format";
-import type { DrawnRow } from "@/lib/returns";
+import { priceBucketRange, type DrawnRow } from "@/lib/returns";
 import { lowerEdge } from "@/lib/size-split";
 import type { Cutoff } from "@/lib/size-stats";
 import { VENUES } from "@/lib/venues";
@@ -57,25 +58,21 @@ export function LossBreakdown({ otherSide, fees, venue }: { otherSide: number; f
   );
 }
 
-const fills = { danger: "bg-danger", success: "bg-success", neutral: "bg-slate" };
-
 type ChartProps = { rows: DrawnRow[]; venue: Venue } & (
   | { dimension: "size"; cutoff: Cutoff | null }
   | { dimension: "price"; worstBucket?: string }
 );
 
 function priceLabel(row: DrawnRow) {
-  const match = /^(\d+)-(\d+)$/.exec(row.bucket);
-  return match ? `${Number(match[1])}–${Number(match[2])}¢` : row.label;
+  const range = priceBucketRange(row.bucket);
+  return range ? `${range[0]}–${range[1]}¢` : row.label;
 }
 
 // A single, linear scale on either side of zero. Signed values remain available without the bars.
 export function ReturnChart(props: ChartProps) {
   const { rows, dimension } = props;
-  const down = Math.max(0, ...rows.map((row) => -row.rate));
-  const up = Math.max(0, ...rows.map((row) => row.rate));
-  const range = down + up || 1;
-  const scale = { "--zero": `${(down / range) * 100}%` } as CSSProperties;
+  const bar = barScale(rows.map((row) => row.rate));
+  const scale = { "--zero": `${bar.zero}%` } as CSSProperties;
   return (
     <figure className={styles.chart} data-dimension={dimension} style={scale}>
       <figcaption>Return after {VENUES[props.venue].fees} by {dimension === "size" ? "trade size" : "entry price"}</figcaption>
@@ -88,7 +85,7 @@ export function ReturnChart(props: ChartProps) {
         {rows.map((row) => {
           const cutoff = dimension === "size" && props.cutoff && lowerEdge(row.label) === props.cutoff.edge;
           const worst = dimension === "price" && row.bucket === props.worstBucket;
-          const width = `${(Math.abs(row.rate) / range) * 100}%`;
+          const width = bar.width(row.rate);
           return (
             <li key={row.bucket} className={cutoff ? styles.cutoff : worst ? styles.worst : undefined}>
               <span data-chart-text>{dimension === "price" ? priceLabel(row) : compactTradeSize(row.label)}</span>
@@ -96,7 +93,7 @@ export function ReturnChart(props: ChartProps) {
                 <span
                   data-bar
                   data-zero={row.rate === 0 || undefined}
-                  className={fills[barColour(row.rate)]}
+                  className={BAR.light[barColour(row.rate)]}
                   style={row.rate < 0 ? { right: "calc(100% - var(--zero))", width } : { left: "var(--zero)", width }}
                 />
               </div>

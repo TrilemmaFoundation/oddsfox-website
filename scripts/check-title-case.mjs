@@ -150,6 +150,10 @@ function scanTsx(root, path, findings) {
       collect(findings, file, line, expr.replace(/<[^>]*>/g, " "));
     } else {
       for (const quoted of expr.matchAll(/(["'])(.*?)\1/g)) {
+        // Comparison operands (money.kind === "split") are code, not titles.
+        const before = expr.slice(0, quoted.index).trimEnd();
+        const after = expr.slice(quoted.index + quoted[0].length).trimStart();
+        if (/(?:===|!==|==|!=)$/.test(before) || /^(?:===|!==|==|!=)/.test(after)) continue;
         collect(findings, file, line, quoted[2]);
       }
     }

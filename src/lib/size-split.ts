@@ -1,3 +1,11 @@
+// The first index from which every remaining rate is positive, or -1 when there is none or the
+// very first rate is already positive (no smaller group to split from). Null rates never count.
+export function firstAllPositiveIndex(rates: readonly (number | null)[]): number {
+  const first = rates.findIndex((rate) => rate !== null && rate > 0);
+  if (first <= 0) return -1;
+  return rates.slice(first).every((rate) => rate !== null && rate > 0) ? first : -1;
+}
+
 // Published ranges use "to", while older fixtures use a dash between dollar amounts.
 export function lowerEdge(label: string): string {
   return label.split(/ to |[-–](?=\s*\$)/, 1)[0].trimEnd().replace(/ and (over|up)$/, "");

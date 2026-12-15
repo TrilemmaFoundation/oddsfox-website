@@ -2,7 +2,7 @@
 // from the totals. Only the landing hero does this: the report keeps each venue's figures apart.
 import type { Edition } from "./editions";
 import { returnAfterFees, type DrawnRow, type SizeRow } from "./returns";
-import { lowerEdge } from "./size-split";
+import { firstAllPositiveIndex, lowerEdge } from "./size-split";
 import { groupBars, headlineCutoff, sizeStatRows } from "./size-stats";
 
 type Money = Pick<SizeRow, "taker_cost" | "taker_pnl_after_fees_high">;
@@ -35,8 +35,8 @@ export function combinedSizes(editions: Edition[]): SizeRow[] {
 export function combinedGroups(editions: Edition[]): DrawnRow[] | null {
   const sizes = combinedSizes(editions);
   const rates = sizes.map(returnAfterFees);
-  const cut = rates.findIndex((rate) => rate !== null && rate > 0);
-  if (cut <= 0 || !rates.slice(cut).every((rate) => rate !== null && rate > 0)) return null;
+  const cut = firstAllPositiveIndex(rates);
+  if (cut < 0) return null;
   const edge = lowerEdge(sizes[cut].label);
   const supported = editions.every((edition) => edition.size_stats && headlineCutoff(sizeStatRows(edition.size_stats))?.edge === edge);
   if (!supported) return null;

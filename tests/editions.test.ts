@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- test helpers edit raw, deliberately malformed JSON */
 import { createHash } from "node:crypto";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
-import { currentEdition, readCatalog, WORLD_CUP_2026, WORLD_CUP_2026_POLYMARKET } from "../src/lib/editions";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { currentEdition, editionDownload, readCatalog, WORLD_CUP_2026, WORLD_CUP_2026_POLYMARKET } from "../src/lib/editions";
 
 const FIXTURE = join(process.cwd(), "tests/fixtures/editions");
 const EDITION = "fifa_world_cup_2026-2026-07-20";
@@ -76,11 +76,25 @@ describe("edition loader: digests", () => {
     expect(() => currentEdition(WORLD_CUP_2026, dir)).toThrow(/SHA-256 mismatch/);
   });
 
-  it("throws when the digest file lacks the trailing newline", () => {
+  it("accepts a bare hex digest and a CRLF digest, and still rejects other content", () => {
     const dir = stage();
     const sha = createHash("sha256").update(readFileSync(editionPath(dir))).digest("hex");
     writeFileSync(digestPath(dir), sha);
+    expect(currentEdition(WORLD_CUP_2026, dir)?.edition_id).toBe(EDITION);
+    writeFileSync(digestPath(dir), `${sha}\r\n`);
+    expect(currentEdition(WORLD_CUP_2026, dir)?.edition_id).toBe(EDITION);
+    writeFileSync(digestPath(dir), `${sha}  ${EDITION}.json\n`);
     expect(() => currentEdition(WORLD_CUP_2026, dir)).toThrow(/SHA-256 mismatch/);
+  });
+
+  it("refuses an edition file symlinked outside the editions directory", () => {
+    const dir = stage();
+    const outside = join(mkdtempSync(join(tmpdir(), "oddsfox-outside-")), "edition.json");
+    temps.push(join(outside, ".."));
+    writeFileSync(outside, readFileSync(editionPath(dir)));
+    rmSync(editionPath(dir));
+    symlinkSync(outside, editionPath(dir));
+    expect(() => currentEdition(WORLD_CUP_2026, dir)).toThrow(/escapes/);
   });
 });
 
@@ -108,6 +122,12 @@ describe("edition loader: schema", () => {
 
   it("requires traders to be positive", () => {
     expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.external_context.people.traders = 0)))).toThrow(/Invalid edition/);
+  });
+
+  it("rejects negative fees and out-of-range rates even when every equation still holds", () => {
+    expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.summary.taker_fees_low = -1)))).toThrow(/Invalid edition/);
+    expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.fees.taker_rate = 1.5)))).toThrow(/Invalid edition/);
+    expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.data.reported_contracts = -5)))).toThrow(/Invalid edition/);
   });
 
   it("requires generated_at to be an ISO datetime", () => {
@@ -191,6 +211,20 @@ describe("edition loader: invariants", () => {
     expect(() => currentEdition(WORLD_CUP_2026, edit((e) => delete e.daily[0].period_start))).toThrow(/Invalid edition/);
   });
 
+  it("throws when the trade window is reversed, daily sums drift, or a segment repeats a sort", () => {
+    expect(() =>
+      currentEdition(WORLD_CUP_2026, edit((e) => (e.data.last_trade_at = "2020-01-01T00:00:00.000Z"))),
+    ).toThrow(/first_trade_at is after last_trade_at/);
+    expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.daily[0].trades += 1)))).toThrow(/daily trades does not sum/);
+    expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.daily[0].taker_cost += 100)))).toThrow(/daily taker_cost does not sum/);
+    expect(() =>
+      currentEdition(
+        WORLD_CUP_2026,
+        edit((e) => (e.segments.size_bucket[1].sort = e.segments.size_bucket[0].sort)),
+      ),
+    ).toThrow(/repeats a sort/);
+  });
+
   it("accepts a merged sparse period, where period_start is earlier than date", () => {
     const merged = currentEdition(WORLD_CUP_2026, FIXTURE)?.daily.find((d) => d.period_start !== d.date);
     expect(merged).toBeDefined();
@@ -204,6 +238,20 @@ describe("edition loader: paths and catalog", () => {
     catalog.competitions["../escape"] = catalog.competitions[WORLD_CUP_2026];
     writeFileSync(join(dir, "catalog.json"), JSON.stringify(catalog));
     expect(() => readCatalog(dir)).toThrow();
+  });
+
+  it("names catalog.json when the catalog itself is invalid, and rejects duplicate edition ids", () => {
+    const dir = stage();
+    const catalog = JSON.parse(readFileSync(join(dir, "catalog.json"), "utf8"));
+    catalog.competitions[WORLD_CUP_2026].editions.push(catalog.competitions[WORLD_CUP_2026].editions[0]);
+    writeFileSync(join(dir, "catalog.json"), JSON.stringify(catalog));
+    expect(() => readCatalog(dir)).toThrow(/Invalid catalog.*duplicate/);
+  });
+
+  it("refuses edition files on disk that the catalog does not list", () => {
+    const dir = stage();
+    writeFileSync(join(dir, WORLD_CUP_2026, "fifa_world_cup_2026-2026-01-01.json"), "{}");
+    expect(() => readCatalog(dir)).toThrow(/Unlisted edition files/);
   });
 
   it("rejects a catalog whose current edition is not listed", () => {
@@ -283,5 +331,24 @@ describe("edition loader: Polymarket", () => {
     expect(load((e) => (e.traders.taker_wallets = 0))).toThrow(/Invalid edition/);
     expect(load((e) => (e.traders.wallets = ["0xabc"]))).toThrow(/Invalid edition/);
     expect(load((e) => delete e.traders)).not.toThrow();
+  });
+});
+
+describe("edition loader: downloads", () => {
+  it("warns once when an external editions dir would leave download links unpublished", () => {
+    const edition = currentEdition(WORLD_CUP_2026, FIXTURE)!;
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const previous = process.env.ODDSFOX_EDITIONS_DIR;
+    process.env.ODDSFOX_EDITIONS_DIR = mkdtempSync(join(tmpdir(), "oddsfox-external-"));
+    try {
+      const download = editionDownload(edition, "json");
+      expect(download.href).toBe(`/data/editions/${WORLD_CUP_2026}/${EDITION}.json`);
+      expect(warn).toHaveBeenCalledOnce();
+      expect(warn.mock.calls[0][0]).toMatch(/not published/);
+    } finally {
+      if (previous === undefined) delete process.env.ODDSFOX_EDITIONS_DIR;
+      else process.env.ODDSFOX_EDITIONS_DIR = previous;
+      warn.mockRestore();
+    }
   });
 });

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { z } from "zod";
 
@@ -14,22 +14,26 @@ const isoDate = z.iso.date();
 const httpUrl = z.url({ protocol: /^https?$/ });
 const count = z.number().int().nonnegative();
 const share = z.number().min(0).max(1);
+// Money the taker side paid out or paid in fees cannot be negative; P&L fields below stay signed.
+const money = z.number().nonnegative();
+// Free prose from the pipeline, bounded so a runaway field fails schema instead of bloating the page.
+const prose = z.string().max(10_000);
 
 const Measures = z.strictObject({
   trades: count,
   contracts: z.number().nonnegative(),
-  taker_cost: z.number(),
-  taker_payout: z.number(),
+  taker_cost: money,
+  taker_payout: money,
   taker_pnl: z.number(),
   maker_pnl: z.number(),
   losing_trades: count,
   losing_trade_share: share,
   losing_contract_share: share,
   losing_cost_share: share,
-  taker_fees_low: z.number(),
-  taker_fees_high: z.number(),
-  maker_fees_low: z.number(),
-  maker_fees_high: z.number(),
+  taker_fees_low: money,
+  taker_fees_high: money,
+  maker_fees_low: money,
+  maker_fees_high: money,
   taker_pnl_after_fees_low: z.number(),
   taker_pnl_after_fees_high: z.number(),
   maker_pnl_after_fees_low: z.number(),
@@ -38,11 +42,12 @@ const Measures = z.strictObject({
 
 const Segment = z.strictObject({
   ...Measures.shape,
-  bucket: z.string(),
-  label: z.string(),
+  bucket: z.string().min(1),
+  label: z.string().min(1),
   sort: z.number().int(),
 });
-const Dimension = z.array(Segment);
+// Generous caps (production maxima: 380 daily rows, 253 segment rows) catch pipeline runaways.
+const Dimension = z.array(Segment).max(5_000);
 
 const correlation = z.number().min(-1).max(1).nullable();
 // Statistics behind the return-by-trade-size chart. Optional: editions written before the pipeline produced them have none.
@@ -51,8 +56,8 @@ const SizeStats = z.strictObject({
   correlations: z.strictObject({ bucket_rank: correlation, trade_size_return: correlation, trade_size_win: correlation }),
   rows: z.array(
     z.strictObject({
-      bucket: z.string(),
-      label: z.string(),
+      bucket: z.string().min(1),
+      label: z.string().min(1),
       sort: z.number().int(),
       clusters: count,
       return: z.number(),
@@ -65,27 +70,27 @@ const SizeStats = z.strictObject({
       gap: z.number().nullable(),
       gap_std_error: z.number().nonnegative().nullable(),
     }),
-  ),
+  ).max(1_000),
 });
 
 const KalshiFees = z.strictObject({
-  taker_rate: z.number(),
-  maker_rate: z.number(),
+  taker_rate: share,
+  maker_rate: share,
   maker_fee_series: count,
   fee_series: count,
   source_url: httpUrl,
-  source_title: z.string(),
+  source_title: prose,
   fee_changes_source_url: httpUrl,
 });
 // Polymarket's rates are measured from on-chain receipts. A trade inside a rate-change window has a low and a high fee.
 const PolymarketFees = z.strictObject({
   model: z.literal("polymarket"),
   schedules: z.array(
-    z.strictObject({ fee_type: z.string(), rate: z.number().nonnegative(), exponent: z.number().nonnegative(), markets: count }),
-  ).min(1),
+    z.strictObject({ fee_type: z.string().min(1), rate: share, exponent: z.number().nonnegative().max(10), markets: count }),
+  ).min(1).max(1_000),
   builder_fee_share: z.strictObject({ estimate: share, sample_trades: count }),
   source_url: httpUrl,
-  source_title: z.string(),
+  source_title: prose,
 });
 
 const EditionSchema = z.strictObject({
@@ -94,21 +99,21 @@ const EditionSchema = z.strictObject({
   venue: z.enum(["kalshi", "polymarket"]).optional(),
   edition_id: z.string().regex(EDITION_ID),
   generated_at: z.iso.datetime(),
-  competition: z.strictObject({ id: z.string().regex(COMPETITION_ID), name: z.string(), year: z.number().int() }),
+  competition: z.strictObject({ id: z.string().regex(COMPETITION_ID), name: z.string().min(1), year: z.number().int().min(2000).max(2100) }),
   data: z.strictObject({
-    source: z.string(),
+    source: prose,
     first_trade_at: z.iso.datetime(),
     last_trade_at: z.iso.datetime(),
     markets: count,
     trades: count,
-    contracts: z.number(),
-    reported_contracts: z.number(),
+    contracts: z.number().nonnegative(),
+    reported_contracts: z.number().nonnegative(),
     coverage_ratio: share,
   }),
   fees: z.union([KalshiFees, PolymarketFees]),
   // Aggregate wallet counts. A wallet is not a person, and only taker trades held to settlement are counted.
   traders: z
-    .strictObject({ taker_wallets: z.number().int().positive(), losing_taker_wallets: count, losing_share: share, basis: z.string() })
+    .strictObject({ taker_wallets: z.number().int().positive(), losing_taker_wallets: count, losing_share: share, basis: prose })
     .optional(),
   summary: Measures,
   segments: z.strictObject({
@@ -126,21 +131,21 @@ const EditionSchema = z.strictObject({
       period_start: isoDate,
       date: isoDate,
       trades: count,
-      taker_cost: z.number(),
+      taker_cost: money,
       taker_pnl: z.number(),
-      taker_fees_low: z.number(),
-      taker_fees_high: z.number(),
+      taker_fees_low: money,
+      taker_fees_high: money,
       cum_taker_pnl: z.number(),
       cum_taker_fees_low: z.number(),
-      cum_taker_fees_high: z.number(),
+      cum_taker_fees_high: money,
     }),
-  ).min(1),
+  ).min(1).max(5_000),
   external_context: z.strictObject({
     people: z
       .strictObject({
         traders: z.number().int().positive(),
-        scope: z.string(),
-        source_title: z.string(),
+        scope: prose,
+        source_title: prose,
         source_url: httpUrl,
         published: isoDate,
         avg_net_taker_loss_per_trader: z.number(),
@@ -148,13 +153,13 @@ const EditionSchema = z.strictObject({
       .nullable(),
     notes: z.array(
       z.strictObject({
-        text: z.string(),
-        source_title: z.string(),
+        text: prose,
+        source_title: prose,
         source_url: httpUrl,
       }),
-    ),
+    ).max(1_000),
   }),
-  limitations: z.array(z.string()),
+  limitations: z.array(prose).max(1_000),
   size_stats: SizeStats.optional(),
 });
 
@@ -164,14 +169,17 @@ const CatalogSchema = z.strictObject({
     z.string().regex(COMPETITION_ID),
     z.strictObject({
       current_edition_id: z.string().regex(EDITION_ID).nullable(),
-      editions: z.array(z.string().regex(EDITION_ID)),
+      editions: z.array(z.string().regex(EDITION_ID)).refine(
+        (ids) => new Set(ids).size === ids.length,
+        "duplicate edition ids",
+      ),
     }),
   ),
 });
 
 export type Edition = z.infer<typeof EditionSchema>;
 export type Venue = NonNullable<Edition["venue"]>;
-export type PolymarketFees = z.infer<typeof PolymarketFees>;
+type PolymarketFees = z.infer<typeof PolymarketFees>;
 
 export function editionVenue(edition: Edition): Venue {
   return edition.venue ?? "kalshi";
@@ -183,11 +191,18 @@ function defaultDir(): string {
   return process.env.ODDSFOX_EDITIONS_DIR ?? join(process.cwd(), "public/data/editions");
 }
 
+let warnedExternalDir = false;
+
 // Only inline repository fixtures. An arbitrary input directory isn't a public asset root.
 export function editionDownload(edition: Edition, extension: "json" | "sha256") {
   const filename = `${edition.edition_id}.${extension}`;
   const dir = defaultDir();
   if (!resolve(/*turbopackIgnore: true*/ dir).startsWith(resolve("tests/fixtures") + sep)) {
+    // An external editions dir is not published (see README), so these links would 404.
+    if (process.env.ODDSFOX_EDITIONS_DIR !== undefined && !warnedExternalDir) {
+      warnedExternalDir = true;
+      console.warn(`OddsFox: ODDSFOX_EDITIONS_DIR=${dir} is not published; edition download links will 404 in this build.`);
+    }
     return { href: `/data/editions/${edition.competition.id}/${filename}`, download: filename };
   }
   const { bytes, digest } = readVerified(dir, edition.competition.id, edition.edition_id);
@@ -196,10 +211,20 @@ export function editionDownload(edition: Edition, extension: "json" | "sha256") 
   return { href: `data:${type};base64,${file.toString("base64")}`, download: filename };
 }
 
-// Resolves the two files for one edition and refuses any path that escapes the editions directory.
+// Resolves the two files for one edition and refuses any path that escapes the editions directory,
+// including through a symlinked file or competition directory.
 function editionFiles(dir: string, competitionId: string, editionId: string) {
   const base = join(dir, competitionId, editionId);
   if (!resolve(`${base}.json`).startsWith(resolve(dir) + sep)) throw new Error(`Edition path escapes ${dir}: ${base}`);
+  let realDir: string;
+  try {
+    realDir = realpathSync(dir);
+  } catch {
+    realDir = resolve(dir);
+  }
+  for (const file of [`${base}.json`, `${base}.sha256`]) {
+    if (existsSync(file) && !realpathSync(file).startsWith(realDir + sep)) throw new Error(`Edition path escapes ${dir}: ${base}`);
+  }
   return { json: `${base}.json`, sha256: `${base}.sha256` };
 }
 
@@ -235,6 +260,8 @@ function checkInvariants(edition: Edition, file: string) {
   check("summary", edition.summary);
   checkFees("summary", edition.summary);
   for (const [dimension, rows] of Object.entries(edition.segments)) {
+    if (new Set(rows.map((row) => row.sort)).size !== rows.length) fail(`segments.${dimension} repeats a sort value`);
+    if (new Set(rows.map((row) => row.bucket)).size !== rows.length) fail(`segments.${dimension} repeats a bucket`);
     for (const row of rows) {
       check(`segments.${dimension}.${row.bucket}`, row);
       checkFees(`segments.${dimension}.${row.bucket}`, row);
@@ -255,6 +282,17 @@ function checkInvariants(edition: Edition, file: string) {
       fail(`daily periods overlap or are out of order at ${day.period_start}`);
     }
   });
+  if (Date.parse(edition.data.first_trade_at) > Date.parse(edition.data.last_trade_at)) fail("data first_trade_at is after last_trade_at");
+  // Daily rows and the size/price segmentations partition the summary stake and trade count.
+  // (Other dimensions do not: match/team rows are partial views, verified against production editions.)
+  // Tolerance allows a cent of rounding per row.
+  const sumOk = (rows: readonly { taker_cost: number }[], total: number) =>
+    Math.abs(rows.reduce((sum, row) => sum + row.taker_cost, 0) - total) <= Math.max(0.02, rows.length * 0.01);
+  if (!sumOk(edition.daily, edition.summary.taker_cost)) fail("daily taker_cost does not sum to summary taker_cost");
+  if (edition.daily.reduce((sum, day) => sum + day.trades, 0) !== edition.data.trades) fail("daily trades does not sum to data.trades");
+  for (const dimension of ["size_bucket", "price_bucket"] as const) {
+    if (!sumOk(edition.segments[dimension], edition.summary.taker_cost)) fail(`segments.${dimension} taker_cost does not sum to summary taker_cost`);
+  }
   // Size statistics: one row per size, the smallest has nothing below it, and each gap is the two returns it compares.
   const stats = edition.size_stats?.rows ?? [];
   if (new Set(stats.map((row) => row.sort)).size !== stats.length) fail("size_stats rows repeat a sort value");
@@ -272,15 +310,32 @@ function checkInvariants(edition: Edition, file: string) {
   if (last && !near(last.cum_taker_fees_high, edition.summary.taker_fees_high)) fail("last daily cum_taker_fees_high != summary.taker_fees_high");
 }
 
+function readInput(file: string, encoding?: "utf8"): Buffer | string {
+  try {
+    return encoding ? readFileSync(/*turbopackIgnore: true*/ file, encoding) : readFileSync(/*turbopackIgnore: true*/ file);
+  } catch (error) {
+    throw new Error(`Cannot read ${file}: ${(error as Error).message}`);
+  }
+}
+
+// VERIFY-ALL means one build used to parse and schema-check every edition on every access
+// (8 venueEdition calls x the whole catalog). Cache the verified result keyed by content hash:
+// repeat calls still re-read and re-hash the bytes (so changed files are picked up) but skip
+// the JSON parse, Zod schema, and invariant passes for identical content.
+const verifiedCache = new Map<string, { edition: Edition; bytes: Buffer; digest: string }>();
+
 // Fails loudly: any missing file, digest mismatch, or schema error throws and stops the build.
 function readVerified(dir: string, competitionId: string, editionId: string) {
   const { json, sha256 } = editionFiles(dir, competitionId, editionId);
-  const bytes = readFileSync(/*turbopackIgnore: true*/ json);
-  const digest = readFileSync(/*turbopackIgnore: true*/ sha256, "utf8");
+  const bytes = readInput(json) as Buffer;
   const actual = createHash("sha256").update(bytes).digest("hex");
-  if (digest !== `${actual}\n`) {
+  // Accept the canonical hex-plus-newline, a bare hex, or CRLF; anything else is a mismatch.
+  if ((readInput(sha256, "utf8") as string).trim() !== actual) {
     throw new Error(`SHA-256 mismatch for ${json}: its .sha256 file must hold ${actual} and a newline`);
   }
+  const key = `${resolve(json)}:${actual}`;
+  const hit = verifiedCache.get(key);
+  if (hit) return hit;
   const parsed = EditionSchema.safeParse(parseJson(bytes, json));
   if (!parsed.success) {
     const issues = parsed.error.issues.map((issue) => `${issue.path.join(".")} ${issue.message}`);
@@ -290,19 +345,45 @@ function readVerified(dir: string, competitionId: string, editionId: string) {
     throw new Error(`Edition ${json} does not match its catalog path`);
   }
   checkInvariants(parsed.data, json);
-  return { edition: parsed.data, bytes, digest };
+  const verified = { edition: parsed.data, bytes, digest: `${actual}\n` };
+  verifiedCache.set(key, verified);
+  return verified;
 }
 
 // Verifies every listed edition, not only the current one, so a bad old file also stops the build.
 export function readCatalog(dir: string = defaultDir()): Catalog {
   const file = join(dir, "catalog.json");
-  const catalog = CatalogSchema.parse(parseJson(readFileSync(/*turbopackIgnore: true*/ file), file));
+  const parsed = CatalogSchema.safeParse(parseJson(readInput(file) as Buffer, file));
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((issue) => `${issue.path.join(".")} ${issue.message}`);
+    throw new Error(`Invalid catalog ${file}: ${issues.join("; ")}`);
+  }
+  const catalog = parsed.data;
+  const expected = new Set<string>();
   for (const [competitionId, entry] of Object.entries(catalog.competitions)) {
     if (entry.current_edition_id !== null && !entry.editions.includes(entry.current_edition_id)) {
       throw new Error(`catalog current_edition_id for ${competitionId} is not listed in its editions`);
     }
-    for (const editionId of entry.editions) readVerified(dir, competitionId, editionId);
+    for (const editionId of entry.editions) {
+      readVerified(dir, competitionId, editionId);
+      expected.add(`${competitionId}/${editionId}.json`);
+      expected.add(`${competitionId}/${editionId}.sha256`);
+    }
   }
+  // Files on disk that the catalog does not list are unverified yet publicly served from
+  // public/, so refuse them instead of publishing them silently.
+  const onDisk = new Set<string>();
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      for (const name of readdirSync(join(dir, entry.name))) {
+        if (name.endsWith(".json") || name.endsWith(".sha256")) onDisk.add(`${entry.name}/${name}`);
+      }
+    } else if (entry.isFile() && entry.name !== "catalog.json") {
+      onDisk.add(entry.name);
+    }
+  }
+  const unlisted = [...onDisk].filter((name) => !expected.has(name)).sort();
+  if (unlisted.length > 0) throw new Error(`Unlisted edition files in ${dir}: ${unlisted.join(", ")}`);
   return catalog;
 }
 

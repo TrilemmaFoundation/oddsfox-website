@@ -6,7 +6,9 @@ import type { Edition, Venue } from "@/lib/editions";
 import { moneySplitFinding, priceFinding, sizeFinding } from "@/lib/findings";
 import { formatCount, formatMoney, formatShare, formatSignedShare } from "@/lib/format";
 import { headlineCutoff, sizeStatRows } from "@/lib/size-stats";
-import { ROUTES, VENUES } from "@/lib/venues";
+import { ROUTES } from "@/lib/routes";
+import { feeSectionId, hasTradeSizeSection, methodsAnchor, venueAnchor } from "@/lib/sections";
+import { VENUES } from "@/lib/venues";
 
 type Props = {
   edition: Edition | null;
@@ -16,7 +18,6 @@ type Props = {
 // One venue's section of the report. Its findings take the venue as a prefix, so their ids are unique on the shared page.
 export function WorldCupReport({ edition, venue }: Props) {
   const copy = VENUES[venue];
-  const id = (part: string) => `${venue}-${part}`;
   if (!edition) {
     return (
       <section aria-labelledby={venue}>
@@ -29,60 +30,59 @@ export function WorldCupReport({ edition, venue }: Props) {
 
   const { summary, segments, size_stats: stats, traders } = edition;
   const money = moneySplitFinding(summary, venue);
-  const feesReversedGain = summary.taker_pnl > 0 && summary.taker_pnl_after_fees_high < 0;
   const sizes = sizeFinding(segments.size_bucket);
   const price = priceFinding(segments.price_bucket);
   const statRows = stats ? sizeStatRows(stats) : [];
   const cutoff = headlineCutoff(statRows);
-  const hasEvidence = statRows.length > 0;
+  const hasEvidence = hasTradeSizeSection(edition);
   return (
     <section aria-labelledby={venue}>
       <VenueHeader edition={edition} venue={venue} />
       <Stats summary={summary} venue={venue} />
 
       <Finding
-        id={id("money")}
-        title={money.parts ? "Where the Money Went" : feesReversedGain ? "Fees Turned a Profit into a Loss" : "Result After Fees"}
+        id={venueAnchor(venue, "money")}
+        title={money.kind === "split" ? "Where the Money Went" : money.kind === "ahead" ? "Fees Turned a Profit into a Loss" : "Result After Fees"}
         chart={money.parts && <LossBreakdown {...money.parts} venue={venue} />}
       >
         <p>
-          {money.parts
+          {money.kind === "split"
             ? `Part of the loss went to traders on the other side. The rest went to ${copy.name} in fees.`
             : `${money.title}.`}
         </p>
         <p className="text-slate">
-          {copy.feeNote[0]}<Link href={`${ROUTES.methods}#${id("fees")}`}>{copy.feeNote[1]}</Link>{copy.feeNote[2]}
+          {copy.feeNote[0]}<Link href={`${ROUTES.methods}#${methodsAnchor(venue, feeSectionId(edition))}`}>{copy.feeNote[1]}</Link>{copy.feeNote[2]}
           {formatMoney(edition.summary.taker_fees_low) !== formatMoney(edition.summary.taker_fees_high) && copy.feeRangeNote}
           {money.parts && " Rounded figures may not add up exactly."}
         </p>
       </Finding>
 
       {traders && (
-        <Finding id={id("wallets")} title="Wallets That Lost">
+        <Finding id={venueAnchor(venue, "wallets")} title="Wallets That Lost">
           <p data-testid="wallets-lost">
             {formatCount(traders.losing_taker_wallets)} of {formatCount(traders.taker_wallets)} taker wallets
             ({formatShare(traders.losing_share)}) lost on their taker trades.
           </p>
           <p className="text-slate">
             A wallet is not a person: one person can use several wallets. Only taker trades held to settlement are counted,
-            so this is not a wallet&apos;s whole result. <Link href={`${ROUTES.methods}#${id("people")}`}>How wallets are counted</Link>
+            so this is not a wallet&apos;s whole result. <Link href={`${ROUTES.methods}#${methodsAnchor(venue, "people")}`}>How wallets are counted</Link>
           </p>
         </Finding>
       )}
 
       {sizes.rows.length > 0 && (
         <Finding
-          id={id("size")}
+          id={venueAnchor(venue, "size")}
           title="Returns by Trade Size"
           chart={<ReturnChart rows={sizes.rows} dimension="size" cutoff={cutoff} venue={venue} />}
           actions={
             <>
               {sizes.example ? (
-                <Link href={`${ROUTES.methods}#${id("per-100")}`}>How we calculate the result per $100</Link>
+                <Link href={`${ROUTES.methods}#${methodsAnchor(venue, "per-100")}`}>How we calculate the result per $100</Link>
               ) : (
-                <Link href={`${ROUTES.methods}#${id(hasEvidence ? "trade-size" : "terms")}`}>How we measure trade size</Link>
+                <Link href={`${ROUTES.methods}#${methodsAnchor(venue, hasEvidence ? "trade-size" : "terms")}`}>How we measure trade size</Link>
               )}
-              {hasEvidence && <a href={`#${id("size-stats")}`}>See the statistical evidence</a>}
+              {hasEvidence && <a href={`#${venueAnchor(venue, "size-stats")}`}>See the statistical evidence</a>}
             </>
           }
         >
@@ -102,7 +102,7 @@ export function WorldCupReport({ edition, venue }: Props) {
 
       {price.rows.length > 0 && (
         <Finding
-          id={id("price")}
+          id={venueAnchor(venue, "price")}
           title="Returns by Entry Price"
           chart={<ReturnChart rows={price.rows} dimension="price" worstBucket={price.worstBucket} venue={venue} />}
         >

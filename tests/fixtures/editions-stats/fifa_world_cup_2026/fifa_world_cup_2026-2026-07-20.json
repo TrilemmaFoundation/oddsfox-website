@@ -5213,7 +5213,7 @@
   "size_stats": {
     "clusters": 40,
     "correlations": {
-      "bucket_rank": 1.0,
+      "bucket_rank": 1,
       "trade_size_return": 0.05,
       "trade_size_win": 0.2
     },

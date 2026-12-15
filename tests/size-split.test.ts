@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { lowerEdge, perHundred } from "../src/lib/size-split";
+import { firstAllPositiveIndex, lowerEdge, perHundred } from "../src/lib/size-split";
+
+describe("firstAllPositiveIndex", () => {
+  it("finds the first index from which every remaining rate is positive", () => {
+    expect(firstAllPositiveIndex([-0.2, -0.1, 0.05, 0.1])).toBe(2);
+    expect(firstAllPositiveIndex([0.05, 0.1])).toBe(-1);
+    expect(firstAllPositiveIndex([-0.2, 0.05, -0.1, 0.1])).toBe(-1);
+    // Nulls before the first positive rate are skipped, as in the callers this replaces.
+    expect(firstAllPositiveIndex([-0.2, null, 0.1])).toBe(2);
+    expect(firstAllPositiveIndex([-0.2, null, 0.1, -0.1])).toBe(-1);
+    expect(firstAllPositiveIndex([])).toBe(-1);
+  });
+});
 
 describe("lowerEdge", () => {
   it.each([

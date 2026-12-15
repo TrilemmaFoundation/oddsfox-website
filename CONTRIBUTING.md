@@ -26,11 +26,13 @@ Run these before opening a pull request. CI runs the same ones.
 ```sh
 npm run lint       # ESLint, design contract and title case checks
 npm run typecheck
-npm test           # Vitest: edition loader, digests, formatting, findings
+npm test           # Vitest unit suites under tests/
 npm run test:e2e   # Playwright: pages, fixture figures, accessibility, broken-digest build
 ```
 
-Install Chromium with `npx playwright install chromium` before the first e2e run. The e2e suite builds the site three times against synthetic editions in `tests/fixtures`. The main build has a Kalshi and a Polymarket edition. The other two have Kalshi only. Fixture downloads are embedded in each build so different examples can share an edition ID without overwriting published files. The browser tests compare downloaded bytes with the fixture. The unit tests separately check the published links and digest.
+`npm run check:brand` is advisory and manual for this host (not part of `npm run lint`): the site deliberately pins the retired palette and hatches the fees segment, so its warnings are expected here.
+
+Install Chromium with `npx playwright install chromium` before the first e2e run. The e2e suite builds the site three times against synthetic editions in `tests/fixtures`. The `editions-no-people` and `editions-stats` variants are generated from the main fixture — edit `tests/fixtures/editions`, then run `node scripts/generate-fixtures.mjs`; never hand-edit a generated variant. The main build has a Kalshi and a Polymarket edition. The other two have Kalshi only. Fixture downloads are embedded in each build so different examples can share an edition ID without overwriting published files. The browser tests compare downloaded bytes with the fixture. The unit tests separately check the published links and digest.
 
 ## What a Change Needs
 

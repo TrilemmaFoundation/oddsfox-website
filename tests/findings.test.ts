@@ -31,33 +31,38 @@ describe("afterFeesResult", () => {
 
 describe("moneySplitFinding", () => {
   it("splits the after-fee loss into the other side's gross loss and the taker fees, to one decimal", () => {
-    const { parts, title } = moneySplitFinding({
+    const { kind, parts, title } = moneySplitFinding({
       taker_pnl: -209_430_331.2,
       taker_fees_low: 130_531_756.29,
       taker_pnl_after_fees_high: -339_962_087.5,
     } as Edition["summary"], "kalshi");
+    expect(kind).toBe("split");
     // The stored figures round to the cent, so the parts agree with the total to within a cent.
     expect((parts?.otherSide ?? 0) + (parts?.fees ?? 0)).toBeCloseTo(339_962_087.5, 1);
     expect(title).toBe("$209.4M went to the other side of the trade, $130.5M to Kalshi in fees");
   });
 
   it("gives no split when takers did not lose money after fees", () => {
-    const { parts, title } = moneySplitFinding({ taker_pnl: 100, taker_fees_low: 10, taker_pnl_after_fees_high: 90 } as Edition["summary"], "kalshi");
+    const { kind, parts, title } = moneySplitFinding({ taker_pnl: 100, taker_fees_low: 10, taker_pnl_after_fees_high: 90 } as Edition["summary"], "kalshi");
+    expect(kind).toBe("no-loss");
     expect(parts).toBeNull();
     expect(title).toBe("Takers did not lose money after fees");
   });
 
   it("gives no split when takers gained before fees and lost after them", () => {
-    const { parts, title } = moneySplitFinding({ taker_pnl: 5, taker_fees_low: 10, taker_pnl_after_fees_high: -5 } as Edition["summary"], "kalshi");
+    const { kind, parts, title } = moneySplitFinding({ taker_pnl: 5, taker_fees_low: 10, taker_pnl_after_fees_high: -5 } as Edition["summary"], "kalshi");
+    expect(kind).toBe("ahead");
     expect(parts).toBeNull();
     expect(title).toBe("Before fees, Kalshi takers were ahead by $5. After $10 in estimated fees, they were down $5");
   });
 
   it("explains a single source of loss without drawing an empty second segment", () => {
     const feesOnly = moneySplitFinding({ taker_pnl: 0, taker_fees_low: 10, taker_pnl_after_fees_high: -10 } as Edition["summary"], "kalshi");
+    expect(feesOnly.kind).toBe("broke-even");
     expect(feesOnly.parts).toBeNull();
     expect(feesOnly.title).toContain("broke even before fees");
     const noFees = moneySplitFinding({ taker_pnl: -10, taker_fees_low: 0, taker_pnl_after_fees_high: -10 } as Edition["summary"], "kalshi");
+    expect(noFees.kind).toBe("fees-zero");
     expect(noFees.parts).toBeNull();
     expect(noFees.title).toContain("Estimated fees were zero");
   });

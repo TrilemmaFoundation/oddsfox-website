@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Edition } from "../src/lib/editions";
-import { certaintyNote, estimate, formatCorrelation, formatPoints, headlineCutoff, sizeGroups, sizeStatRows, statsTitle } from "../src/lib/size-stats";
+import { certaintyNote, estimate, formatCorrelation, formatPoints, groupBars, headlineCutoff, sizeGroups, sizeStatRows, statsTitle } from "../src/lib/size-stats";
 
 type Stats = NonNullable<Edition["size_stats"]>;
 
@@ -16,6 +16,15 @@ function row(bucket: string, sort: number, ret: number, se: number | null, gap: 
 function stats(rows: Stats["rows"]): Stats {
   return { clusters: 100, correlations: { bucket_rank: 1, trade_size_return: 0.03, trade_size_win: 0.2 }, rows };
 }
+
+describe("groupBars", () => {
+  it("draws the under-cutoff and at-or-above groups with their returns", () => {
+    expect(groupBars("$25,000", -0.073, 0.048)).toEqual([
+      { bucket: "under", label: "Under $25,000", rate: -0.073 },
+      { bucket: "at-or-above", label: "$25,000 and over", rate: 0.048 },
+    ]);
+  });
+});
 
 describe("estimate", () => {
   it("puts the 95% interval at 1.96 standard errors either side", () => {

@@ -1,20 +1,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { checkDownload, expectNoAxeViolations, noSidewaysScroll } from "./helpers";
 
 const EDITION_FILE = "fifa_world_cup_2026-2026-07-20";
 const fixtureDir = join(process.cwd(), "tests/fixtures/editions/fifa_world_cup_2026");
 const fixture = JSON.parse(readFileSync(join(fixtureDir, `${EDITION_FILE}.json`), "utf8"));
-
-async function checkDownload(page: Page, link: Locator, extension: "json" | "sha256") {
-  const filename = `${EDITION_FILE}.${extension}`;
-  const pending = page.waitForEvent("download");
-  await link.click();
-  const download = await pending;
-  expect(download.suggestedFilename()).toBe(filename);
-  expect(readFileSync(await download.path()).equals(readFileSync(join(fixtureDir, filename)))).toBe(true);
-}
+const downloadFile = (extension: "json" | "sha256") => join(fixtureDir, `${EDITION_FILE}.${extension}`);
 
 const PAGES = ["/", "/world-cup-2026", "/world-cup-2026/methods"];
 const REPORT_TITLE = "Who Lost Money on 2026 World Cup Prediction Markets";
@@ -35,11 +27,6 @@ const stats = {
   "stat-staked": "$363.7M",
   "stat-losing-share": "53.1%",
 };
-async function noSidewaysScroll(page: Page) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
-}
-
 // Elements under main whose computed background, fill or stroke is the given colour.
 async function countPainted(page: Page, colour: string): Promise<number> {
   return page.evaluate(
@@ -99,8 +86,6 @@ for (const width of [1280, 360]) {
     const line = page.getByRole("heading", { level: 1 }).locator("> span").first();
     const fits = await line.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
     expect(fits).toBe(true);
-    const size = await line.evaluate((el) => getComputedStyle(el).fontSize);
-    console.log(`headline font-size at ${width}px: ${size}`);
   });
 }
 
@@ -350,7 +335,7 @@ test("each venue's report has methods and data links before and after its findin
     await expect(methods).toHaveCount(2);
     await expect(data).toHaveCount(2);
     for (const link of await methods.all()) await expect(link).toHaveAttribute("href", methodsHrefs[venue]);
-    if (venue === "kalshi") for (const link of await data.all()) await checkDownload(page, link, "json");
+    if (venue === "kalshi") for (const link of await data.all()) await checkDownload(page, link, downloadFile("json"));
     const money = (await page.locator(`h3#${venue}-money`).boundingBox())!;
     const price = (await page.locator(`h3#${venue}-price`).boundingBox())!;
     for (const links of [methods, data]) {
@@ -426,8 +411,8 @@ test("methods shows the People panel with the group average and the cited notes"
 test("methods links the edition JSON and its digest, with a checksum command and a format link", async ({ page }) => {
   await page.goto("/world-cup-2026/methods");
   const kalshi = page.locator("section[aria-labelledby=kalshi]");
-  await checkDownload(page, kalshi.getByRole("link", { name: `${EDITION_FILE}.json` }), "json");
-  await checkDownload(page, kalshi.getByRole("link", { name: "SHA-256 digest" }), "sha256");
+  await checkDownload(page, kalshi.getByRole("link", { name: `${EDITION_FILE}.json` }), downloadFile("json"));
+  await checkDownload(page, kalshi.getByRole("link", { name: "SHA-256 digest" }), downloadFile("sha256"));
   await expect(kalshi.getByText("Run these commands in the directory containing both files.")).toBeVisible();
   await expect(kalshi.locator("pre code")).toContainText("shasum -a 256 -c");
 });
@@ -491,9 +476,7 @@ test("the CSP header is set and no page triggers a CSP violation", async ({ page
 
 for (const path of PAGES) {
   test(`axe finds no WCAG A/AA violations on ${path}`, async ({ page }) => {
-    await page.goto(path);
-    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-    expect(results.violations).toEqual([]);
+    await expectNoAxeViolations(page, path);
   });
 }
 

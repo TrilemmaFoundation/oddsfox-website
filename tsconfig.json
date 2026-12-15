@@ -34,6 +34,12 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
+    ".next-no-people/types/**/*.ts",
+    ".next-no-people/dev/types/**/*.ts",
+    ".next-stats/types/**/*.ts",
+    ".next-stats/dev/types/**/*.ts",
+    ".next-digest-check/types/**/*.ts",
+    ".next-digest-check/dev/types/**/*.ts",
     "**/*.mts"
   ],
   "exclude": [

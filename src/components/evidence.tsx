@@ -6,7 +6,8 @@ import {
   certaintyNote, formatCorrelation, formatPoints, MIN_CLUSTERS, statsTitle,
   type Cutoff, type Estimate, type SizeStatRow,
 } from "@/lib/size-stats";
-import { ROUTES } from "@/lib/venues";
+import { ROUTES } from "@/lib/routes";
+import { methodsAnchor, venueAnchor } from "@/lib/sections";
 import styles from "./evidence.module.css";
 
 function intervalText(e: Estimate, format = formatSignedShare) {
@@ -44,8 +45,8 @@ export function Evidence({ stats, rows, cutoff, venue }: EvidenceProps) {
   const { correlations } = stats;
   const comparisons = rows.flatMap((row) => row.cutoff ? [row.cutoff] : []);
   return (
-    <section aria-labelledby={`${venue}-size-stats`} className={styles.evidence}>
-      <h3 id={`${venue}-size-stats`}>Statistical Evidence</h3>
+    <section aria-labelledby={venueAnchor(venue, "size-stats")} className={styles.evidence}>
+      <h3 id={venueAnchor(venue, "size-stats")}>Statistical Evidence</h3>
       {comparisons.length > 0 && (
         <>
           <p>
@@ -107,7 +108,7 @@ export function Evidence({ stats, rows, cutoff, venue }: EvidenceProps) {
             There were {formatCount(stats.clusters)} events. We omit intervals for fewer than {MIN_CLUSTERS} events
             or when the standard error is unavailable.
           </p>
-          <Link href={`${ROUTES.methods}#${venue}-trade-size`}>How we compare trade sizes</Link>
+          <Link href={`${ROUTES.methods}#${methodsAnchor(venue, "trade-size")}`}>How we compare trade sizes</Link>
         </div>
         <div>
           <h4>Correlations</h4>

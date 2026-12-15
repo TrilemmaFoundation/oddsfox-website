@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { checkDownload, noSidewaysScroll } from "./helpers";
 
 // The main fixture build has an edition for each venue. Literal expectations were worked out from the Polymarket fixture file.
 // Polymarket has no page of its own: its section is on the shared report and methods pages, under the #polymarket anchor.
@@ -84,11 +85,7 @@ test("Polymarket methods downloads the Polymarket edition and its digest", async
   await page.goto(METHODS);
   const venue = page.locator("section[aria-labelledby=polymarket]");
   for (const [name, extension] of [[`${EDITION_FILE}.json`, "json"], ["SHA-256 digest", "sha256"]]) {
-    const pending = page.waitForEvent("download");
-    await venue.getByRole("link", { name }).click();
-    const download = await pending;
-    expect(download.suggestedFilename()).toBe(`${EDITION_FILE}.${extension}`);
-    expect(readFileSync(await download.path()).equals(readFileSync(join(fixtureDir, `${EDITION_FILE}.${extension}`)))).toBe(true);
+    await checkDownload(page, venue.getByRole("link", { name }), join(fixtureDir, `${EDITION_FILE}.${extension}`));
   }
 });
 
@@ -111,8 +108,7 @@ test("the report compares the venues side by side without adding them up, and li
   await expect(nav.getByRole("link", { name: "Polymarket", exact: true })).toHaveAttribute("href", "#polymarket");
   // $20.6M and $28.9M would sum to $49.5M.
   await expect(page.getByRole("main").getByText(/\$49(\.5)?M|\$50M/)).toHaveCount(0);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+  await noSidewaysScroll(page);
 });
 
 test("the landing hero adds the two venues and says so", async ({ page }) => {

@@ -5,7 +5,8 @@ import { afterFeesResult, sizeFinding } from "@/lib/findings";
 import { sizeGroups } from "@/lib/size-stats";
 import { combinedGroups, combinedSizes, combinedSummary } from "@/lib/combined";
 import { editionVenue } from "@/lib/editions";
-import { ROUTES, VENUES, venueEdition } from "@/lib/venues";
+import { ROUTES, VENUE_ORDER } from "@/lib/routes";
+import { VENUES, venueEdition } from "@/lib/venues";
 
 // Sizes a line to the column: its font size is the smaller of the given maximum and the largest size at which its characters
 // fit the container (cqi is 1% of the container). perChar is the average character width in em for Poppins 700 at this tracking.
@@ -27,7 +28,7 @@ function Wordmark() {
 
 export default function Home() {
   // The hero adds the venues together once both have an edition. With one, it is that venue's alone.
-  const editions = (["kalshi", "polymarket"] as const).map(venueEdition).filter((e) => e !== null);
+  const editions = VENUE_ORDER.map(venueEdition).filter((e) => e !== null);
   const edition = editions[0] ?? null;
   const both = editions.length > 1 ? editions : null;
   const sizes = edition ? sizeFinding(both ? combinedSizes(both) : edition.segments.size_bucket) : null;
@@ -74,7 +75,7 @@ export default function Home() {
                     Making money consistently from sports betting is difficult. Even small bets can add up to substantial losses.
                   </p>
                   <p className="max-w-[60ch] text-sm text-pretty text-mist">
-                    {both ? "Kalshi and Polymarket combined, after fees." : "After fees."} We measure results for traders who accepted
+                    {both ? `${VENUES.kalshi.name} and ${VENUES.polymarket.name} combined, after fees.` : "After fees."} We measure results for traders who accepted
                     a posted price, assuming they held each contract until the outcome was settled.
                   </p>
                   {readReport}

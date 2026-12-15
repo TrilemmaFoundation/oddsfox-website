@@ -4,8 +4,10 @@ import { Page, VenueHeader } from "@/components/page";
 import { editionDownload, type Edition, type Venue } from "@/lib/editions";
 import { afterFeesResult } from "@/lib/findings";
 import { formatCount, formatDate, formatMoney, formatMoneyRange, formatShare, formatShareTwo } from "@/lib/format";
+import { feeSectionId, hasLimitationsSection, hasTradeSizeSection, methodsAnchor, venueAnchor } from "@/lib/sections";
 import { MIN_CLUSTERS } from "@/lib/size-stats";
-import { ROUTES, VENUES } from "@/lib/venues";
+import { ROUTES } from "@/lib/routes";
+import { shownVenues, VENUES } from "@/lib/venues";
 import styles from "@/app/world-cup-2026/methods/methods.module.css";
 
 const sections = {
@@ -20,15 +22,11 @@ const sections = {
 };
 
 type SectionId = keyof typeof sections;
-// Both fee sections answer the fees part, so links from the report do not depend on the venue's fee model.
-const part = (id: SectionId) => (id === "fees-computed" ? "fees" : id);
-// Each part is prefixed by its venue, since both venues share the page: kalshi-fees, polymarket-people.
-const anchor = (venue: Venue, id: SectionId) => `${venue}-${part(id)}`;
 
 function Section({ id, venue, children }: { id: SectionId; venue: Venue; children: ReactNode }) {
   return (
-    <section className={styles.section} aria-labelledby={anchor(venue, id)}>
-      <h3 id={anchor(venue, id)}>{sections[id].title}</h3>
+    <section className={styles.section} aria-labelledby={methodsAnchor(venue, id)}>
+      <h3 id={methodsAnchor(venue, id)}>{sections[id].title}</h3>
       {children}
     </section>
   );
@@ -122,7 +120,7 @@ function Fees({ edition, venue }: Props) {
     return (
       <Section id="fees-computed" venue={venue}>
         <p>
-          A fill is the part of an order that trades at a given price. Polymarket&apos;s API publishes only the current fee rate
+          A fill is the part of an order that trades at a given price. {VENUES[venue].name}&apos;s API publishes only the current fee rate
           for a market, so we measured the rates charged during the tournament from on-chain trade receipts and apply them
           to each taker fill. In this formula, P is the price of the traded contract in dollars.
         </p>
@@ -161,12 +159,12 @@ function Fees({ edition, venue }: Props) {
       </p>
       <p className={styles.formula}>Fee rate × fee multiplier × contracts × P × (1 − P)</p>
       <p>
-        Kalshi rounds fees per order. The public record only shows individual fills, so we estimate total taker fees
+        {VENUES[venue].name} rounds fees per order. The public record only shows individual fills, so we estimate total taker fees
         at {formatMoneyRange(summary.taker_fees_low, summary.taker_fees_high)}. The report uses the lower estimate.
       </p>
       <p className={styles.source}>
         We use the <a href={fees.source_url}>{fees.source_title || "The cited source"}</a> and the history of{" "}
-        <a href={fees.fee_changes_source_url}>Kalshi fee changes</a>.
+        <a href={fees.fee_changes_source_url}>{VENUES[venue].name} fee changes</a>.
       </p>
     </Section>
   );
@@ -190,7 +188,7 @@ function EditionMethods({ edition, venue }: Props) {
 
       <Fees edition={edition} venue={venue} />
 
-      {stats && stats.rows.length > 0 && (
+      {stats && hasTradeSizeSection(edition) && (
         <Section id="trade-size" venue={venue}>
           <p>
             Trade size is the amount the taker paid for a single fill. {records}{" "}
@@ -217,13 +215,13 @@ function EditionMethods({ edition, venue }: Props) {
             actual return shows how much the mix of entry prices leaves unexplained.
           </p>
           <div className="mt-4 flex flex-wrap gap-x-6 text-base">
-            {hasSizes && <Link className="inline-flex min-h-11 items-center" href={`${ROUTES.report}#${venue}-size`}>See trade sizes</Link>}
-            <Link className="inline-flex min-h-11 items-center" href={`${ROUTES.report}#${venue}-size-stats`}>See statistical evidence</Link>
+            {hasSizes && <Link className="inline-flex min-h-11 items-center" href={`${ROUTES.report}#${venueAnchor(venue, "size")}`}>See trade sizes</Link>}
+            <Link className="inline-flex min-h-11 items-center" href={`${ROUTES.report}#${venueAnchor(venue, "size-stats")}`}>See statistical evidence</Link>
           </div>
         </Section>
       )}
 
-      {edition.limitations.length > 0 && <Limitations items={edition.limitations} venue={venue} />}
+      {hasLimitationsSection(edition) && <Limitations items={edition.limitations} venue={venue} />}
       <People edition={edition} venue={venue} />
       <EditionFiles edition={edition} venue={venue} />
     </>
@@ -232,20 +230,21 @@ function EditionMethods({ edition, venue }: Props) {
 
 // The parts a venue's methods list, in order. Its fee part is the one its edition's fee model calls for.
 function listedSections(edition: Edition | null): [SectionId, (typeof sections)[SectionId]][] {
-  const computed = !!edition && "model" in edition.fees;
   return (Object.entries(sections) as [SectionId, (typeof sections)[SectionId]][]).filter(([id]) => {
     if (!edition) return id === "terms";
-    if (id === "fees") return !computed;
-    if (id === "fees-computed") return computed;
-    if (id === "trade-size") return !!edition.size_stats?.rows.length;
-    if (id === "limitations") return edition.limitations.length > 0;
+    if (id === "fees") return feeSectionId(edition) === "fees";
+    if (id === "fees-computed") return feeSectionId(edition) === "fees-computed";
+    if (id === "trade-size") return hasTradeSizeSection(edition);
+    if (id === "limitations") return hasLimitationsSection(edition);
     return true;
   });
 }
 
 // One page for both venues. Polymarket's section exists only once it has an edition.
 export function WorldCupMethods({ kalshi, polymarket }: { kalshi: Edition | null; polymarket: Edition | null }) {
-  const venues: [Venue, Edition | null][] = polymarket ? [["kalshi", kalshi], ["polymarket", polymarket]] : [["kalshi", kalshi]];
+  const editions: Record<Venue, Edition | null> = { kalshi, polymarket };
+  const venues = shownVenues(editions).map((venue) => [venue, editions[venue]] as [Venue, Edition | null]);
+  const bothVenues = kalshi !== null && polymarket !== null;
   return (
     <Page title="Methods">
       <div className={styles.layout}>
@@ -255,7 +254,7 @@ export function WorldCupMethods({ kalshi, polymarket }: { kalshi: Edition | null
             <div key={venue}>
               <a href={`#${venue}`}>{VENUES[venue].name}</a>
               <ul>
-                {listedSections(edition).map(([id, section]) => <li key={id}><a href={`#${anchor(venue, id)}`}>{section.link}</a></li>)}
+                {listedSections(edition).map(([id, section]) => <li key={id}><a href={`#${methodsAnchor(venue, id)}`}>{section.link}</a></li>)}
               </ul>
             </div>
           ))}
@@ -271,7 +270,7 @@ export function WorldCupMethods({ kalshi, polymarket }: { kalshi: Edition | null
                   We assume the taker holds each contract until the outcome is settled, even if they sold it earlier.
                   The records don’t tell us traders’ ages, experience or personal financial circumstances.
                 </p>
-                <h4 id={`${venue}-per-100`} className={styles.calculation}>What the Result per $100 Means</h4>
+                <h4 id={venueAnchor(venue, "per-100")} className={styles.calculation}>What the Result per $100 Means</h4>
                 <p>
                   Trade size is the amount paid for one trade, also called a fill. For trades under $10, we divide
                   the total gain or loss after fees by the total amount staked, then multiply by 100. We calculate
@@ -284,11 +283,11 @@ export function WorldCupMethods({ kalshi, polymarket }: { kalshi: Edition | null
                   lost or predict your own result.
                 </p>
                 {edition?.segments.size_bucket.some((row) => row.taker_cost > 0) && (
-                  <Link className="mt-2 inline-flex min-h-11 items-center" href={`${ROUTES.report}#${venue}-size`}>
+                  <Link className="mt-2 inline-flex min-h-11 items-center" href={`${ROUTES.report}#${venueAnchor(venue, "size")}`}>
                     Back to {VENUES[venue].name} returns by trade size
                   </Link>
                 )}
-                {venue === "kalshi" && kalshi && polymarket && (
+                {venue === "kalshi" && bothVenues && (
                   <div id="combined" className={styles.combined}>
                     <h4>How the Homepage Combines Both Platforms</h4>
                     <p>
@@ -311,7 +310,7 @@ export function WorldCupMethods({ kalshi, polymarket }: { kalshi: Edition | null
                   <div><dt>Result after fees</dt><dd>The final payout minus the amount staked and {VENUES[venue].fees.replace("fees", "taker fees")}.</dd></div>
                   <div><dt>Return after fees</dt><dd>The result after fees divided by the amount staked, expressed as a percentage.</dd></div>
                 </dl>
-                {edition && <Link className="mt-3 inline-flex min-h-11 items-center" href={`${ROUTES.report}#${venue}-money`}>See the result after fees</Link>}
+                {edition && <Link className="mt-3 inline-flex min-h-11 items-center" href={`${ROUTES.report}#${venueAnchor(venue, "money")}`}>See the result after fees</Link>}
               </Section>
               {edition ? <EditionMethods edition={edition} venue={venue} /> : <p>Coverage, fees and other details will appear with the first edition.</p>}
             </section>

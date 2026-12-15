@@ -2,11 +2,38 @@ import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 const fixtures = join(process.cwd(), "tests/fixtures");
-// Next adds include entries for non-default distDirs; restore them so builds leave tsconfig.json unchanged.
-const restoreTsconfig = "node e2e/restore-tsconfig.mjs";
+// Every distDir's type folders are committed in tsconfig.json `include` and next-env.d.ts is
+// untracked, so fixture builds leave tracked files unchanged with no restore step.
 const mainURL = "http://127.0.0.1:3210";
 const noPeopleURL = "http://127.0.0.1:3211";
 const statsURL = "http://127.0.0.1:3212";
+
+// One build+server per fixture variant. Locally all three start (sequentially, per below);
+// CI sets ODDSFOX_E2E_ONLY so each matrix job builds and serves only its own variant.
+const SERVERS = {
+  main: {
+    command: `npm run build && npx next start --hostname 127.0.0.1 --port 3210`,
+    url: mainURL,
+    reuseExistingServer: false,
+    timeout: 300_000,
+    env: { ODDSFOX_EDITIONS_DIR: join(fixtures, "editions") },
+  },
+  "no-people": {
+    command: `npm run build && npx next start --hostname 127.0.0.1 --port 3211`,
+    url: noPeopleURL,
+    reuseExistingServer: false,
+    timeout: 300_000,
+    env: { ODDSFOX_EDITIONS_DIR: join(fixtures, "editions-no-people"), ODDSFOX_DIST_DIR: ".next-no-people" },
+  },
+  stats: {
+    command: `npm run build && npx next start --hostname 127.0.0.1 --port 3212`,
+    url: statsURL,
+    reuseExistingServer: false,
+    timeout: 300_000,
+    env: { ODDSFOX_EDITIONS_DIR: join(fixtures, "editions-stats"), ODDSFOX_DIST_DIR: ".next-stats" },
+  },
+} as const;
+type ServerName = keyof typeof SERVERS;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -32,28 +59,9 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], baseURL: statsURL },
     },
   ],
-  // Playwright starts these one after another, so the two builds never run at the same time.
-  webServer: [
-    {
-      command: `npm run build && ${restoreTsconfig} && npx next start --hostname 127.0.0.1 --port 3210`,
-      url: mainURL,
-      reuseExistingServer: false,
-      timeout: 300_000,
-      env: { ODDSFOX_EDITIONS_DIR: join(fixtures, "editions") },
-    },
-    {
-      command: `npm run build && ${restoreTsconfig} && npx next start --hostname 127.0.0.1 --port 3211`,
-      url: noPeopleURL,
-      reuseExistingServer: false,
-      timeout: 300_000,
-      env: { ODDSFOX_EDITIONS_DIR: join(fixtures, "editions-no-people"), ODDSFOX_DIST_DIR: ".next-no-people" },
-    },
-    {
-      command: `npm run build && ${restoreTsconfig} && npx next start --hostname 127.0.0.1 --port 3212`,
-      url: statsURL,
-      reuseExistingServer: false,
-      timeout: 300_000,
-      env: { ODDSFOX_EDITIONS_DIR: join(fixtures, "editions-stats"), ODDSFOX_DIST_DIR: ".next-stats" },
-    },
-  ],
+  // Playwright starts these one after another, so the three builds never run at the same time.
+  webServer: (() => {
+    const only = process.env.ODDSFOX_E2E_ONLY as ServerName | undefined;
+    return only && only in SERVERS ? [SERVERS[only]] : Object.values(SERVERS);
+  })(),
 });

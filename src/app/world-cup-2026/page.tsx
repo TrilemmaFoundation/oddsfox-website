@@ -6,19 +6,18 @@ import { WorldCupReport } from "@/components/world-cup-report";
 import type { Edition, Venue } from "@/lib/editions";
 import { formatCount, formatMoney, formatSignedShare } from "@/lib/format";
 import { returnAfterFees } from "@/lib/returns";
-import { ROUTES, VENUES, venueEdition } from "@/lib/venues";
+import { ROUTES, VENUE_ORDER } from "@/lib/routes";
+import { shownVenues, VENUES, venueEdition } from "@/lib/venues";
 import styles from "@/components/report.module.css";
 
 // Polymarket is named only once it has an edition, so the description never promises a section the page lacks.
 export function generateMetadata(): Metadata {
-  const venues = venueEdition("polymarket") ? "Kalshi’s and Polymarket’s" : "Kalshi’s";
+  const venues = venueEdition("polymarket") ? `${VENUES.kalshi.name}’s and ${VENUES.polymarket.name}’s` : `${VENUES.kalshi.name}’s`;
   return {
     title: "2026 FIFA World Cup Report",
     description: `Explore the risks of betting on ${venues} 2026 World Cup markets, including how fees affected returns and how smaller trades performed.`,
   };
 }
-
-const VENUE_ORDER: Venue[] = ["kalshi", "polymarket"];
 
 // Each venue's own figures, side by side. Nothing is summed: the venues have different users, fee models and market lists.
 function Comparison({ editions }: { editions: Record<Venue, Edition> }) {
@@ -66,7 +65,7 @@ function Comparison({ editions }: { editions: Record<Venue, Edition> }) {
           </table>
         </div>
         <p className={styles.feeNote}>
-          The platforms differ in users, markets and fees. We use the lower end of each fee range, based on Kalshi estimates and measured on-chain rates for Polymarket.
+          The platforms differ in users, markets and fees. We use the lower end of each fee range, based on {VENUES.kalshi.name} estimates and measured on-chain rates for {VENUES.polymarket.name}.
         </p>
       </div>
     </section>
@@ -91,13 +90,14 @@ export default function WorldCupReportPage() {
       {polymarket && (
         <nav className={styles.contents} aria-label="On this page">
           {kalshi && <a href="#venues">Overview</a>}
-          <a href="#kalshi">Kalshi</a>
-          <a href="#polymarket">Polymarket</a>
+          <a href="#kalshi">{VENUES.kalshi.name}</a>
+          <a href="#polymarket">{VENUES.polymarket.name}</a>
         </nav>
       )}
       {kalshi && polymarket && <Comparison editions={{ kalshi, polymarket }} />}
-      <WorldCupReport edition={kalshi} venue="kalshi" />
-      {polymarket && <WorldCupReport edition={polymarket} venue="polymarket" />}
+      {shownVenues({ kalshi, polymarket }).map((venue) => (
+        <WorldCupReport key={venue} edition={venue === "kalshi" ? kalshi : polymarket} venue={venue} />
+      ))}
     </Page>
   );
 }

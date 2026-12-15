@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import Link from "next/link";
+import { SiteHeader } from "@/components/site-chrome";
+import { FoundationFooter } from "@/design/FoundationFooter";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -23,7 +25,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="main" tabIndex={-1} className="pt-[var(--foundation-shell-height,var(--tf-header-height))]">
           {children}
         </main>
-        <SiteFooter />
+        {/* The footer has no interactivity, so it stays server-rendered out of the client bundle the header needs. */}
+        <FoundationFooter id="site-footer" LinkComponent={Link} />
       </body>
     </html>
   );
