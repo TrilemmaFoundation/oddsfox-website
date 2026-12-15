@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 import Home from "../src/app/page";
+import { Bars } from "../src/components/charts";
 import Report from "../src/app/world-cup-2026/page";
 import Methods from "../src/app/world-cup-2026/methods/page";
 import * as editions from "../src/lib/editions";
@@ -96,6 +97,25 @@ it("says takers broke even on the landing page when the net result is zero", () 
   expect(home).toContain("Takers broke even");
   expect(home).not.toContain(">gained<");
   expect(home).not.toContain("$0");
+});
+
+it("keeps a 1px minimum on nonzero landing bars but not on zero bars", () => {
+  const rows = [
+    { key: "tiny", label: "Tiny gain", value: 0.001, text: "+0.1%" },
+    { key: "zero", label: "Zero", value: 0, text: "0%" },
+  ];
+  const html = renderToStaticMarkup(Bars({ tone: "dark", rows }));
+  expect(html.match(/min-width:1px/g)).toHaveLength(1);
+});
+
+it("gives empty source titles fallback link text on Methods", () => {
+  const edition = structuredClone(fixture);
+  edition.fees.source_title = "";
+  if (edition.external_context.notes[0]) edition.external_context.notes[0].source_title = "";
+  serve(edition);
+  const html = renderToStaticMarkup(Methods());
+  expect(html).not.toMatch(/<a href="[^"]*"><\/a>/);
+  expect(html).toContain("The cited source");
 });
 
 it("removes chart and evidence links alongside empty sections", () => {

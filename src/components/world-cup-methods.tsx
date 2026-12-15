@@ -89,7 +89,7 @@ function People({ edition, venue }: Props) {
         <>
           <h4>Other cited figures</h4>
           <ul className={styles.list}>
-            {notes.map((note, i) => <li key={i}>{note.text} <a href={note.source_url}>{note.source_title}</a></li>)}
+            {notes.map((note, i) => <li key={i}>{note.text} <a href={note.source_url}>{note.source_title || "The cited source"}</a></li>)}
           </ul>
         </>
       )}
@@ -149,7 +149,7 @@ function Fees({ edition, venue }: Props) {
           sample of {formatCount(fees.builder_fee_share.sample_trades)} fills read from on-chain receipts, that extra fee
           was {formatShareTwo(fees.builder_fee_share.estimate)} of total on-chain taker fees.
         </p>
-        <p className={styles.source}>We use the <a href={fees.source_url}>{fees.source_title}</a>.</p>
+        <p className={styles.source}>We use the <a href={fees.source_url}>{fees.source_title || "The cited source"}</a>.</p>
       </Section>
     );
   }
@@ -165,7 +165,7 @@ function Fees({ edition, venue }: Props) {
         at {formatMoneyRange(summary.taker_fees_low, summary.taker_fees_high)}. The report uses the lower estimate.
       </p>
       <p className={styles.source}>
-        We use the <a href={fees.source_url}>{fees.source_title}</a> and the history of{" "}
+        We use the <a href={fees.source_url}>{fees.source_title || "The cited source"}</a> and the history of{" "}
         <a href={fees.fee_changes_source_url}>Kalshi fee changes</a>.
       </p>
     </Section>

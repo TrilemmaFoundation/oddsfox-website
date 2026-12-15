@@ -183,6 +183,11 @@
     outline-offset: 2px;
   }
 
+  /* The skip link moves focus to <main> (tabIndex -1); it is a landing pad, not a visible control. */
+  #main:focus {
+    outline: none;
+  }
+
   .skip-link {
     position: fixed;
     z-index: 100;

@@ -464,10 +464,12 @@ test("the header nav has no Privacy link, and /privacy is not found", async ({ p
   }
 });
 
-test("the skip link is the first tab stop", async ({ page }) => {
+test("the skip link is the first tab stop and moves focus into main", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main")).toBeFocused();
 });
 
 test("the CSP header is set and no page triggers a CSP violation", async ({ page }) => {

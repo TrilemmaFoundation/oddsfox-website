@@ -38,10 +38,11 @@ export function Bars({ rows, tone }: { rows: BarRow[]; tone: "dark" | "light" })
               {row.text}
             </span>
             <div className="relative col-span-full h-4 @min-[27rem]:col-span-1 @min-[27rem]:h-6" aria-hidden="true">
+              {/* A nonzero return can be narrower than one pixel on a phone; keep a 1px minimum, as the report chart does. */}
               <span className={`absolute inset-y-0 w-px ${dark ? "bg-mist" : "bg-slate"}`} style={{ left: `${zero}%` }} />
               <span
                 className={`absolute inset-y-0 ${BAR[tone][barColour(row.value)]}`}
-                style={positive ? { left: `${zero}%`, width } : { right: `${100 - zero}%`, width }}
+                style={positive ? { left: `${zero}%`, width, minWidth: row.value !== 0 ? 1 : undefined } : { right: `${100 - zero}%`, width, minWidth: row.value !== 0 ? 1 : undefined }}
               />
             </div>
           </li>

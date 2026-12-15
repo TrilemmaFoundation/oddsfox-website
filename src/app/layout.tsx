@@ -20,7 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <SiteHeader />
-        <main id="main" className="pt-[var(--foundation-shell-height,var(--tf-header-height))]">
+        <main id="main" tabIndex={-1} className="pt-[var(--foundation-shell-height,var(--tf-header-height))]">
           {children}
         </main>
         <SiteFooter />
