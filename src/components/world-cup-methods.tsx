@@ -66,7 +66,7 @@ function People({ edition, venue }: Props) {
           <a href={people.source_url}>{people.source_title || "The cited source"}</a> reported {formatCount(people.traders)} traders.
           Dividing the takers&apos; {result.amount === 0 ? "net result" : result.lost ? "loss" : "gain"} after fees
           ({formatMoney(result.amount)}) by that figure gives{" "}
-          <strong data-testid="avg-loss-per-trader">{formatMoney(Math.abs(people.avg_net_taker_loss_per_trader))}</strong> per trader.
+          <span data-testid="avg-loss-per-trader">{formatMoney(Math.abs(people.avg_net_taker_loss_per_trader))}</span> per trader.
           This group average cannot tell us how many people lost money.
         </p>
       ) : (
@@ -77,7 +77,7 @@ function People({ edition, venue }: Props) {
           <h4>Wallet counts</h4>
           <p>
             {formatCount(traders.taker_wallets)} wallets made at least one taker trade in these markets.{" "}
-            <strong data-testid="wallets-lost">{formatCount(traders.losing_taker_wallets)}</strong> of them
+            <span data-testid="wallets-lost">{formatCount(traders.losing_taker_wallets)}</span> of them
             ({formatShare(traders.losing_share)}) lost on their taker trades. Only taker trades held to settlement are counted.
             A wallet&apos;s maker trades and positions sold before settlement are left out, so this is not its whole result.
             The edition holds the two counts only, never wallet addresses.

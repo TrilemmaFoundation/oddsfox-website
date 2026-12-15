@@ -60,7 +60,7 @@ export function WorldCupReport({ edition, venue }: Props) {
       {traders && (
         <Finding id={id("wallets")} title="Wallets that lost">
           <p data-testid="wallets-lost">
-            <strong>{formatCount(traders.losing_taker_wallets)} of {formatCount(traders.taker_wallets)}</strong> taker wallets
+            {formatCount(traders.losing_taker_wallets)} of {formatCount(traders.taker_wallets)} taker wallets
             ({formatShare(traders.losing_share)}) lost on their taker trades.
           </p>
           <p className="text-slate">
@@ -87,12 +87,12 @@ export function WorldCupReport({ edition, venue }: Props) {
           }
         >
           {sizes.example && (
-            <p><strong className="block text-pretty">{sizes.example.headline}</strong> {sizes.example.detail}</p>
+            <p><span className="block font-semibold text-pretty">{sizes.example.headline}</span> {sizes.example.detail}</p>
           )}
           {cutoff && (
             <p>
-              Trades under {cutoff.edge} returned <strong>{formatSignedShare(cutoff.under)}</strong> after fees.
-              Trades of {cutoff.label} returned <strong>{formatSignedShare(cutoff.over)}</strong>.
+              Trades under {cutoff.edge} returned {formatSignedShare(cutoff.under)} after fees.
+              Trades of {cutoff.label} returned {formatSignedShare(cutoff.over)}.
             </p>
           )}
           <p>These results describe groups of trades. They don’t show that betting more improves your chances.</p>

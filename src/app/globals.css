@@ -2,8 +2,37 @@
 @import "../design/chrome.css";
 @import "tailwindcss";
 
-/* Trilemma Foundation brand 1.3: the page body, charts and icon. The header and footer, and the fonts,
-   come from design contract 3.0.0 (src/design/tokens.css), which is also brand 1.3. */
+/* Old main-site palette, pinned over contract 3.0.0 for this host only. The values are the
+   retired 2.x colours still used by the main website (TrilemmaFoundation/website_v2,
+   design contract 2.0.7): Ink Black, Ghost White, Azure Bold, Digital Amber, Peach Glow,
+   Soft Periwinkle and Primary Navy, plus its destructive and success. The vendored contract
+   in src/design/ is untouched; every semantic token, the chrome scopes and the Tailwind
+   aliases below resolve through these raw tokens, so the header, footer, page body and
+   charts all take the old colours. Unlayered and after the imports, so this wins over the
+   contract's :root. Two deliberate exceptions: --tf-danger-on-dark and --tf-success-on-dark
+   keep their contract tints, because the old single destructive/success values on Ink Black
+   are only about 3:1 and 2.8:1. Poppins/Inter type, radii and the flat treatment stay
+   contract 3.0.0 — only the colours change. */
+:root {
+  --tf-ink: #0A0A14;
+  --tf-ink-raised: #1E1E44;
+  --tf-paper: #F1F1F9;
+  --tf-blue: #5858C8;
+  --tf-gold: #FF9940;
+  --tf-gold-hover: #FFC999;
+  --tf-indigo: #1E1E44;
+  --tf-slate: #1E1E44;
+  --tf-mist: #8E8ECD;
+  --tf-fog: #8E8ECD;
+  --tf-line-light: #8E8ECD;
+  --tf-line-dark: #8E8ECD;
+  --tf-danger: #B42318;
+  --tf-success: #166534;
+  /* --tf-white, --tf-periwinkle and --tf-navy already hold their 2.x values. */
+}
+
+/* The page body, charts and icon use the old palette above. The header and footer structure
+   and the fonts come from design contract 3.0.0 (src/design/), recoloured by the override. */
 @theme inline {
   /* Colours alias the contract's raw tokens (src/design/tokens.css), so each name resolves to the contract value. */
   --color-ink: var(--tf-ink);
@@ -25,7 +54,7 @@
   --container-reading: 42.5rem;
   --radius-button: var(--tf-radius-button);
   --radius-card: var(--tf-radius-card);
-  /* Flat: no shadows anywhere (brand v1.3). */
+  /* Flat: no shadows anywhere (kept from contract 3.0.0; see the palette override above). */
   --shadow: none;
   --shadow-2xs: none;
   --shadow-xs: none;
@@ -154,4 +183,12 @@
   .skip-link:focus {
     transform: none;
   }
+}
+
+/* Footer body text in Ghost White, as on the main website, instead of the periwinkle
+   muted tint: in the pinned palette that tint is also the footer link colour, which
+   would leave the legal links indistinguishable from the copyright line at rest.
+   Scoped here in the host stylesheet; the vendored chrome is untouched. */
+.foundation-footer {
+  --tf-text-muted: var(--tf-paper);
 }

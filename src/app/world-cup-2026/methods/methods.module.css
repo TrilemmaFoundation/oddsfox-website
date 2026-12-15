@@ -145,7 +145,9 @@
 }
 
 .section pre {
-  @apply bg-line;
+  /* bg-line is the periwinkle border colour in the old palette, too strong as a fill here:
+     a 20% tint of it on the page surface instead. */
+  background: color-mix(in srgb, var(--color-line) 20%, var(--color-paper));
   font-size: 0.875rem;
   margin-top: 1rem;
   white-space: pre-wrap;

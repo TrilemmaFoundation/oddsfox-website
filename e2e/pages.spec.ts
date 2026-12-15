@@ -19,13 +19,15 @@ async function checkDownload(page: Page, link: Locator, extension: "json" | "sha
 const PAGES = ["/", "/world-cup-2026", "/world-cup-2026/methods"];
 const REPORT_TITLE = "Who lost money on 2026 World Cup prediction markets";
 
-// Colours, from the brand's status tokens (light and dark surfaces) and the gold token.
-const DANGER = "rgb(200, 55, 45)";
+// Colours, from the old main-site palette pinned in src/app/globals.css: the old destructive
+// and success on light surfaces, the kept contract tints on dark surfaces, and digital amber.
+const DANGER = "rgb(180, 35, 24)";
 const DANGER_DARK = "rgb(255, 143, 133)";
-const SUCCESS = "rgb(23, 117, 76)";
-const INK = "rgb(16, 21, 33)";
-const GOLD = "rgb(227, 182, 86)";
-const INDIGO = "rgb(21, 1, 166)";
+const SUCCESS = "rgb(22, 101, 52)";
+const INK = "rgb(10, 10, 20)";
+const PAPER = "rgb(241, 241, 249)";
+const AMBER = "rgb(255, 153, 64)";
+const NAVY = "rgb(30, 30, 68)";
 
 // Literal expectations, computed from the fixture by a script (not by the formatters).
 const stats = {
@@ -108,7 +110,7 @@ test("at 360px the landing hero does not scroll sideways", async ({ page }) => {
   await noSidewaysScroll(page);
 });
 
-test("landing hero bars are coloured by sign, and only the landing's primary action is gold", async ({ page }) => {
+test("landing hero bars are coloured by sign, and only the landing's primary action is amber", async ({ page }) => {
   await page.goto("/");
   const bars = await page.locator("figure li").evaluateAll((items) =>
     items.map((li) => ({
@@ -117,12 +119,12 @@ test("landing hero bars are coloured by sign, and only the landing's primary act
   );
   expect(bars).toHaveLength(5);
   for (const { bar } of bars) expect(bar).toBe(DANGER_DARK);
-  // The landing's one primary action is its gold fill. The report and methods have no primary action, so no gold.
-  expect(await countPainted(page, GOLD), "/").toBe(1);
-  await expect(page.getByRole("link", { name: "Read the report", exact: true })).toHaveCSS("background-color", GOLD);
+  // The landing's one primary action is its amber fill. The report and methods have no primary action, so no amber.
+  expect(await countPainted(page, AMBER), "/").toBe(1);
+  await expect(page.getByRole("link", { name: "Read the report", exact: true })).toHaveCSS("background-color", AMBER);
   for (const path of PAGES.slice(1)) {
     await page.goto(path);
-    expect(await countPainted(page, GOLD), path).toBe(0);
+    expect(await countPainted(page, AMBER), path).toBe(0);
   }
 });
 
@@ -140,7 +142,7 @@ test("landing hero retains the Foundation wordmark and explains the basis of the
   await expect(page.getByRole("main").getByRole("link", { name: "Methods", exact: true })).toHaveCount(0);
 });
 
-test("pages load the contract's Inter and Poppins faces, never Roboto, and the hero's primary button is gold with indigo text", async ({ page }) => {
+test("pages load the contract's Inter and Poppins faces, never Roboto, and the hero's primary button is amber with navy text", async ({ page }) => {
   const fonts: string[] = [];
   page.on("request", (request) => {
     if (request.resourceType() === "font") fonts.push(new URL(request.url()).pathname);
@@ -153,8 +155,23 @@ test("pages load the contract's Inter and Poppins faces, never Roboto, and the h
   expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/^Inter\b/);
   expect(await page.locator("h1").first().evaluate((h1) => getComputedStyle(h1).fontFamily)).toMatch(/^Poppins\b/);
   const cta = page.getByRole("link", { name: "Read the report" });
-  await expect(cta).toHaveCSS("background-color", GOLD);
-  await expect(cta).toHaveCSS("color", INDIGO);
+  await expect(cta).toHaveCSS("background-color", AMBER);
+  await expect(cta).toHaveCSS("color", NAVY);
+  // Headings and figures in the CSS modules take the display face. When their font
+  // variable was undefined, their whole font declaration dropped silently and they
+  // rendered in the inherited Inter body face instead.
+  await page.goto("/world-cup-2026");
+  expect(await page.locator("h2").first().evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^Poppins\b/);
+  const stat = page.getByTestId("stat-lost").first();
+  expect(await stat.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^Poppins\b/);
+  expect(await stat.evaluate((el) => getComputedStyle(el).fontWeight)).toBe("700");
+  expect(await page.locator("figure figcaption").first().evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^Poppins\b/);
+  expect(await page.locator("main strong").count()).toBe(0);
+  // Footer body text is Ghost White, distinct from the periwinkle legal links.
+  await expect(page.locator(".foundation-copyright")).toHaveCSS("color", PAPER);
+  expect(await page.locator(".foundation-legal-link").first().evaluate((el) => getComputedStyle(el).color)).not.toBe(PAPER);
+  await page.goto("/world-cup-2026/methods");
+  expect(await page.locator("main strong").count()).toBe(0);
 });
 
 for (const path of PAGES) {
@@ -319,7 +336,7 @@ test("report figures have readable annotations and signed bars match their value
     expect(signed, bar.text).not.toBeNull();
     expect(bar.colour, bar.text).toBe(signed![0].startsWith("-") ? DANGER : SUCCESS);
   }
-  expect(await countPainted(page, GOLD)).toBe(0);
+  expect(await countPainted(page, AMBER)).toBe(0);
 });
 
 test("each venue's report has methods and data links before and after its findings", async ({ page }) => {

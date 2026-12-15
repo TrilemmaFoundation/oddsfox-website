@@ -271,7 +271,9 @@
 }
 
 .overview li > div {
-  @apply bg-line;
+  /* bg-line is the periwinkle border colour in the old palette, too strong as a bar track:
+     a 20% tint of it on the page surface instead (as in the Methods checksum block). */
+  background: color-mix(in srgb, var(--color-line) 20%, var(--color-paper));
   grid-column: 1 / -1;
   height: 0.875rem;
 }

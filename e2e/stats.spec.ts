@@ -34,6 +34,8 @@ test("report compares ranges with an immediate caution and linked evidence", asy
   await expect(comparison).toContainText("+1.8%");
   await expect(comparison).not.toContainText(/retail|whales/i);
   await expect(comparison).toContainText("don’t show that betting more improves your chances");
+  // Body copy carries no bold figures or lead-ins; emphasis is headings and terms only.
+  await expect(comparison.locator("strong")).toHaveCount(0);
   const caveat = comparison.locator("p").filter({ hasText: /account IDs/i });
   await expect(caveat).toContainText("One large order can produce many small trades");
   await expect(comparison.getByRole("link", { name: /result per/ })).toHaveAttribute("href", "/world-cup-2026/methods#kalshi-per-100");
@@ -43,6 +45,7 @@ test("report compares ranges with an immediate caution and linked evidence", asy
   await evidence.click();
   await expect(page).toHaveURL(/#kalshi-size-stats$/);
   const section = page.locator("section[aria-labelledby=kalshi-size-stats]");
+  await expect(section.locator("strong")).toHaveCount(0);
   await expect(section).toContainText("8.9");
   await expect(section).toContainText("+5.0 pts to +12.9 pts");
   const tables = section.locator("table");

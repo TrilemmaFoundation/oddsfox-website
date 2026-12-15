@@ -51,8 +51,8 @@ export function Evidence({ stats, rows, cutoff, venue }: EvidenceProps) {
           <p>
             {cutoff ? (
               <>
-                <strong>{statsTitle(rows)}.</strong> The 95% confidence interval for that gap is{" "}
-                <strong>{intervalText(cutoff.gap, formatPoints)}</strong>.
+                {statsTitle(rows)}. The 95% confidence interval for that gap is{" "}
+                {intervalText(cutoff.gap, formatPoints)}.
               </>
             ) : "No cutoff met all the conditions for a headline comparison."}
           </p>
