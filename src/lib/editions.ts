@@ -10,7 +10,7 @@ export const WORLD_CUP_2026_POLYMARKET = "fifa_world_cup_2026_polymarket";
 
 const COMPETITION_ID = /^[a-z0-9_]+$/;
 const EDITION_ID = /^[a-z0-9_]+-\d{4}-\d{2}-\d{2}$/;
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const isoDate = z.iso.date();
 const httpUrl = z.url({ protocol: /^https?$/ });
 const count = z.number().int().nonnegative();
 const share = z.number().min(0).max(1);
@@ -221,6 +221,12 @@ function checkInvariants(edition: Edition, file: string) {
   const check = (label: string, m: Edition["summary"]) => {
     if (!near(m.taker_payout - m.taker_cost, m.taker_pnl)) fail(`${label} taker_payout - taker_cost != taker_pnl`);
     if (!near(m.maker_pnl, -m.taker_pnl)) fail(`${label} maker_pnl != -taker_pnl`);
+    // The after-fees figures are the P&L minus one end of the fee range, so the money
+    // split shown in the report must add up to the headline after-fees loss.
+    if (!near(m.taker_pnl - m.taker_fees_low, m.taker_pnl_after_fees_high)) fail(`${label} taker_pnl_after_fees_high != taker_pnl - taker_fees_low`);
+    if (!near(m.taker_pnl - m.taker_fees_high, m.taker_pnl_after_fees_low)) fail(`${label} taker_pnl_after_fees_low != taker_pnl - taker_fees_high`);
+    if (!near(m.maker_pnl - m.maker_fees_low, m.maker_pnl_after_fees_high)) fail(`${label} maker_pnl_after_fees_high != maker_pnl - maker_fees_low`);
+    if (!near(m.maker_pnl - m.maker_fees_high, m.maker_pnl_after_fees_low)) fail(`${label} maker_pnl_after_fees_low != maker_pnl - maker_fees_high`);
   };
   if ((editionVenue(edition) === "polymarket") !== "model" in edition.fees) fail("fees shape does not match the venue");
   const checkFees = (label: string, m: Pick<Edition["summary"], "taker_fees_low" | "taker_fees_high">) => {
@@ -262,6 +268,8 @@ function checkInvariants(edition: Edition, file: string) {
   }
   const last = edition.daily[edition.daily.length - 1];
   if (last && !near(last.cum_taker_pnl, edition.summary.taker_pnl)) fail("last daily cum_taker_pnl != summary.taker_pnl");
+  if (last && !near(last.cum_taker_fees_low, edition.summary.taker_fees_low)) fail("last daily cum_taker_fees_low != summary.taker_fees_low");
+  if (last && !near(last.cum_taker_fees_high, edition.summary.taker_fees_high)) fail("last daily cum_taker_fees_high != summary.taker_fees_high");
 }
 
 // Fails loudly: any missing file, digest mismatch, or schema error throws and stops the build.

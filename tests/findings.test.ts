@@ -146,6 +146,11 @@ describe("priceFinding", () => {
     expect(finding.title).toBe("No entry price lost money after fees");
     expect(finding.worstBucket).toBeUndefined();
   });
+
+  it("falls back to the bucket label for a malformed bucket key instead of inventing a range", () => {
+    const finding = priceFinding([segment("05-", "05- Cents", 0, 100, -10), segment("06-10", "06-10 cents", 1, 100, -1)]);
+    expect(finding.title).toBe("Contracts at 05- cents lost the most, returning -10%");
+  });
 });
 
 describe("findings on the fixture edition", () => {

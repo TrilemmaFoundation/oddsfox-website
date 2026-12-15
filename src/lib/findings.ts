@@ -52,8 +52,8 @@ export function sizeFinding(segments: SizeRow[]) {
 
 // "01-05" becomes "1 to 5 cents". A bucket key that is not two numbers falls back to its label.
 function centsRange(row: DrawnRow): string {
-  const [low, high] = row.bucket.split("-").map(Number);
-  return Number.isInteger(low) && Number.isInteger(high) ? `${low} to ${high} cents` : row.label.toLowerCase();
+  const match = /^(\d+)-(\d+)$/.exec(row.bucket);
+  return match ? `${Number(match[1])} to ${Number(match[2])} cents` : row.label.toLowerCase();
 }
 
 // Entry prices in price order, from the rows that have a return. The title names the price with the lowest return after fees.

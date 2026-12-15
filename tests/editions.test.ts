@@ -114,6 +114,18 @@ describe("edition loader: schema", () => {
     expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.generated_at = "yesterday")))).toThrow(/Invalid edition/);
   });
 
+  it("rejects impossible calendar dates in date-only fields", () => {
+    expect(() =>
+      currentEdition(
+        WORLD_CUP_2026,
+        edit((e) => {
+          e.daily[0].period_start = "2026-02-31";
+          e.daily[0].date = "2026-02-31";
+        }),
+      ),
+    ).toThrow(/Invalid edition/);
+  });
+
   it("names the file when the JSON does not parse", () => {
     const dir = stage(undefined, "{ not json");
     expect(() => currentEdition(WORLD_CUP_2026, dir)).toThrow(/Invalid JSON in .*fifa_world_cup_2026-2026-07-20\.json/);
@@ -127,6 +139,21 @@ describe("edition loader: invariants", () => {
 
   it("throws when maker P&L is not the negation of taker P&L", () => {
     expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.summary.maker_pnl += 1)))).toThrow(/Invariant failed/);
+  });
+
+  it("throws when an after-fees result is not the P&L minus the matching fee estimate", () => {
+    expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.summary.taker_pnl_after_fees_high += 1)))).toThrow(/Invariant failed/);
+    expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.summary.taker_fees_low -= 1)))).toThrow(/Invariant failed/);
+    expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.summary.maker_pnl_after_fees_low += 1)))).toThrow(/Invariant failed/);
+  });
+
+  it("throws when the last daily cumulative fees do not match the summary", () => {
+    expect(() =>
+      currentEdition(
+        WORLD_CUP_2026,
+        edit((e) => (e.daily[e.daily.length - 1].cum_taker_fees_low += 1)),
+      ),
+    ).toThrow(/last daily cum_taker_fees_low/);
   });
 
   it("throws when the last daily cumulative does not match the summary", () => {
@@ -224,11 +251,30 @@ describe("edition loader: Polymarket", () => {
   });
 
   it("accepts a fee range on either venue, and refuses one whose low end is above its high end", () => {
-    expect(load((e) => (e.summary.taker_fees_high += 1e6))).not.toThrow();
-    expect(load((e) => (e.summary.taker_fees_high = e.summary.taker_fees_low - 1))).toThrow(/summary taker_fees_low > taker_fees_high/);
-    expect(load((e) => (e.segments.size_bucket[0].taker_fees_high = e.segments.size_bucket[0].taker_fees_low - 1))).toThrow(/segments\.size_bucket\..* taker_fees_low > taker_fees_high/);
+    expect(load((e) => {
+      e.summary.taker_fees_high += 1e6;
+      e.summary.taker_pnl_after_fees_low -= 1e6;
+      e.daily[e.daily.length - 1].cum_taker_fees_high += 1e6;
+    })).not.toThrow();
+    expect(load((e) => {
+      e.summary.taker_fees_high = e.summary.taker_fees_low - 1;
+      e.summary.taker_pnl_after_fees_low = e.summary.taker_pnl - e.summary.taker_fees_high;
+    })).toThrow(/summary taker_fees_low > taker_fees_high/);
+    expect(load((e) => {
+      const row = e.segments.size_bucket[0];
+      row.taker_fees_high = row.taker_fees_low - 1;
+      row.taker_pnl_after_fees_low = row.taker_pnl - row.taker_fees_high;
+    })).toThrow(/segments\.size_bucket\..* taker_fees_low > taker_fees_high/);
     expect(load((e) => (e.daily[0].taker_fees_high = e.daily[0].taker_fees_low - 1))).toThrow(/daily\..* taker_fees_low > taker_fees_high/);
-    expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.summary.taker_fees_high = e.summary.taker_fees_low - 1)))).toThrow(/taker_fees_low > taker_fees_high/);
+    expect(() =>
+      currentEdition(
+        WORLD_CUP_2026,
+        edit((e) => {
+          e.summary.taker_fees_high = e.summary.taker_fees_low - 1;
+          e.summary.taker_pnl_after_fees_low = e.summary.taker_pnl - e.summary.taker_fees_high;
+        }),
+      ),
+    ).toThrow(/taker_fees_low > taker_fees_high/);
   });
 
   it("checks the wallet counts against each other, and refuses wallet addresses", () => {
