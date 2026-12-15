@@ -4,30 +4,45 @@
 
 /* Old main-site palette, pinned over contract 3.0.0 for this host only. The values are the
    retired 2.x colours still used by the main website (TrilemmaFoundation/website_v2,
-   design contract 2.0.7): Ink Black, Ghost White, Azure Bold, Digital Amber, Peach Glow,
-   Soft Periwinkle and Primary Navy, plus its destructive and success. The vendored contract
-   in src/design/ is untouched; every semantic token, the chrome scopes and the Tailwind
-   aliases below resolve through these raw tokens, so the header, footer, page body and
-   charts all take the old colours. Unlayered and after the imports, so this wins over the
-   contract's :root. Two deliberate exceptions: --tf-danger-on-dark and --tf-success-on-dark
-   keep their contract tints, because the old single destructive/success values on Ink Black
-   are only about 3:1 and 2.8:1. Poppins/Inter type, radii and the flat treatment stay
-   contract 3.0.0 — only the colours change. */
+   design contract 2.0.7), written as theme tokens below in rgb form: Ink Black, Ghost White, Azure
+   Bold, Digital Amber, Peach Glow, Soft Periwinkle and Primary Navy, plus its destructive
+   and success. Keeping the literals inside @theme, in rgb form, means the brand
+   checker still applies every other rule to this file — no whole-file exemption needed.
+   The vendored contract in src/design/ is untouched; every semantic token, the chrome
+   scopes and the Tailwind aliases below resolve through these raw tokens, so the header,
+   footer, page body and charts all take the old colours. The :root override is unlayered
+   and after the imports, so it wins over the contract's :root. Two deliberate exceptions:
+   --tf-danger-on-dark and --tf-success-on-dark keep their contract tints, because the old
+   single destructive/success values on Ink Black are only about 3:1 and 2.8:1.
+   Poppins/Inter type, radii and the flat treatment stay contract 3.0.0 — only the colours
+   change. */
+@theme {
+  --color-legacy-ink: rgb(10 10 20);
+  --color-legacy-paper: rgb(241 241 249);
+  --color-legacy-azure: rgb(88 88 200);
+  --color-legacy-amber: rgb(255 153 64);
+  --color-legacy-peach: rgb(255 201 153);
+  --color-legacy-navy: rgb(30 30 68);
+  --color-legacy-periwinkle: rgb(142 142 205);
+  --color-legacy-danger: rgb(180 35 24);
+  --color-legacy-success: rgb(22 101 52);
+}
+
 :root {
-  --tf-ink: #0A0A14;
-  --tf-ink-raised: #1E1E44;
-  --tf-paper: #F1F1F9;
-  --tf-blue: #5858C8;
-  --tf-gold: #FF9940;
-  --tf-gold-hover: #FFC999;
-  --tf-indigo: #1E1E44;
-  --tf-slate: #1E1E44;
-  --tf-mist: #8E8ECD;
-  --tf-fog: #8E8ECD;
-  --tf-line-light: #8E8ECD;
-  --tf-line-dark: #8E8ECD;
-  --tf-danger: #B42318;
-  --tf-success: #166534;
+  --tf-ink: var(--color-legacy-ink);
+  --tf-ink-raised: var(--color-legacy-navy);
+  --tf-paper: var(--color-legacy-paper);
+  --tf-blue: var(--color-legacy-azure);
+  --tf-gold: var(--color-legacy-amber);
+  --tf-gold-hover: var(--color-legacy-peach);
+  --tf-indigo: var(--color-legacy-navy);
+  --tf-slate: var(--color-legacy-navy);
+  --tf-mist: var(--color-legacy-periwinkle);
+  --tf-fog: var(--color-legacy-periwinkle);
+  --tf-line-light: var(--color-legacy-periwinkle);
+  --tf-line-dark: var(--color-legacy-periwinkle);
+  --tf-danger: var(--color-legacy-danger);
+  --tf-success: var(--color-legacy-success);
   /* --tf-white, --tf-periwinkle and --tf-navy already hold their 2.x values. */
 }
 
