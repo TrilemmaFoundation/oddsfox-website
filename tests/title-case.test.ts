@@ -134,6 +134,48 @@ describe("title case scan", () => {
     expect(scanFixture({ "README.md": "## how to read the figures ##\n" })).toEqual(["how to read the figures"]);
   });
 
+  it("does not desync on regex literals or JSX apostrophes", () => {
+    expect(
+      scanFixture({
+        "src/app/a.ts": `const re = /\\/\\//; export const m = { title: "how to read the figures" };`,
+      }),
+    ).toEqual(["how to read the figures"]);
+    expect(
+      scanFixture({
+        "src/components/a.tsx": `const re = /"/;\n// <h1>how to read the figures</h1>\nexport const s = "later string";`,
+      }),
+    ).toEqual([]);
+    expect(
+      scanFixture({
+        "src/components/a.tsx": `export const A = () => <p>trader's guide</p>;\n// <h1>how to read the figures</h1>\nexport const B = () => <p>investor's hub</p>;`,
+      }),
+    ).toEqual([]);
+    expect(
+      scanFixture({
+        "src/app/a.tsx": String.raw`export const A = () => <Page title={/\/}/.test(x) ? "how to read the figures" : "done deal now"} />;`,
+      }).sort(),
+    ).toEqual(["done deal now", "how to read the figures"]);
+  });
+
+  it("skips nested template literals and decodes entities and mid-word span splits", () => {
+    expect(
+      scanFixture({
+        "src/app/a.tsx": "export const A = () => <Page title={cond ? `how ${`nested`} read the figures` : 'plain title here'} />;",
+      }),
+    ).toEqual(["plain title here"]);
+    expect(scanFixture({ "src/components/a.tsx": `export const A = () => <h2>Fish &amp; Chips Forever</h2>;` })).toEqual([]);
+    expect(
+      scanFixture({
+        "src/app/a.tsx": `export const A = () => <Page title={<>How to Read the <span>Fig</span>ures</>} />;`,
+      }),
+    ).toEqual([]);
+  });
+
+  it("ignores Markdown link targets and info-string fence lines", () => {
+    expect(scanFixture({ "README.md": "# [How to Read the Figures](https://example.com/how-to-read)\n" })).toEqual([]);
+    expect(scanFixture({ "README.md": "```md\n```js\n# how to read the figures\n```\n" })).toEqual([]);
+  });
+
   it("extracts Limitations labels after a parameter rename and fails loudly on a shape change", () => {
     const renamed = [
       "const groups = Object.groupBy(rows, (row) => {",

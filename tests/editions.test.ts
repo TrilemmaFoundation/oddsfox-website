@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- test helpers edit raw, deliberately malformed JSON */
 import { createHash } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -59,6 +59,19 @@ describe("edition loader: happy path", () => {
     writeFileSync(editionPath(broken), text);
     writeFileSync(digestPath(broken), `${createHash("sha256").update(text).digest("hex")}\n`);
     expect(() => currentEdition(WORLD_CUP_2026, broken)).toThrow(/gap != over_return - under_return/);
+  });
+
+  it("refuses empty size_stats rows", () => {
+    const dir = join(process.cwd(), "tests/fixtures/editions-stats");
+    const empty = mkdtempSync(join(tmpdir(), "oddsfox-editions-"));
+    temps.push(empty);
+    cpSync(dir, empty, { recursive: true });
+    const json = JSON.parse(readFileSync(editionPath(empty), "utf8"));
+    json.size_stats.rows = [];
+    const text = JSON.stringify(json, null, 2);
+    writeFileSync(editionPath(empty), text);
+    writeFileSync(digestPath(empty), `${createHash("sha256").update(text).digest("hex")}\n`);
+    expect(() => currentEdition(WORLD_CUP_2026, empty)).toThrow(/Invalid edition/);
   });
 
   it("refuses duplicate size_stats buckets", () => {
@@ -279,7 +292,14 @@ describe("edition loader: invariants", () => {
         }),
       ),
     ).toThrow(/segments\.size_bucket trades does not sum/);
-    expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.summary.contracts += 1e9)))).toThrow(/contracts does not sum/);
+    expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.summary.contracts += 1e9)))).toThrow(/data contracts != summary contracts/);
+    expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.segments.size_bucket[0].contracts += 1e9)))).toThrow(
+      /segments\.size_bucket contracts does not sum/,
+    );
+    expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.data.contracts += 1)))).toThrow(/data contracts != summary contracts/);
+    expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.data.first_trade_at = "2020-01-01T00:00:00.000Z")))).toThrow(
+      /first_trade_at is not the first daily period/,
+    );
     expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.summary.losing_trade_share = 0.01)))).toThrow(
       /losing_trade_share != losing_trades/,
     );
@@ -299,6 +319,28 @@ describe("edition loader: invariants", () => {
       /cum_taker_pnl != running sum/,
     );
     expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.daily[0].cum_taker_fees_low = -1)))).toThrow(/Invalid edition/);
+  });
+
+  it("refuses losing trades above total trades, including the zero-trade case", () => {
+    expect(() =>
+      currentEdition(
+        WORLD_CUP_2026,
+        edit((e) => {
+          e.summary.trades = 0;
+          e.summary.losing_trade_share = 0;
+        }),
+      ),
+    ).toThrow(/losing_trades exceeds trades/);
+  });
+
+  it("rejects whitespace-only and whitespace-padded duplicate bucket labels", () => {
+    expect(() => currentEdition(WORLD_CUP_2026, edit((e) => (e.segments.size_bucket[0].bucket = " ")))).toThrow(/Invalid edition/);
+    expect(() =>
+      currentEdition(
+        WORLD_CUP_2026,
+        edit((e) => (e.segments.size_bucket[1].bucket = `${e.segments.size_bucket[0].bucket} `)),
+      ),
+    ).toThrow(/repeats a bucket/);
   });
 
   it("accepts a merged sparse period, where period_start is earlier than date", () => {
@@ -335,6 +377,32 @@ describe("edition loader: paths and catalog", () => {
     mkdirSync(join(dir, WORLD_CUP_2026, "nested"));
     writeFileSync(join(dir, WORLD_CUP_2026, "nested", "evil.json"), "{}");
     expect(() => readCatalog(dir)).toThrow(/Unlisted edition files/);
+  });
+
+  it("refuses dot-prefixed unlisted files but ignores OS junk files", () => {
+    const dir = stage();
+    writeFileSync(join(dir, WORLD_CUP_2026, ".hidden.json"), "{}");
+    expect(() => readCatalog(dir)).toThrow(/Unlisted edition files/);
+  });
+
+  it("loads a competition directory symlinked to another directory inside the editions root", () => {
+    const dir = stage();
+    const competitionDir = join(dir, WORLD_CUP_2026);
+    renameSync(competitionDir, join(dir, "kalshi-real"));
+    symlinkSync(join(dir, "kalshi-real"), competitionDir, "dir");
+    expect(currentEdition(WORLD_CUP_2026, dir)?.edition_id).toBe(EDITION);
+  });
+
+  it("names the directory when a subdirectory cannot be read during the orphan scan", () => {
+    const dir = stage();
+    const locked = join(dir, WORLD_CUP_2026, "locked");
+    mkdirSync(locked);
+    chmodSync(locked, 0o000);
+    try {
+      expect(() => readCatalog(dir)).toThrow(/Cannot read .*locked/);
+    } finally {
+      chmodSync(locked, 0o755);
+    }
   });
 
   it("ignores dotfiles when scanning for unlisted edition files", () => {
@@ -426,6 +494,15 @@ describe("edition loader: Polymarket", () => {
 });
 
 describe("edition loader: downloads", () => {
+  it("embeds fixture downloads when the editions dir is reached through a symlinked path", () => {
+    const edition = currentEdition(WORLD_CUP_2026, FIXTURE)!;
+    const linkRoot = mkdtempSync(join(tmpdir(), "oddsfox-symlink-"));
+    temps.push(linkRoot);
+    symlinkSync(process.cwd(), join(linkRoot, "repo"), "dir");
+    vi.stubEnv("ODDSFOX_EDITIONS_DIR", join(linkRoot, "repo", "tests/fixtures/editions"));
+    expect(editionDownload(edition, "json").href.startsWith("data:application/json;base64,")).toBe(true);
+  });
+
   it("warns once when an external editions dir would leave download links unpublished", () => {
     const edition = currentEdition(WORLD_CUP_2026, FIXTURE)!;
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});

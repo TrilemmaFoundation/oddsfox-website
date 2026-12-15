@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
-import { join, resolve, sep } from "node:path";
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { join, relative, resolve, sep } from "node:path";
 import { z } from "zod";
 
 // Competition ID from the pipeline manifest (data_reference/world_cup_2026.json). The public route stays /world-cup-2026.
@@ -42,8 +42,8 @@ const Measures = z.strictObject({
 
 const Segment = z.strictObject({
   ...Measures.shape,
-  bucket: z.string().min(1),
-  label: z.string().min(1),
+  bucket: z.string().trim().min(1),
+  label: z.string().trim().min(1),
   sort: z.number().int(),
 });
 // Generous caps (production maxima: 380 daily rows, 253 segment rows) catch pipeline runaways.
@@ -56,8 +56,8 @@ const SizeStats = z.strictObject({
   correlations: z.strictObject({ bucket_rank: correlation, trade_size_return: correlation, trade_size_win: correlation }),
   rows: z.array(
     z.strictObject({
-      bucket: z.string().min(1),
-      label: z.string().min(1),
+      bucket: z.string().trim().min(1),
+      label: z.string().trim().min(1),
       sort: z.number().int(),
       clusters: count,
       return: z.number(),
@@ -70,7 +70,7 @@ const SizeStats = z.strictObject({
       gap: z.number().nullable(),
       gap_std_error: z.number().nonnegative().nullable(),
     }),
-  ).max(1_000),
+  ).min(1).max(1_000),
 });
 
 const KalshiFees = z.strictObject({
@@ -86,7 +86,7 @@ const KalshiFees = z.strictObject({
 const PolymarketFees = z.strictObject({
   model: z.literal("polymarket"),
   schedules: z.array(
-    z.strictObject({ fee_type: z.string().min(1), rate: share, exponent: z.number().nonnegative().max(10), markets: count }),
+    z.strictObject({ fee_type: z.string().trim().min(1), rate: share, exponent: z.number().nonnegative().max(10), markets: count }),
   ).min(1).max(1_000),
   builder_fee_share: z.strictObject({ estimate: share, sample_trades: count }),
   source_url: httpUrl,
@@ -196,11 +196,25 @@ function defaultDir(): string {
 
 let warnedExternalDir = false;
 
+function realOrResolved(path: string): string {
+  try {
+    return realpathSync(path);
+  } catch {
+    return resolve(path);
+  }
+}
+
 // Only inline repository fixtures. An arbitrary input directory isn't a public asset root.
+// The comparison is on real paths so a symlinked checkout path (e.g. $PWD through a link)
+// still counts as the fixtures directory, matching the documented build command.
+function isFixtureDir(dir: string): boolean {
+  return realOrResolved(dir).startsWith(realOrResolved("tests/fixtures") + sep);
+}
+
 export function editionDownload(edition: Edition, extension: "json" | "sha256") {
   const filename = `${edition.edition_id}.${extension}`;
   const dir = defaultDir();
-  if (!resolve(/*turbopackIgnore: true*/ dir).startsWith(resolve("tests/fixtures") + sep)) {
+  if (!isFixtureDir(/*turbopackIgnore: true*/ dir)) {
     // An external editions dir is not published (see README), so these links would 404.
     if (process.env.ODDSFOX_EDITIONS_DIR !== undefined && !warnedExternalDir) {
       warnedExternalDir = true;
@@ -256,6 +270,7 @@ function checkInvariants(edition: Edition, file: string) {
     if (!near(m.maker_pnl - m.maker_fees_low, m.maker_pnl_after_fees_high)) fail(`${label} maker_pnl_after_fees_high != maker_pnl - maker_fees_low`);
     if (!near(m.maker_pnl - m.maker_fees_high, m.maker_pnl_after_fees_low)) fail(`${label} maker_pnl_after_fees_low != maker_pnl - maker_fees_high`);
     if (m.maker_fees_low > m.maker_fees_high) fail(`${label} maker_fees_low > maker_fees_high`);
+    if (m.losing_trades > m.trades) fail(`${label} losing_trades exceeds trades`);
     const expectedShare = m.trades > 0 ? m.losing_trades / m.trades : 0;
     if (Math.abs(m.losing_trade_share - expectedShare) > 1e-6) fail(`${label} losing_trade_share != losing_trades / trades`);
   };
@@ -296,6 +311,9 @@ function checkInvariants(edition: Edition, file: string) {
     Math.abs(rows.reduce((sum, row) => sum + row.taker_cost, 0) - total) <= Math.max(0.02, rows.length * 0.01);
   if (!sumOk(edition.daily, edition.summary.taker_cost)) fail("daily taker_cost does not sum to summary taker_cost");
   if (edition.summary.trades !== edition.data.trades) fail("summary trades != data trades");
+  if (!near(edition.data.contracts, edition.summary.contracts)) fail("data contracts != summary contracts");
+  if (new Date(edition.data.first_trade_at).toISOString().slice(0, 10) !== edition.daily[0].period_start) fail("data first_trade_at is not the first daily period");
+  if (new Date(edition.data.last_trade_at).toISOString().slice(0, 10) !== edition.daily[edition.daily.length - 1].date) fail("data last_trade_at is not the last daily date");
   if (edition.daily.reduce((sum, day) => sum + day.trades, 0) !== edition.summary.trades) fail("daily trades does not sum to summary trades");
   for (const dimension of ["market_class", "phase", "price_bucket", "series", "size_bucket", "stage"] as const) {
     const rows = edition.segments[dimension];
@@ -351,6 +369,14 @@ function readInput(file: string, encoding?: "utf8"): Buffer | string {
 // (the cache stores its own) so mutating a returned edition cannot poison later loads.
 const verifiedCache = new Map<string, { edition: Edition; bytes: Buffer; digest: string }>();
 
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === "object") {
+    Object.values(value).forEach(deepFreeze);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 // Fails loudly: any missing file, digest mismatch, or schema error throws and stops the build.
 function readVerified(dir: string, competitionId: string, editionId: string) {
   const { json, sha256 } = editionFiles(dir, competitionId, editionId);
@@ -372,7 +398,7 @@ function readVerified(dir: string, competitionId: string, editionId: string) {
     throw new Error(`Edition ${json} does not match its catalog path`);
   }
   checkInvariants(parsed.data, json);
-  verifiedCache.set(key, { edition: structuredClone(parsed.data), bytes: Buffer.from(bytes), digest: `${actual}\n` });
+  verifiedCache.set(key, { edition: deepFreeze(structuredClone(parsed.data)), bytes: Buffer.from(bytes), digest: `${actual}\n` });
   return { edition: parsed.data, bytes, digest: `${actual}\n` };
 }
 
@@ -399,16 +425,59 @@ export function readCatalog(dir: string = defaultDir()): Catalog {
   // Files on disk that the catalog does not list are unverified yet publicly served from
   // public/, so refuse them instead of publishing them silently.
   const onDisk = new Set<string>();
+  const realRoot = realpathSync(dir);
+  // Compare canonical paths so a competition directory reached through a symlink (or its
+  // real target) matches the catalog either way; escaping symlinks stay unlisted.
+  const canonical = (abs: string, fallback: string) => {
+    try {
+      return relative(realRoot, realpathSync(abs)).split(sep).join("/");
+    } catch {
+      return fallback;
+    }
+  };
+  const expectedCanonical = new Set([...expected].map((name) => canonical(join(dir, name), name)));
+  const seenDirs = new Set<string>([realRoot]);
   const scanOnDisk = (relativeDir: string) => {
-    for (const entry of readdirSync(join(dir, relativeDir), { withFileTypes: true })) {
-      if (entry.name.startsWith(".")) continue;
+    const absDir = join(dir, relativeDir);
+    let entries;
+    try {
+      entries = readdirSync(absDir, { withFileTypes: true });
+    } catch (error) {
+      throw new Error(`Cannot read ${absDir}: ${(error as Error).message}`);
+    }
+    for (const entry of entries) {
+      if (entry.name === ".DS_Store" || entry.name === "Thumbs.db") continue;
       const rel = relativeDir ? `${relativeDir}/${entry.name}` : entry.name;
-      if (entry.isDirectory()) scanOnDisk(rel);
-      else if (rel !== "catalog.json") onDisk.add(rel);
+      const abs = join(dir, rel);
+      if (entry.isDirectory() || entry.isSymbolicLink()) {
+        let isDir = entry.isDirectory();
+        if (!isDir) {
+          try {
+            isDir = statSync(abs).isDirectory();
+          } catch {
+            onDisk.add(rel);
+            continue;
+          }
+        }
+        if (!isDir) {
+          onDisk.add(canonical(abs, rel));
+          continue;
+        }
+        const real = realpathSync(abs);
+        if (seenDirs.has(real)) continue;
+        if (!real.startsWith(realRoot + sep)) {
+          onDisk.add(rel);
+          continue;
+        }
+        seenDirs.add(real);
+        scanOnDisk(rel);
+      } else if (rel !== "catalog.json") {
+        onDisk.add(canonical(abs, rel));
+      }
     }
   };
   scanOnDisk("");
-  const unlisted = [...onDisk].filter((name) => !expected.has(name)).sort();
+  const unlisted = [...onDisk].filter((name) => !expectedCanonical.has(name)).sort();
   if (unlisted.length > 0) throw new Error(`Unlisted edition files in ${dir}: ${unlisted.join(", ")}`);
   return catalog;
 }

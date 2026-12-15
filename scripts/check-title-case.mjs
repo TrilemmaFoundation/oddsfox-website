@@ -110,10 +110,67 @@ function skipString(text, start) {
   let i = start + 1;
   while (i < text.length) {
     if (text[i] === "\\") i += 2;
+    else if (quote === "`" && text[i] === "$" && text[i + 1] === "{") i = skipBalanced(text, i + 1, "{", "}");
     else if (text[i] === quote) return i + 1;
     else i += 1;
   }
   return i;
+}
+
+// Keywords after which a value (string, template, or regex literal) may start even though
+// the preceding significant character is a letter.
+const VALUE_KEYWORDS = new Set(["return", "typeof", "case", "delete", "void", "new", "in", "of", "instanceof", "yield", "await", "else", "do"]);
+
+// Whether a string/regex literal may start at `i`, judged by the preceding significant
+// character: after an identifier, `)`, or `]` a quote is JSX-text punctuation (an
+// apostrophe) or a division operator, not a literal opener.
+function isValueStart(text, i) {
+  let j = i - 1;
+  while (j >= 0 && /\s/.test(text[j])) j -= 1;
+  if (j < 0) return true;
+  const prev = text[j];
+  if (/[\w$]/.test(prev)) {
+    let k = j;
+    while (k >= 0 && /[\w$]/.test(text[k])) k -= 1;
+    return VALUE_KEYWORDS.has(text.slice(k + 1, j + 1));
+  }
+  if (prev === ")" || prev === "]") return false;
+  return true;
+}
+
+// Whether the '/' at `i` opens a regex literal rather than a closing tag (</span>) or division.
+function isRegexStart(text, i) {
+  return text[i] === "/" && text[i + 1] !== "/" && text[i + 1] !== "*" && text[i - 1] !== "<" && isValueStart(text, i);
+}
+
+// Index just past the regex literal at `start` (honoring escapes and [...] classes), flags included.
+function skipRegex(text, start) {
+  let i = start + 1;
+  let inClass = false;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === "\\") i += 2;
+    else if (ch === "[") { inClass = true; i += 1; }
+    else if (ch === "]") { inClass = false; i += 1; }
+    else if (ch === "/" && !inClass) {
+      i += 1;
+      while (i < text.length && /[a-z]/i.test(text[i])) i += 1;
+      return i;
+    } else if (ch === "\n") return i;
+    else i += 1;
+  }
+  return i;
+}
+
+const NAMED_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", nbsp: " ", mdash: "—", ndash: "–", hellip: "…" };
+
+// Decodes the entities JSX/Markdown render, so converted text compares against rendered text.
+function decodeEntities(text) {
+  return text.replace(/&(#x[0-9a-fA-F]+|#\d+|\w+);/g, (whole, body) => {
+    if (body.startsWith("#x")) return String.fromCodePoint(Number.parseInt(body.slice(2), 16));
+    if (body.startsWith("#")) return String.fromCodePoint(Number(body.slice(1)));
+    return NAMED_ENTITIES[body] ?? whole;
+  });
 }
 
 // Index just past the matching close for the bracket at `start`, honoring strings and nesting.
@@ -122,7 +179,11 @@ function skipBalanced(text, start, open, close) {
   let i = start;
   while (i < text.length) {
     const ch = text[i];
-    if (ch === '"' || ch === "'" || ch === "`") {
+    if (isRegexStart(text, i)) {
+      i = skipRegex(text, i);
+      continue;
+    }
+    if ((ch === '"' || ch === "'" || ch === "`") && isValueStart(text, i)) {
       i = skipString(text, i);
       continue;
     }
@@ -143,8 +204,12 @@ function stripComments(text) {
   let i = 0;
   while (i < text.length) {
     const ch = text[i];
-    if (ch === '"' || ch === "'" || ch === "`") {
+    if ((ch === '"' || ch === "'" || ch === "`") && isValueStart(text, i)) {
       const end = skipString(text, i);
+      out += text.slice(i, end);
+      i = end;
+    } else if (isRegexStart(text, i)) {
+      const end = skipRegex(text, i);
       out += text.slice(i, end);
       i = end;
     } else if (ch === "/" && text[i + 1] === "/") {
@@ -178,7 +243,8 @@ function literalValue(raw) {
 }
 
 // Text nodes of a JSX fragment: tags and {expressions} dropped (balanced, string-aware),
-// literal text kept. Pure-expression content yields "".
+// literal text kept exactly as written (no inserted spaces, so mid-word span splits
+// reassemble). Pure-expression content yields "".
 function jsxText(content) {
   let out = "";
   let i = 0;
@@ -186,14 +252,61 @@ function jsxText(content) {
     const ch = content[i];
     if (ch === "{") {
       i = skipBalanced(content, i, "{", "}");
-      out += " ";
     } else if (ch === "<") {
       i = skipBalancedTag(content, i);
-      out += " ";
     } else {
       out += ch;
       i += 1;
     }
+  }
+  return decodeEntities(out);
+}
+
+// The </hN> closing a heading whose opening tag ends at `start`, ignoring look-alikes
+// inside strings, regexes, and {expressions}.
+function findHeadingClose(text, start) {
+  let i = start;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === "{") {
+      i = skipBalanced(text, i, "{", "}");
+      continue;
+    }
+    if ((ch === '"' || ch === "'" || ch === "`") && isValueStart(text, i)) {
+      i = skipString(text, i);
+      continue;
+    }
+    if (isRegexStart(text, i)) {
+      i = skipRegex(text, i);
+      continue;
+    }
+    if (ch === "<") {
+      const match = /^<\/h[1-6]\s*>/.exec(text.slice(i));
+      if (match) return i;
+    }
+    i += 1;
+  }
+  return -1;
+}
+
+// Every string/template literal in an expression, with its index, skipping regex literals
+// and JSX-text apostrophes that cannot open a literal.
+function collectStrings(text) {
+  const out = [];
+  let i = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    if ((ch === '"' || ch === "'" || ch === "`") && isValueStart(text, i)) {
+      const end = skipString(text, i);
+      out.push({ index: i, raw: text.slice(i, end) });
+      i = end;
+      continue;
+    }
+    if (isRegexStart(text, i)) {
+      i = skipRegex(text, i);
+      continue;
+    }
+    i += 1;
   }
   return out;
 }
@@ -239,9 +352,9 @@ function scanSource(root, path, findings) {
   // venue names, render slots) yield no literal text and are skipped here.
   for (const match of text.matchAll(/<h[1-6]\b/g)) {
     const openEnd = skipBalancedTag(text, match.index);
-    const closeMatch = /<\/h[1-6]\s*>/.exec(text.slice(openEnd));
-    if (!closeMatch) continue;
-    const literal = jsxText(text.slice(openEnd, openEnd + closeMatch.index));
+    const closeIndex = findHeadingClose(text, openEnd);
+    if (closeIndex === -1) continue;
+    const literal = jsxText(text.slice(openEnd, closeIndex));
     collect(findings, file, lineOf(text, match.index), literal);
   }
 
@@ -260,7 +373,8 @@ function scanSource(root, path, findings) {
   // (Finding), and span-split JSX (Page on the report page, where the text
   // nodes concatenate into one title).
   for (const match of text.matchAll(/(?<![\w-])title\s*=\s*("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/g)) {
-    collect(findings, file, lineOf(text, match.index), literalValue(match[1]) ?? "");
+    const value = literalValue(match[1]);
+    if (value !== null) collect(findings, file, lineOf(text, match.index), decodeEntities(value));
   }
   for (const match of text.matchAll(/(?<![\w-])title\s*=\s*\{/g)) {
     const openBrace = text.indexOf("{", match.index);
@@ -275,12 +389,12 @@ function scanSource(root, path, findings) {
     if (jsxBody.startsWith("<")) {
       collect(findings, file, line, jsxText(jsxBody));
     } else {
-      for (const quoted of body.matchAll(new RegExp(STRING_LITERAL.source, "g"))) {
+      for (const quoted of collectStrings(body)) {
         // Comparison operands (money.kind === "split", parenthesized or not) are code, not titles.
         const before = body.slice(0, quoted.index).trimEnd();
-        const after = body.slice(quoted.index + quoted[0].length).trimStart();
+        const after = body.slice(quoted.index + quoted.raw.length).trimStart();
         if (/(?:===|!==|==|!=)\s*\(?\s*$/.test(before) || /^\)?\s*(?:===|!==|==|!=)/.test(after)) continue;
-        const value = literalValue(quoted[0]);
+        const value = literalValue(quoted.raw);
         if (value !== null) collect(findings, file, line, value);
       }
     }
@@ -315,13 +429,24 @@ function scanMarkdown(root, path, findings) {
     const fenceMatch = /^\s*(`{3,}|~{3,})/.exec(line);
     if (fenceMatch) {
       const marker = fenceMatch[1];
-      if (!fence) fence = { char: marker[0], len: marker.length };
-      else if (marker[0] === fence.char && marker.length >= fence.len) fence = null;
+      if (!fence) {
+        fence = { char: marker[0], len: marker.length };
+      } else if (marker[0] === fence.char && marker.length >= fence.len && /^\s*(`{3,}|~{3,})\s*$/.test(line)) {
+        // A closing fence carries no info string; a marked line with trailing text is content.
+        fence = null;
+      }
       return;
     }
     if (fence) return;
     const match = /^#{1,6}\s+(.+?)\s*$/.exec(line);
-    if (match) collect(findings, file, index + 1, match[1].replace(/\s+#+$/, "").trim());
+    if (match) {
+      const text = match[1]
+        .replace(/\s+#+$/, "")
+        .trim()
+        .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+        .replace(/!?\[([^\]]*)\]\[[^\]]*\]/g, "$1");
+      collect(findings, file, index + 1, decodeEntities(text));
+    }
   });
 }
 

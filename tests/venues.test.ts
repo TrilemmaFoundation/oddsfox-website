@@ -6,7 +6,7 @@ vi.mock("../src/lib/editions", async (importOriginal) => {
 });
 
 import { currentEdition, type Edition, type Venue } from "../src/lib/editions";
-import { shownVenues, venueEdition } from "../src/lib/venues";
+import { shownVenues, venueEdition, venuesWithEditions } from "../src/lib/venues";
 
 const mockedCurrentEdition = vi.mocked(currentEdition);
 const editionOf = (venue: Venue): Edition => ({ venue, edition_id: `${venue}-2026-01-01` }) as Edition;
@@ -26,6 +26,17 @@ describe("venueEdition", () => {
   it("refuses an edition whose venue disagrees with its catalogue key", () => {
     mockedCurrentEdition.mockReturnValue(editionOf("polymarket"));
     expect(() => venueEdition("kalshi")).toThrow(/listed under .* but its venue is polymarket/);
+  });
+});
+
+describe("venuesWithEditions", () => {
+  it("lists only venues that have an edition, unlike shownVenues", () => {
+    const kalshi = editionOf("kalshi");
+    const polymarket = editionOf("polymarket");
+    expect(venuesWithEditions({ kalshi: null, polymarket: null })).toEqual([]);
+    expect(venuesWithEditions({ kalshi, polymarket: null })).toEqual(["kalshi"]);
+    expect(venuesWithEditions({ kalshi: null, polymarket })).toEqual(["polymarket"]);
+    expect(venuesWithEditions({ kalshi, polymarket })).toEqual(["kalshi", "polymarket"]);
   });
 });
 

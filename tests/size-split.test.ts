@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstAllPositiveIndex, lowerEdge, perHundred, upperEdge } from "../src/lib/size-split";
+import { firstAllPositiveIndex, lowerEdge, perHundred, sameEdge, upperEdge } from "../src/lib/size-split";
 
 describe("firstAllPositiveIndex", () => {
   it("finds the first index from which every remaining rate is positive", () => {
@@ -36,6 +36,16 @@ describe("upperEdge", () => {
     ["$10k and up", "$10k"],
   ])("gets the upper edge from %s", (label, edge) => {
     expect(upperEdge(label)).toBe(edge);
+  });
+});
+
+describe("sameEdge", () => {
+  it("equates amount formats for the same numeric edge and keeps different prefixes apart", () => {
+    expect(sameEdge("$1k", "$1,000")).toBe(true);
+    expect(sameEdge("Under $10", "Under $10")).toBe(true);
+    expect(sameEdge("Under $10", "$10")).toBe(false);
+    expect(sameEdge("$25,000", "$25k")).toBe(true);
+    expect(sameEdge("$10", "$20")).toBe(false);
   });
 });
 

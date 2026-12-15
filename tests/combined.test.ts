@@ -47,6 +47,11 @@ describe("combined landing figures", () => {
     expect(combinedGroups([kalshi, gapped])).toBeNull();
   });
 
+  it("adds sizes whose edges match numerically even when the amount format differs", () => {
+    const reformatted = edition(-20, [["lt_10", "Under $10", 500, -40], ["10_25k", "$10-$25k", 1500, -30], ["ge_25k", "$25k and up", 3000, 50]], true);
+    expect(combinedSizes([kalshi, reformatted])).toHaveLength(3);
+  });
+
   it("does not add sizes that share a key but not an edge", () => {
     const other = edition(-20, [["lt_10", "Under $10", 500, -40], ["10_25k", "$10 to $50,000", 1500, -30], ["ge_25k", "$50,000 and over", 3000, 50]], true);
     expect(combinedSizes([kalshi, other])).toEqual([]);

@@ -35,6 +35,15 @@ it("names only venues with editions in the report and methods descriptions", () 
   serve(null, null);
   expect(reportMetadata().description).not.toMatch(/Kalshi|Polymarket|fees affected/);
   expect(methodsMetadata().description).not.toMatch(/on Kalshi|on Polymarket/);
+  expect(methodsMetadata().description).not.toMatch(/estimates the impact of fees|compares trade sizes/);
+  serve(fixture, null);
+  expect(reportMetadata().description).toContain("Kalshi’s");
+  expect(reportMetadata().description).not.toContain("Polymarket");
+  expect(methodsMetadata().description).toContain("on Kalshi for the 2026 World Cup");
+  const noStats = { ...fixture, size_stats: undefined } as typeof fixture;
+  serve(noStats, null);
+  expect(methodsMetadata().description).toContain("estimates the impact of fees");
+  expect(methodsMetadata().description).not.toContain("compares trade sizes");
   serve(fixture, polymarket);
   expect(reportMetadata().description).toContain("Kalshi’s and Polymarket’s");
   expect(methodsMetadata().description).toContain("on Kalshi and Polymarket for the 2026 World Cup");

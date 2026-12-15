@@ -63,8 +63,9 @@ export default defineConfig({
   webServer: (() => {
     const only = process.env.ODDSFOX_E2E_ONLY;
     // An unknown value is a typo, not a request for every variant: fail instead of silently
-    // building all three (and never index SERVERS through the prototype chain).
-    if (only !== undefined && !Object.hasOwn(SERVERS, only)) {
+    // building all three (and never index SERVERS through the prototype chain). An empty
+    // value counts as unset, matching the usual shell idiom of exporting a variable blank.
+    if (only && !Object.hasOwn(SERVERS, only)) {
       throw new Error(`Unknown ODDSFOX_E2E_ONLY "${only}" (expected one of: ${Object.keys(SERVERS).join(", ")})`);
     }
     return only ? [SERVERS[only as ServerName]] : Object.values(SERVERS);

@@ -18,6 +18,19 @@ export function upperEdge(label: string): string {
   return parts[parts.length - 1].trim().replace(/ and (over|up)$/, "");
 }
 
+// Whether two edge tokens name the same amount, whatever the format: "$1k" and "$1,000" are
+// the same edge. Non-amount surroundings (an "Under" prefix, say) must still match.
+export function sameEdge(a: string, b: string): boolean {
+  if (a === b) return true;
+  const amount = (token: string) => {
+    const match = /\$([\d,]+)(k)?/i.exec(token);
+    return match ? { value: Number(match[1].replace(/,/g, "")) * (match[2] ? 1000 : 1), rest: token.replace(match[0], "$N") } : null;
+  };
+  const ea = amount(a);
+  const eb = amount(b);
+  return ea !== null && eb !== null && ea.value === eb.value && ea.rest === eb.rest;
+}
+
 // Let Intl scale and round in one step. Multiplying 0.145 by 100 first falls just short of 14.5.
 const wholePercent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 0 });
 

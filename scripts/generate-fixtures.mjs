@@ -57,31 +57,46 @@ function writeEdition(dir, edition) {
   writeFileSync(join(folder, `${EDITION}.sha256`), `${createHash("sha256").update(text).digest("hex")}\n`);
 }
 
-function writeCatalog(dir, baseCatalog) {
+function catalogEntry(baseCatalog) {
   const entry = baseCatalog.competitions?.[COMPETITION];
-  if (!entry) throw new Error(`base catalog has no ${COMPETITION} entry; refusing to write an empty catalog for ${dir}`);
-  const catalog = { competitions: { [COMPETITION]: entry }, schema_version: 1 };
-  writeFileSync(join(dir, "catalog.json"), `${JSON.stringify(catalog, null, 2)}\n`);
+  if (
+    !entry ||
+    typeof entry !== "object" ||
+    !(typeof entry.current_edition_id === "string" || entry.current_edition_id === null) ||
+    !Array.isArray(entry.editions)
+  ) {
+    throw new Error(`base catalog has no valid ${COMPETITION} entry (current_edition_id and editions are required)`);
+  }
+  return entry;
 }
 
 const baseDir = join(ROOT, "editions");
 const base = readJson(join(baseDir, COMPETITION, `${EDITION}.json`));
 const baseCatalog = readJson(join(baseDir, "catalog.json"));
 
-const noPeopleDir = join(ROOT, "editions-no-people");
+// Validate everything and build both variants in memory before writing anything, so a
+// bad base fixture cannot leave half-regenerated variants behind.
+const entry = catalogEntry(baseCatalog);
+const catalog = { competitions: { [COMPETITION]: entry }, schema_version: 1 };
+const catalogText = `${JSON.stringify(catalog, null, 2)}\n`;
+
 const noPeople = structuredClone(base);
 noPeople.external_context.people = null;
-writeEdition(noPeopleDir, noPeople);
-writeCatalog(noPeopleDir, baseCatalog);
 
-const statsDir = join(ROOT, "editions-stats");
 const stats = structuredClone(base);
 const bucket = stats.segments.size_bucket.find((row) => row.bucket === "ge_10k");
 if (!bucket) throw new Error(`base fixture has no ${COMPETITION} ge_10k size bucket to patch`);
 Object.assign(bucket, GE_10K_PATCH);
 // Insert size_stats before summary, matching the committed key order.
 const { summary, ...rest } = stats;
-writeEdition(statsDir, { ...rest, size_stats: SIZE_STATS, summary });
-writeCatalog(statsDir, baseCatalog);
+const statsEdition = { ...rest, size_stats: SIZE_STATS, summary };
+
+const noPeopleDir = join(ROOT, "editions-no-people");
+writeEdition(noPeopleDir, noPeople);
+writeFileSync(join(noPeopleDir, "catalog.json"), catalogText);
+
+const statsDir = join(ROOT, "editions-stats");
+writeEdition(statsDir, statsEdition);
+writeFileSync(join(statsDir, "catalog.json"), catalogText);
 
 console.log(`Regenerated ${noPeopleDir} and ${statsDir} from ${baseDir}.`);
