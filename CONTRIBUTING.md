@@ -58,3 +58,10 @@ Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problem
 ## License
 
 By contributing you agree that your contribution is licensed under the [MIT License](LICENSE).
+
+## Deployment Review
+
+Batch related fixes into one push after the local checks pass. Ship urgent fixes immediately.
+Use local previews for ordinary branches. Request a protected CLI preview of the verified revision for integration or design review. Confirm the team, project and preview environment before uploading. Never include production credentials.
+Main deploys automatically. The production filter skips only known project maintenance files across the full deployed range. Unknown history, application changes and explicit redeploys build.
+Keep Dependabot eligible for previews until equivalent checks pass and the dashboard command has been reconciled. Keep mandatory review checks in place.
