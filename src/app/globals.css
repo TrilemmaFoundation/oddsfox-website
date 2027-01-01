@@ -79,6 +79,20 @@
     line-height: 1.55;
   }
 
+  /* On a short page main takes the spare height, so the footer ends at the bottom of the
+     window. Screen only: printed pages keep block layout. */
+  @media screen {
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
+
+    #main {
+      flex: 1 0 auto;
+    }
+  }
+
   /* Headings are host-owned and inherit the body face (Roboto, loaded in layout). */
   h1,
   h2,

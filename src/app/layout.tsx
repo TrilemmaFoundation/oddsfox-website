@@ -8,6 +8,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "OddsFox by Trilemma Foundation", template: "%s | OddsFox by Trilemma Foundation" },
   description: "OddsFox uses real trading data to help everyday investors, especially young adults and first-time traders, understand the risks of sports betting on prediction markets.",
+  // Safari otherwise turns the digits in the footer into a phone link.
+  formatDetection: { telephone: false },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

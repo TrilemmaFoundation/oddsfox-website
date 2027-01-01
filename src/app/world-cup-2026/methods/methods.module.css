@@ -192,4 +192,10 @@
   .index li a {
     min-height: 2rem;
   }
+
+  @media (pointer: coarse) {
+    .index li a {
+      min-height: 44px;
+    }
+  }
 }
