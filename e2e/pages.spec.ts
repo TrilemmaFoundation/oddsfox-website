@@ -452,6 +452,120 @@ test("the header nav has no Privacy link, and /privacy is not found", async ({ p
   }
 });
 
+test("every page, including the 404, tells Safari not to make phone links", async ({ page }) => {
+  for (const path of [...PAGES, "/missing"]) {
+    await page.goto(path);
+    await expect(page.locator('meta[name="format-detection"]'), path).toHaveAttribute("content", "telephone=no");
+  }
+});
+
+test("on a short page the footer ends at the bottom of a tall window", async ({ page }) => {
+  await page.setViewportSize({ width: 1536, height: 1200 });
+  await page.goto("/missing");
+  const bottom = await page.locator("footer").evaluate((el) => el.getBoundingClientRect().bottom);
+  expect(Math.abs(bottom - 1200)).toBeLessThanOrEqual(1);
+});
+
+for (const [pointer, hasTouch, height] of [["touch", true, 44], ["mouse", false, 32]] as const) {
+  test(`the wide methods index links are ${height}px tall for a ${pointer} pointer`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch, isMobile: hasTouch });
+    const page = await context.newPage();
+    try {
+      await page.goto("/world-cup-2026/methods");
+      const link = page.getByRole("navigation", { name: "On this page" }).locator("li a").first();
+      expect((await link.boundingBox())!.height).toBe(height);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+// A plain "#section" link makes a history entry without the router's state, which Back used to ignore.
+for (const { from, link, hash, via, title } of [
+  { from: "/world-cup-2026/methods", link: "Coverage", hash: "#kalshi-coverage", via: "2026 World Cup", title: "Methods" },
+  { from: "/world-cup-2026", link: "Polymarket", hash: "#polymarket", via: "Methods", title: REPORT_TITLE },
+]) {
+  // Tapping twice matters: the second tap on a link replaces the entry, dropping its state again.
+  for (const taps of [1, 2]) {
+    test(`Back returns to ${from}${hash} after its index link is used ${taps} time(s) and another page is opened`, async ({ page }) => {
+      await page.goto(from);
+      const index = page.getByRole("navigation", { name: "On this page" });
+      for (let i = 0; i < taps; i++) await index.getByRole("link", { name: link, exact: true }).first().click();
+      await page.locator(".foundation-header").getByRole("link", { name: via, exact: true }).click();
+      await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(title);
+      await page.goBack();
+      await expect(page).toHaveURL(`${from}${hash}`);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+      await expect(page.locator(hash)).toBeInViewport();
+    });
+  }
+}
+
+test("Back steps between two sections of one page, then to the page before it", async ({ page }) => {
+  await page.goto("/world-cup-2026");
+  await page.locator(".foundation-header").getByRole("link", { name: "Methods", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Methods");
+  const index = page.getByRole("navigation", { name: "On this page" });
+  await index.getByRole("link", { name: "Coverage", exact: true }).first().click();
+  await index.getByRole("link", { name: "Fees", exact: false }).first().click();
+  await page.goBack();
+  await expect(page).toHaveURL("/world-cup-2026/methods#kalshi-coverage");
+  await expect(page.locator("#kalshi-coverage")).toBeInViewport();
+  await page.goBack();
+  await expect(page).toHaveURL("/world-cup-2026/methods");
+  await page.goBack();
+  await expect(page).toHaveURL("/world-cup-2026");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(REPORT_TITLE);
+});
+
+test("going back to an entry made before the scripts had run shows its page", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/world-cup-2026/methods", { waitUntil: "commit" });
+  const index = page.getByRole("navigation", { name: "On this page" });
+  await index.getByRole("link", { name: "Coverage", exact: true }).first().click();
+  release();
+  await page.waitForFunction(() => window.history.state?.__NA);
+  await page.locator(".foundation-header").getByRole("link", { name: "2026 World Cup", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(REPORT_TITLE);
+  // Two entries back, as from the browser's history menu: the first one was never given the router's state.
+  await page.evaluate(() => window.history.go(-2));
+  await expect(page).toHaveURL("/world-cup-2026/methods");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Methods");
+});
+
+test("an in-page link used while another page is still loading keeps its own page for Back", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let requested = false;
+  await page.route("**/*", async (route) => {
+    if (route.request().headers().rsc) {
+      requested = true;
+      await held;
+    }
+    await route.continue();
+  });
+  await page.goto("/world-cup-2026");
+  await page.waitForFunction(() => window.history.state?.__NA);
+  await page.locator(".foundation-header").getByRole("link", { name: "Methods", exact: true }).click();
+  await expect.poll(() => requested).toBe(true);
+  await page.getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "Polymarket", exact: true }).click();
+  await expect(page).toHaveURL("/world-cup-2026#polymarket");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(REPORT_TITLE);
+  release();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Methods");
+  await page.goBack();
+  await expect(page).toHaveURL("/world-cup-2026#polymarket");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(REPORT_TITLE);
+  await page.goForward();
+  await expect(page).toHaveURL("/world-cup-2026/methods");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Methods");
+});
+
 test("the skip link is the first tab stop and moves focus into main", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("Tab");

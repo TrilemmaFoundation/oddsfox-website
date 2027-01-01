@@ -132,3 +132,13 @@ for (const path of ["/", "/world-cup-2026", "/world-cup-2026/methods"]) {
     await expectNoAxeViolations(page, path);
   });
 }
+
+test("the two links under the size chart keep a gap when they stack", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/world-cup-2026");
+  await page.addStyleTag({ content: "html { font-size: 200% !important }" });
+  await page.evaluate(() => document.fonts.ready);
+  const evidence = page.getByRole("link", { name: "See the statistical evidence" });
+  const gap = await evidence.evaluate((el) => el.getBoundingClientRect().top - el.previousElementSibling!.getBoundingClientRect().bottom);
+  expect(gap).toBeGreaterThanOrEqual(8);
+});

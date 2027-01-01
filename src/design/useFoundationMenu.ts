@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 
 const DESKTOP_BREAKPOINT = 1024;
 const DEFAULT_SCROLL_CONTAINER = "page-scroll-container";
@@ -36,18 +37,16 @@ export interface FoundationMenu {
   logoRef: RefObject<HTMLAnchorElement | null>;
   toggle: () => void;
   /**
-   * Closes the menu after a mobile link is used. Focus moves to the trigger only
-   * for new-tab links. When changesRoute is true and the menu was open, the scroll
-   * offset is not restored, so an async router can move the page without a jump.
+   * Closes the menu when a mobile link is used, before the host router or the
+   * browser leaves the page, so the offset saved for Back is the reader's own.
+   * Focus moves to the trigger only for new-tab links.
    */
-  handleNavigate: (opensNewTab: boolean, changesRoute: boolean) => void;
+  handleNavigate: (opensNewTab: boolean) => void;
 }
 
 export interface ScrollLockOptions {
   scrollContainerId?: string;
   inertTargets?: readonly string[];
-  /** When set to true before unlock, the locked offset is not restored. Reset on unlock. */
-  skipRestoreRef?: RefObject<boolean>;
 }
 
 /** Nearest element for a DOM node, or null for non-element targets. */
@@ -113,7 +112,6 @@ interface ScrollLockSession {
   lockedPath: string;
   containers: Map<HTMLElement, string>;
   inerted: Map<HTMLElement, boolean>;
-  skipRestore: boolean;
 }
 
 let activeScrollLock: ScrollLockSession | null = null;
@@ -147,7 +145,6 @@ function acquireScrollLock(
       lockedPath,
       containers: new Map(),
       inerted: new Map(),
-      skipRestore: false,
     };
     body.style.overflow = "hidden";
     body.style.position = "fixed";
@@ -175,12 +172,8 @@ function acquireScrollLock(
 
 function releaseScrollLock(
   session: ScrollLockSession,
-  skipRestore: boolean,
   currentPath: string,
 ): void {
-  if (skipRestore) {
-    session.skipRestore = true;
-  }
   session.count -= 1;
   if (session.count > 0 || activeScrollLock !== session) {
     return;
@@ -199,7 +192,7 @@ function releaseScrollLock(
       element.removeAttribute("inert");
     }
   }
-  if (!session.skipRestore && currentPath === session.lockedPath) {
+  if (currentPath === session.lockedPath) {
     // Instant: a host `scroll-behavior: smooth` would animate back from the top.
     window.scrollTo({
       left: 0,
@@ -210,10 +203,26 @@ function releaseScrollLock(
 }
 
 /**
+ * Takes back the offset restored for Back, before it is drawn, if the router has
+ * already left the page. iOS Safari scrolls in another process: once drawn, the old
+ * offset can be reported back after the host's scroll to top and undo it. A router
+ * that changes the address later is left alone, as Back still needs the offset.
+ */
+function returnToTopIfRouteChanged(): void {
+  const { scrollY } = window;
+  const { pathname } = window.location;
+  window.requestAnimationFrame(() => {
+    if (window.location.pathname !== pathname && window.scrollY === scrollY) {
+      window.scrollTo({ left: 0, top: 0, behavior: "instant" });
+    }
+  });
+}
+
+/**
  * Locks body scroll while open. Prior inline body styles are saved and restored
  * exactly, and values the hook did not set are never cleared. The offset is kept
  * with position:fixed and restored on unlock, unless the path changed while locked
- * (browser Back/Forward) or the caller asked to skip the restore. Overlapping
+ * (browser Back/Forward). Overlapping
  * locks are refcounted: styles are restored only when the last lock releases.
  */
 export function useFoundationScrollLock(
@@ -222,7 +231,6 @@ export function useFoundationScrollLock(
   {
     scrollContainerId = DEFAULT_SCROLL_CONTAINER,
     inertTargets = NO_INERT_TARGETS,
-    skipRestoreRef,
   }: ScrollLockOptions = {},
 ): void {
   const pathRef = useRef(currentPath);
@@ -244,14 +252,8 @@ export function useFoundationScrollLock(
       pathRef.current,
     );
 
-    return () => {
-      const skip = skipRestoreRef?.current === true;
-      if (skipRestoreRef) {
-        skipRestoreRef.current = false;
-      }
-      releaseScrollLock(session, skip, pathRef.current);
-    };
-  }, [isLocked, scrollContainerId, inertKey, skipRestoreRef]);
+    return () => releaseScrollLock(session, pathRef.current);
+  }, [isLocked, scrollContainerId, inertKey]);
 }
 
 export function useFoundationMenu({
@@ -268,12 +270,10 @@ export function useFoundationMenu({
   const logoRef = useRef<HTMLAnchorElement>(null);
   const desktopRef = useRef<boolean | null>(null);
   const lastPathRef = useRef(currentPath);
-  const skipRestoreRef = useRef(false);
 
   useFoundationScrollLock(open, currentPath, {
     scrollContainerId,
     inertTargets,
-    skipRestoreRef,
   });
 
   useEffect(() => {
@@ -291,18 +291,17 @@ export function useFoundationMenu({
     setOpen((current) => !current);
   }, []);
 
-  const handleNavigate = useCallback(
-    (opensNewTab: boolean, changesRoute: boolean) => {
-      if (open && changesRoute && !opensNewTab) {
-        skipRestoreRef.current = true;
-      }
-      setOpen(false);
-      if (opensNewTab) {
-        menuButtonRef.current?.focus();
-      }
-    },
-    [open],
-  );
+  const handleNavigate = useCallback((opensNewTab: boolean) => {
+    // Synchronous: a client router calls pushState later in this same click, and
+    // the browser saves the scroll offset for Back at that moment. While the body
+    // is still position:fixed that offset is 0.
+    flushSync(() => setOpen(false));
+    if (opensNewTab) {
+      menuButtonRef.current?.focus();
+      return;
+    }
+    returnToTopIfRouteChanged();
+  }, []);
 
   useEffect(() => {
     if (open) {
