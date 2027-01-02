@@ -6,6 +6,11 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    ignore:
+      # Must match the Node version in package.json; raise both together.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
     groups:
       # These pairs must stay on the same version.
       next:
