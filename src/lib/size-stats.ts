@@ -29,7 +29,6 @@ export type SizeStatRow = {
   bucket: string;
   label: string;
   own: Estimate;
-  andOver: Estimate;
   priceMix: number;
   excess: number;
   cutoff: Cutoff | null;
@@ -49,7 +48,6 @@ export function sizeStatRows(stats: SizeStats): SizeStatRow[] {
       bucket: row.bucket,
       label: row.label,
       own: estimate(row.clusters, row.return, row.std_error),
-      andOver: estimate(row.over_clusters, row.over_return, row.over_std_error),
       priceMix: row.price_mix_return,
       excess: row.return - row.price_mix_return,
       // "$25,000 to $50,000" names the cutoff "$25,000 and over". The gap rests on the events that had large trades.
