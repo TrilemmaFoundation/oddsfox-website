@@ -10,7 +10,7 @@ python -m fontTools.varLib.instancer Roboto.ttf wdth=100 -o roboto-wdth100.ttf
 python -m fontTools.subset roboto-wdth100.ttf --flavor=woff2 --unicodes="U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD" --layout-features="kern,liga,calt,ccmp,locl,mark,mkmk,tnum,lnum,pnum" --name-IDs="*" --name-legacy --name-languages="*" --output-file=Roboto-latin-wght.woff2
 ```
 
-- The weight axis (100 to 900) is kept, so 400 to 700 and the 800 used by labels are unchanged.
+- The weight axis (100 to 900) is kept, so the 400 to 700 the site uses are unchanged.
 - The width axis is pinned to 100; the site never sets `font-stretch`.
 - Latin, Latin-1 supplement, and general punctuation only. Other scripts fall back to system fonts.
 - Size: 35,728 bytes, down from 488,584 bytes for the full `Roboto.ttf`, which is no longer in the repository.

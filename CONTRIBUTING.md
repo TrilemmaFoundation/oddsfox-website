@@ -49,7 +49,7 @@ Install Chromium with `npx playwright install chromium` before the first e2e run
 3. Describe what changed and why. For a visible change, add before and after screenshots at phone and desktop widths.
 4. Pull requests are squash-merged, so the title becomes the commit message. Write it as a plain sentence about what the change does.
 
-Every pull request gets a preview deployment and a maintainer review.
+Every pull request gets a maintainer review. Ordinary branches are previewed locally, as described under Deployment Review.
 
 ## Conduct and Security
 
