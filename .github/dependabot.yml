@@ -7,6 +7,17 @@ updates:
       interval: weekly
       day: monday
     groups:
+      # These pairs must stay on the same version.
+      next:
+        patterns:
+          - next
+          - eslint-config-next
+      react:
+        patterns:
+          - react
+          - react-dom
+          - "@types/react"
+          - "@types/react-dom"
       production-dependencies:
         dependency-type: production
         update-types:
